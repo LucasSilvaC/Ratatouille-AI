@@ -1,14 +1,14 @@
 # Agentes
 
-Biblioteca Python para os agentes do RatatouilleAI (Guardião/NutriGuard, Planejador/Chef
+Biblioteca Python para os agentes do RatatouilleAI (Guardião, Planejador/Chef
 Regional). API e worker importarão esta biblioteca. Workflows coordenam ferramentas, contexto
 e respostas estruturadas. Restrições obrigatórias são aplicadas em código no pacote
 recommendation; um parecer do LLM não substitui essa validação.
 
 Status: **a Nutripédia (RAG sobre a bibliografia) está implementada** em
 `src/ratatouille_agents/tools/nutripedia`, com testes e avaliação. Agentes, workflows e a
-integração com a API ainda são planejados. Um protótipo do Guardião em HTML, fora do pacote
-Python, está em [`prototipos/nutriguard`](prototipos/nutriguard/README.md).
+integração com a API ainda são planejados. Um protótipo do Guardião, em notebook e HTML,
+fora do pacote Python, está em [`prototipos/guardiao`](prototipos/guardiao/README.md).
 
 ## Nutripédia
 
