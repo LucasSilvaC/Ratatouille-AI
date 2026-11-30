@@ -3,9 +3,12 @@ import type { Metadata } from "next";
 import { PlannerProvider } from "@/features/planner/providers/planner-provider";
 
 import "./globals.css";
+import "./loading.css";
+import "./auth-kitchen.css";
 
 export const metadata: Metadata = {
-  title: "RatatouilleAI — Sua semana, do seu jeito",
+  title: { default: "RatatouilleAI", template: "%s | RatatouilleAI" },
+  applicationName: "RatatouilleAI",
   description: "Planejamento alimentar regional. Demonstração local com dados fictícios.",
 };
 
