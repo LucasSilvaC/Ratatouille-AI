@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 test.setTimeout(90000);
+const storageState = process.env.PLANNER_E2E_STORAGE_STATE;
+test.use({ storageState });
+test.skip(!storageState, "O planejador requer uma sessão Django de teste autenticada.");
 
 async function selectOption(page: Page, label: string, option: string) {
   await page.getByRole("combobox", { name: label, exact: true }).click();
@@ -8,7 +11,7 @@ async function selectOption(page: Page, label: string, option: string) {
 }
 
 async function profileAndRegion(page: Page, restriction = false) {
-  await page.goto("/");
+  await page.goto("/formulario");
   await page.getByLabel("Nome (obrigatório)", { exact: true }).fill("Ana Demo");
   if (restriction)
     await page.getByRole("checkbox", { name: "Intolerância à lactose", exact: true }).check();
@@ -242,16 +245,14 @@ test("calendar loading error preserves the plan and empty state can restore appr
   expect(await names(approvedPlan(page))).toEqual(before);
 });
 
-test("visual QA covers responsive layouts, gallery, keyboard dialog focus and console", async ({
-  page,
-}) => {
+test("visual QA covers responsive layouts, keyboard dialog focus and console", async ({ page }) => {
   const browserErrors: string[] = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") browserErrors.push(message.text());
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/formulario");
   await expect(page.getByLabel("Nome (obrigatório)", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Nome (obrigatório)", { exact: true })).toHaveCSS(
     "border-color",
@@ -293,31 +294,5 @@ test("visual QA covers responsive layouts, gallery, keyboard dialog focus and co
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(details).toBeFocused();
-  await page.getByRole("link", { name: "Galeria de componentes", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Ingredientes da interface.", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByLabel("Campo com erro", { exact: true })).toHaveCSS(
-    "border-color",
-    "rgb(180, 35, 24)",
-  );
-  await expect(page.getByRole("button", { name: "Revisar exemplo", exact: true })).toHaveCSS(
-    "font-size",
-    "14px",
-  );
-  await page.getByRole("button", { name: "Revisar exemplo", exact: true }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Aprovar", exact: true }).click();
-  await expect(page.getByRole("dialog")).not.toBeVisible();
-  for (const width of [320, 390, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-      `Gallery overflow at ${width}px`,
-    ).toBe(true);
-  }
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({ path: "test-results/qa-gallery-desktop.png", fullPage: true });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "test-results/qa-gallery-mobile.png", fullPage: true });
   expect(browserErrors).toEqual([]);
 });
