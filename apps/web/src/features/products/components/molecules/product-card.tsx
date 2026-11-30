@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight, Package } from "lucide-react";
 import Image from "next/image";
 import { useState, useTransition } from "react";
 
@@ -18,9 +19,11 @@ import {
   getProductDetailsAction,
   type ProductDetailsResult,
 } from "@/features/products/actions/get-product-details.action";
+import { cn } from "@/lib/utils";
 import type { OpenFoodFactsProduct } from "@/server/product-search-composition";
 
 const nutritionNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 6 });
+const availabilityTag = "rounded-full px-2.5 py-1 text-xs font-semibold";
 const novaLabels = {
   1: "Alimentos in natura ou minimamente processados",
   2: "Ingredientes culinários processados",
@@ -49,19 +52,23 @@ export function ProductCard({ product }: { product: OpenFoodFactsProduct }) {
         if (isOpen && !result && !isPending) loadDetails();
       }}
     >
-      <Card className="relative h-full">
-        <CardHeader>
-          {product.imageUrl && (
+      <Card className="hover:border-herb relative flex h-full flex-col overflow-hidden transition-colors">
+        <div className="bg-muted flex h-40 items-center justify-center px-4 py-3">
+          {product.imageUrl ? (
             <Image
               src={product.imageUrl}
               alt=""
               width={200}
               height={200}
               unoptimized
-              className="h-32 w-full object-contain"
+              className="h-full w-full object-contain"
             />
+          ) : (
+            <Package className="text-muted-foreground size-9" aria-hidden="true" />
           )}
-          <CardTitle className="break-words">
+        </div>
+        <CardHeader className="gap-2">
+          <CardTitle className="flex items-start justify-between gap-3 wrap-anywhere">
             <DialogTrigger asChild>
               <button
                 type="button"
@@ -70,12 +77,34 @@ export function ProductCard({ product }: { product: OpenFoodFactsProduct }) {
                 {product.name}
               </button>
             </DialogTrigger>
+            <ArrowUpRight className="text-herb size-4 shrink-0" aria-hidden="true" />
           </CardTitle>
         </CardHeader>
-        <CardContent className="text-muted-foreground space-y-1 text-sm break-words">
-          {product.brands && <p>{product.brands}</p>}
-          {product.quantity && <p>{product.quantity}</p>}
-          <p>Código de barras {product.code}</p>
+        <CardContent className="text-muted-foreground flex flex-1 flex-col gap-3 text-sm wrap-anywhere">
+          {(product.brands || product.quantity) && (
+            <p>{[product.brands, product.quantity].filter(Boolean).join(" · ")}</p>
+          )}
+          <div className="border-border mt-auto space-y-2 border-t pt-3">
+            <div className="flex flex-wrap gap-2">
+              <span
+                className={cn(
+                  availabilityTag,
+                  product.novaGroup === null ? "bg-muted" : "bg-herb-soft text-herb",
+                )}
+              >
+                {product.novaGroup === null ? "Sem NOVA" : `NOVA ${product.novaGroup}`}
+              </span>
+              <span
+                className={cn(
+                  availabilityTag,
+                  product.hasNutrition ? "bg-herb-soft text-herb" : "bg-muted",
+                )}
+              >
+                {product.hasNutrition ? "Com dados nutricionais" : "Sem dados nutricionais"}
+              </span>
+            </div>
+            {product.novaGroup !== null && <p>{novaLabels[product.novaGroup]}</p>}
+          </div>
         </CardContent>
       </Card>
       <DialogContent>

@@ -2,6 +2,10 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { getProductDetailsAction } from "@/features/products/actions/get-product-details.action";
 
+vi.mock("@/server/presentation/auth/require-session", () => ({
+  requireSession: vi.fn().mockResolvedValue(undefined),
+}));
+
 afterEach(() => vi.unstubAllGlobals());
 
 it("looks up the exact barcode and preserves zero values while omitting missing nutrients", async () => {
