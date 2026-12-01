@@ -11,7 +11,7 @@ apps/
   ai-api/       Futuro FastAPI
   ai-worker/    Futuros jobs assíncronos
 packages/
-  agents/       NutriGuard, Chef Regional, workflows, ferramentas e LLM
+  agents/       Guardião, Chef Regional, workflows, ferramentas e LLM
   recommendation/  Filtros, políticas, ranking e validação alimentar
   neural/       Features, treinamento, inferência e avaliação
   ai-client/    Futuro cliente TypeScript gerado
@@ -74,7 +74,7 @@ identidade verificada e cada consulta deve autorizar o acesso ao recurso.
 3. O ranking usa preferências, diversidade e afinidade neural quando disponível.
 4. O Chef Regional propõe um plano com IDs de catálogo e porções estruturadas.
 5. A validação em código verifica ingredientes e totais antes da persistência.
-6. O NutriGuard pode auxiliar e explicar; sua resposta não substitui políticas.
+6. O Guardião pode auxiliar e explicar; sua resposta não substitui políticas.
 7. O web-app consulta execuções demoradas por ID; streaming pode ser adicionado.
 
 Na troca de um item, preservar os demais itens e revalidar refeição e totais
