@@ -5,8 +5,10 @@ Testes da troca de alimento pelo mapa SOM (som.py e Planejador.substitutos/troca
 """
 import re
 
+import pandas as pd
+
 from src import Planejador
-from src.personalizacao_ml.substituicao_som import Substituidor
+from src.personalizacao_ml.substituicao_som import ARQ_TABELA, Substituidor
 
 MULHER = dict(sexo="F", idade=30, altura_cm=163, peso_kg=62, atividade="pouco_ativo")
 
@@ -16,6 +18,21 @@ def test_mapa_carrega_e_acha_vizinhos():
     res = s.substituir("frango", n=5)
     assert len(res["substitutos"]) == 5
     assert all(len(x["codigo"]) == 6 for x in res["substitutos"])
+
+
+def test_substituicao_veta_alergeno_de_leite_ausente_no_catalogo(tmp_path):
+    tabela = pd.read_csv(ARQ_TABELA)
+    candidato = Substituidor().substituir("frango", n=1)["substitutos"][0]["codigo"]
+    tabela.loc[tabela["codigo"] == candidato, "alergeno_leite"] = float("nan")
+    arquivo = tmp_path / "alimentos.csv"
+    tabela.to_csv(arquivo, index=False)
+    substituidor = Substituidor(arq_tabela=arquivo)
+    assert substituidor.substituir("frango", n=1)["substitutos"][0]["codigo"] == candidato
+
+    resultado = substituidor.substituir("frango", restricoes=["sem_lactose", "alergia_leite"])
+    codigos = [item["codigo"] for item in resultado["substitutos"]]
+    assert codigos
+    assert candidato not in codigos
 
 
 def test_substitutos_e_troca_pelo_som():

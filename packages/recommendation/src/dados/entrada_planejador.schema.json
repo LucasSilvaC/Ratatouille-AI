@@ -65,13 +65,14 @@
       "type": "array",
       "uniqueItems": true,
       "default": [],
-      "description": "Cada nome tira um tipo de alimento antes de montar o prato. vegetariano: sem carnes nem peixes; vegano: sem nenhum produto de origem animal; pescetariano: sem carnes e aves; peixe pode; sem_lactose: sem leite e derivados; alergia_ovo: sem ovo; celiaco: sem glúten (trigo, aveia, cevada, centeio); alergia_amendoim: sem amendoim; alergia_castanhas: sem castanhas e nozes; alergia_soja: sem soja; alergia_peixe: sem peixe; alergia_crustaceos: sem crustáceos; sem_carne_vermelha: sem boi, porco, carneiro, cabrito e embutidos; sem_carne_bovina: sem carne de boi; sem_porco: sem porco e derivados (bacon, presunto, mortadela, linguiça...); sem_frutos_do_mar: sem crustáceos e moluscos; sem_peixe_sem_escama: sem cação, bagre, enguia, pintado...; sem_sangue: sem preparações com sangue (molho pardo, chouriço, sarapatel); sem_alcool: sem preparações com bebida alcoólica (vinagre pode).",
+      "description": "Cada nome tira um tipo de alimento antes de montar o prato. vegetariano: sem carnes nem peixes; vegano: sem nenhum produto de origem animal; pescetariano: sem carnes e aves; peixe pode; sem_lactose: sem leite e derivados; alergia_leite: exclui sinais de leite ou derivados e itens sem informação de alérgeno de leite; alergia_ovo: sem ovo; celiaco: sem glúten (trigo, aveia, cevada, centeio); alergia_amendoim: sem amendoim; alergia_castanhas: sem castanhas e nozes; alergia_soja: sem soja; alergia_peixe: sem peixe; alergia_crustaceos: sem crustáceos; sem_carne_vermelha: sem boi, porco, carneiro, cabrito e embutidos; sem_carne_bovina: sem carne de boi; sem_porco: sem porco e derivados (bacon, presunto, mortadela, linguiça...); sem_frutos_do_mar: sem crustáceos e moluscos; sem_peixe_sem_escama: sem cação, bagre, enguia, pintado...; sem_sangue: sem preparações com sangue (molho pardo, chouriço, sarapatel); sem_alcool: sem preparações com bebida alcoólica (vinagre pode).",
       "items": {
         "enum": [
           "vegetariano",
           "vegano",
           "pescetariano",
           "sem_lactose",
+          "alergia_leite",
           "alergia_ovo",
           "celiaco",
           "alergia_amendoim",

@@ -5,6 +5,7 @@ import re
 from collections.abc import Mapping, Sequence
 
 from .restricoes_alimentares import RESTRICAO, _norm as sem_acento, par_proibido, tipos_do_alimento, validar_entrada
+from .restricoes_alimentares import vetar_por_alergia_leite
 
 SODIO_VETO = 1.25
 
@@ -29,7 +30,11 @@ class GuardiaoRestricoes:
     def verificar_item(self, item: Mapping | object) -> str | None:
         """Retorna o motivo do veto para um único alimento, ou None se permitido."""
         nome_normalizado = sem_acento(item["descricao"])
+        if "alergia_leite" in self.restricoes and vetar_por_alergia_leite(item, nome_normalizado):
+            return "restrição: alergia_leite"
         for restricao in self.restricoes:
+            if restricao == "alergia_leite":
+                continue
             coluna_tbca, valor_exigido, padrao_proibido = RESTRICAO.get(restricao, (None, None, None))
             if coluna_tbca and coluna_tbca in item.index and int(item[coluna_tbca]) != valor_exigido:
                 return f"restrição: {restricao}"

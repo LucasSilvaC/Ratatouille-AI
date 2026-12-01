@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ..regras_nutricionais.restricoes_alimentares import RESTRICAO, _norm, validar_entrada
+from ..regras_nutricionais.restricoes_alimentares import RESTRICAO, _norm, validar_entrada, vetar_por_alergia_leite
 
 ARQ_TABELA = Path(__file__).resolve().parent.parent / "dados" / "tbca_som.csv"
 ARQ_MAPA = Path(__file__).resolve().parent.parent / "dados" / "som_tbca.npz"
@@ -173,7 +173,13 @@ class Substituidor:
     def _alimento_permitido(self, indice_candidato: int, restricoes) -> bool:
         """Verifica se o candidato atende às restrições alimentares do perfil."""
         nome_normalizado = self.nomes_normalizados[indice_candidato]
+        if "alergia_leite" in restricoes and vetar_por_alergia_leite(
+            self.tabela_alimentos.iloc[indice_candidato], nome_normalizado
+        ):
+            return False
         for restricao in restricoes:
+            if restricao == "alergia_leite":
+                continue
             coluna, valor_esperado, padrao_nome = RESTRICAO.get(restricao, (None, None, None))
             if coluna and int(self.tabela_alimentos.at[indice_candidato, coluna]) != valor_esperado:
                 return False

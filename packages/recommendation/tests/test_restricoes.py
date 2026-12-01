@@ -10,6 +10,7 @@ import pytest
 from src.geracao_cardapio.avaliador_opcoes import AvaliadorIngredientes
 from src.geracao_cardapio.montador_combinacoes import MontadorIngredientes
 from src.planejador import Planejador
+from src.regras_nutricionais.validador_seguranca import GuardiaoRestricoes
 from src.regras_nutricionais.restricoes_alimentares import (
     RESTRICAO,
     TIPOS,
@@ -53,6 +54,19 @@ def test_listas_aceitas():
 
 
 # ---------------------------------------------------------------- filtro por alimento
+@pytest.mark.parametrize(("alimento", "vetado"), [
+    (item("Iogurte zero lactose", alergeno_leite=1), True),
+    (item("Molho especial", alergeno_leite=1), True),
+    (item("Biscoito com caseinato", alergeno_leite=0), True),
+    (item("Molho especial").drop("alergeno_leite"), True),
+    (item("Molho especial", alergeno_leite=pd.NA), True),
+    (item("Arroz", alergeno_leite=0), False),
+])
+def test_alergia_leite_filtra_ingredientes(alimento, vetado):
+    guardiao = GuardiaoRestricoes(["alergia_leite"])
+    assert (guardiao.verificar_item(alimento) is not None) == vetado
+
+
 @pytest.mark.parametrize("restricao, vetado, permitido", [
     ("sem_porco", "Mortadela", "Arroz, farinha, Colombo"),
     ("sem_porco", "Carne, porco, lombo, assado", "Lombo de bacalhau, assado"),

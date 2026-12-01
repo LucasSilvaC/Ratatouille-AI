@@ -13,6 +13,8 @@ import re
 from collections.abc import Iterable
 from typing import Any
 
+from pandas import isna
+
 from .classificador_alimentos import normalizar_texto
 
 # Alias mantido para compatibilidade com testes e módulos existentes.
@@ -50,6 +52,13 @@ RESTRICAO = {
         r"\bperu\b|\bpato\b|chester|figado|charque|carne seca|" + _PADRAO_PORCO,
     ),
     "sem_lactose": ("alergeno_leite", 0, r"\bleite|queijo|manteiga|iogurte|requeijao|creme de leite"),
+    "alergia_leite": (
+        "alergeno_leite",
+        0,
+        r"\bleite\b(?! de (coco|soja|amendoa|castanha|arroz|aveia)\b)|queijo|(?<!couve-)(?<!couve, )"
+        r"manteiga|iogurte|requeijao|\bnata\b|coalhada|ricota|mucarela|parmesao|catupiry|chantilly|"
+        r"casein[ao]|lactoglobulina|lactoalbumina|\bwhey\b",
+    ),
     "alergia_ovo": ("alergeno_ovos", 0, r"\bovo|maionese|omelete"),
     "celiaco": ("alergeno_gluten", 0, r"trigo|\bpao\b|macarrao|biscoito|aveia|cevada|centeio"),
     "alergia_amendoim": ("alergeno_amendoim", 0, r"amendoim|pacoca|pe de moleque"),
@@ -105,6 +114,13 @@ TIPOS = {
         r"catupiry|chantilly",
     ),
 }
+
+
+def vetar_por_alergia_leite(item: Any, nome_normalizado: str) -> bool:
+    """Veta ingredientes com sinal de leite ou sem informação utilizável no catálogo."""
+    coluna, valor_exigido, padrao = RESTRICAO["alergia_leite"]
+    valor = item.get(coluna)
+    return bool(isna(valor) or valor != valor_exigido or re.search(padrao, nome_normalizado))
 
 
 class EntradaInvalida(ValueError):

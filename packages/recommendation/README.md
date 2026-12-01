@@ -18,6 +18,14 @@ Para cada refeição (`cafe_da_manha`, `almoco`, `lanche`, `jantar`), o [`planej
 4. **Avaliação, nota e aprendizado ([`geracao_cardapio/avaliador_opcoes.py`](src/geracao_cardapio/avaliador_opcoes.py), [`regras_nutricionais/pontuador_nutricional.py`](src/regras_nutricionais/pontuador_nutricional.py), [`geracao_cardapio/seletor_variedade.py`](src/geracao_cardapio/seletor_variedade.py) e [`personalizacao_ml/preferencias_linucb.py`](src/personalizacao_ml/preferencias_linucb.py)):** aplica a trava final (alérgenos, "não gosta" e sódio), calcula a nota de bem-estar e usa **LinUCB** para escolher 3 opções variadas e aprender com a escolha do usuário (`p.escolher(...)` / `p.estado()`).
 5. **Substituição de ingredientes ([`personalizacao_ml/substituicao_som.py`](src/personalizacao_ml/substituicao_som.py)):** o `Substituidor` usa um **SOM 10×10** pré-treinado (`dados/som_tbca.npz` e `dados/tbca_som.csv`) para sugerir e trocar alimentos por outros de perfil nutricional próximo, respeitando as restrições do perfil.
 
+## Alergia à proteína do leite
+
+Para perfis com APLV, inclua `alergia_leite` em `restricoes`. O filtro exclui ingredientes com
+sinais de leite ou derivados, incluindo produtos zero lactose que contenham leite, e veta itens
+sem valor utilizável em `alergeno_leite`. Nos catálogos atuais, o valor `0` indica que o
+alérgeno não foi detectado pela classificação do catálogo. Os dados não verificam traços ou
+contaminação cruzada.
+
 ## Status
 
 Implementação inicial em `src/` com suíte de testes em `tests/`; ainda não integrada ao web-app (`apps/web`). As regras nutricionais exigem especificação e validação profissional antes de qualquer uso clínico.
