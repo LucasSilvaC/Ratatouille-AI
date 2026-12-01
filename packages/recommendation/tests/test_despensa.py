@@ -48,6 +48,12 @@ def test_montador_usa_so_o_nucleo(desp):
     assert set(m.d.codigo) <= set(desp[desp.camada == "nucleo"].codigo)
 
 
+def test_despensa_injetada_com_camadas_nao_recupera_diversidade_do_csv(desp):
+    catalogo = desp[desp.camada == "nucleo"]
+    montador = MontadorIngredientes(catalogo, regiao="Brasil")
+    assert montador.diversidade.empty
+
+
 def test_sem_carne_de_caca_nem_especies_protegidas(desp):
     """Carne de caça e quelônios (tracajá, jabuti) foram tirados: caça sem autorização é proibida no Brasil."""
     assert not desp.descricao.str.contains(r"quelônio|tracajá|tartaruga|jabuti|carne, caça", case=False).any()

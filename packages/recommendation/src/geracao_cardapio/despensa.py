@@ -32,7 +32,7 @@ def carregar_camadas_despensa(
     tabela_nucleo = tabela[(camada == "nucleo") & (tabela.regiao == regiao_resolvida)].sort_values("rank").copy()
 
     tabela_diversidade = tabela[camada == "diversidade"]
-    if tabela_diversidade.empty and arquivo_despensa.exists():
+    if tabela_diversidade.empty and "camada" not in tabela and arquivo_despensa.exists():
         tabela_local = pd.read_csv(arquivo_despensa, dtype={"nutriscore": str, "id_base": str}).fillna(
             {"nutriscore": "", "id_base": ""}
         )

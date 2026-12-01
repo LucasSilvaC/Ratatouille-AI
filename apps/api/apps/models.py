@@ -75,6 +75,39 @@ class AlimentoNutriente(models.Model):
         ]
 
 
+class AlimentoClassificacao(models.Model):
+    alimento = models.OneToOneField(Alimento, on_delete=models.PROTECT, primary_key=True)
+    grupo_tbca = models.TextField()
+    nova = models.PositiveSmallIntegerField()
+    nutriscore = models.CharField(max_length=1, blank=True)
+    id_base = models.TextField(blank=True)
+    # Nas marcações importadas, 0 significa não detectado pelo classificador.
+    marcacoes = models.JSONField(default=dict)
+
+    class Meta:
+        db_table = "alimento_classificacao"
+
+
+class DespensaPlanejador(models.Model):
+    alimento = models.ForeignKey(AlimentoClassificacao, on_delete=models.PROTECT)
+    regiao = models.CharField(max_length=32)
+    refeicao = models.CharField(max_length=32)
+    grupo = models.CharField(max_length=32)
+    camada = models.CharField(max_length=16)
+    vezes = models.PositiveIntegerField()
+    porcao_g = models.FloatField()
+    rank = models.PositiveIntegerField(null=True)
+
+    class Meta:
+        db_table = "despensa_planejador"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("regiao", "refeicao", "grupo", "camada", "alimento"),
+                name="despensa_contexto_alimento_unico",
+            )
+        ]
+
+
 class Pergunta(models.Model):
     id = models.TextField(primary_key=True, default=novo_uuid, editable=False)
     pergunta = models.TextField()
