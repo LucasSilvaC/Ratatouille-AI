@@ -2,11 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 
 const createMock = vi.fn();
 
+vi.mock("@/server/presentation/auth/require-session", () => ({
+  requireSession: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("@/server/composition-root", () => ({
   createExampleRecordController: () => ({ create: createMock }),
 }));
 
 import { createExampleRecordAction } from "@/features/example/actions/create-example-record.action";
+
+vi.mock("@/server/presentation/auth/require-session", () => ({
+  requireSession: vi.fn().mockResolvedValue(undefined),
+}));
 
 describe("createExampleRecordAction", () => {
   it("returns a success message after creating a valid record", async () => {
