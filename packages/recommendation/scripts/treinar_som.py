@@ -10,7 +10,7 @@ Entrada do mapa: os 37 nutrientes por 100 g dos ALIMENTOS da TBCA (sem receitas)
 import numpy as np
 import pandas as pd
 
-from ratatouille_recommendation.som import ARQ_MAPA, ARQ_TABELA
+from src.personalizacao_ml.substituicao_som import ARQ_MAPA, ARQ_TABELA
 
 LADO = 10              # 10x10: no teste kNN x SOM, mapas maiores pioraram os vizinhos
 ITERACOES = 30000

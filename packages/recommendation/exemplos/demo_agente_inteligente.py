@@ -18,9 +18,9 @@ Roda sem internet. Quatro partes:
 import re
 import sys
 
-from ratatouille_recommendation import Planejador                  # noqa: E402
-from ratatouille_recommendation.montador import NOMES_REFEICAO     # noqa: E402
-from ratatouille_recommendation.restricoes import _norm, tipos_do_alimento  # noqa: E402
+from src import Planejador                                              # noqa: E402
+from src.geracao_cardapio.montador_combinacoes import NOMES_REFEICAO      # noqa: E402
+from src.regras_nutricionais.restricoes_alimentares import _norm, tipos_do_alimento  # noqa: E402
 
 PERFIL = {"sexo": "F", "idade": 30, "altura_cm": 163, "peso_kg": 62, "atividade": "pouco_ativo"}
 KOSHER = {"restricoes": ["sem_porco", "sem_frutos_do_mar", "sem_peixe_sem_escama", "sem_sangue"],
