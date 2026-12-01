@@ -33,6 +33,50 @@ node infra/scripts/with-env.mjs apps/api/env/Scripts/python.exe apps/api/manage.
 vazias. Se alguma já tiver registros, o comando preserva o catálogo existente.
 Veja a [referência do banco e do seed](../../infra/database/README.md).
 
+### Despensa do planejador
+
+Em uma base nova, `seed_catalog` já carrega a despensa. Em uma base existente
+que ainda não tem a despensa, importe-a após migrar:
+
+```powershell
+$pythonApi = (Resolve-Path apps/api/env/Scripts/python.exe).Path
+node infra/scripts/with-env.mjs $pythonApi apps/api/manage.py importar_despensa packages/recommendation/src/dados/despensa.csv
+```
+
+A carga reaproveita os códigos de `alimento` e preserva registros existentes.
+Ela mantém `id_base` no formato atual. O valor `0` em `alergeno_leite` registra
+que o classificador do catálogo não detectou leite.
+
+A despensa do PostgreSQL oferece ao planejador somente entradas com as oito
+marcações de alérgenos preenchidas com `0` ou `1`. As restrições do perfil
+são avaliadas depois. Uma preparação já catalogada na despensa com marcações
+completas continua elegível nessa primeira etapa.
+
+No processo Django que executar o planejador, carregue
+`apps.foods.despensa.carregar_despensa()` em um `DataFrame` e reutilize o
+resultado entre pedidos. Passe o catálogo em
+`Planejador.da_entrada(entrada, despensa=catalogo)`. Recarregue o catálogo
+quando os dados mudarem.
+
+Para gerar o JSON de almoço usando o PostgreSQL, execute pela raiz:
+
+```powershell
+$pythonApi = (Resolve-Path apps/api/env/Scripts/python.exe).Path
+node infra/scripts/with-env.mjs $pythonApi apps/api/manage.py gerar_planejamento --refeicao almoco
+```
+
+Use `--refeicao dia` para gerar o dia inteiro e `--entrada perfil.json` para
+carregar um perfil próprio. Sem esse arquivo o comando usa o perfil de teste.
+
+Para comparar a carga inicial e a geração de almoço com PostgreSQL e CSV,
+execute pela raiz:
+
+```powershell
+$pythonApi = (Resolve-Path apps/api/env/Scripts/python.exe).Path
+& $pythonApi -m pip install --editable packages/recommendation
+node infra/scripts/with-env.mjs $pythonApi apps/api/manage.py benchmark_planejador --refeicao almoco --repeticoes 10
+```
+
 - [Swagger](http://127.0.0.1:8000/api/swagger/) para ver e testar os endpoints.
 - [Esquema OpenAPI](http://127.0.0.1:8000/api/schema/) para consultar o contrato em formato estruturado.
 - [Django Admin](http://127.0.0.1:8000/admin/) no modo local. Crie uma conta local com `node infra/scripts/with-env.mjs apps/api/env/Scripts/python.exe apps/api/manage.py createsuperuser`.
