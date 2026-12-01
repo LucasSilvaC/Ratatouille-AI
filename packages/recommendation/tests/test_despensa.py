@@ -6,7 +6,7 @@ Testes da despensa (dados/despensa.csv).
 import pandas as pd
 import pytest
 
-from ratatouille_recommendation.montador import ARQ_DESPENSA, GRUPOS_REFEICAO, NUTRIENTES, MontadorIngredientes
+from src.geracao_cardapio.montador_combinacoes import ARQ_DESPENSA, GRUPOS_REFEICAO, NUTRIENTES, MontadorIngredientes
 
 ARQ = ARQ_DESPENSA
 

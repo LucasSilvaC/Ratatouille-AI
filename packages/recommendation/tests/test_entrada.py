@@ -10,10 +10,10 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from ratatouille_recommendation import EntradaInvalida, ForaDoEscopo, Planejador
-from ratatouille_recommendation.restricoes import RESTRICAO, TIPOS
+from src import EntradaInvalida, ForaDoEscopo, Planejador
+from src.regras_nutricionais.restricoes_alimentares import RESTRICAO, TIPOS
 
-SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "src" / "ratatouille_recommendation" / "dados"
+SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "src" / "dados"
                      / "entrada_planejador.schema.json").read_text(encoding="utf-8"))
 
 

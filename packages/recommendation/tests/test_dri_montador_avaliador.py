@@ -8,9 +8,9 @@ import json
 import numpy as np
 import pytest
 
-from ratatouille_recommendation.avaliador import AvaliadorIngredientes
-from ratatouille_recommendation.dri import REPARTICAO, ForaDoEscopo, calcular_dri
-from ratatouille_recommendation.montador import MontadorIngredientes
+from src.geracao_cardapio.avaliador_opcoes import AvaliadorIngredientes
+from src.geracao_cardapio.montador_combinacoes import MontadorIngredientes
+from src.regras_nutricionais.metas_dri import REPARTICAO, ForaDoEscopo, calcular_dri
 
 MULHER = dict(sexo="F", idade=30, altura_cm=163, peso_kg=62, atividade="pouco_ativo")
 HOMEM = dict(sexo="M", idade=35, altura_cm=175, peso_kg=78, atividade="ativo")
@@ -126,7 +126,7 @@ def test_bandit_aprende_o_gosto(metas):
 def test_montador_respeita_as_restricoes_do_prato(metas):
     """Energia na meta, proteína acima do mínimo da DRI, macronutrientes nas faixas e frutas e legumes
     acima do mínimo da OMS, depois do arredondamento (folga de 2%)."""
-    from ratatouille_recommendation.montador import FAIXAS_MACRO, FLV_DIA_G, GRUPOS_FLV, proteina_minima
+    from src.geracao_cardapio.montador_combinacoes import FAIXAS_MACRO, FLV_DIA_G, GRUPOS_FLV, proteina_minima
     m = MontadorIngredientes(regiao="Brasil")
     for refeicao, mt in metas.items():
         df = m.combinacoes(refeicao, mt)

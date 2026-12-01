@@ -8,9 +8,9 @@ from datetime import date
 import numpy as np
 import pytest
 
-from ratatouille_recommendation.avaliador import AvaliadorIngredientes
-from ratatouille_recommendation.planejador import Planejador
-from ratatouille_recommendation.montador import MontadorIngredientes
+from src.geracao_cardapio.avaliador_opcoes import AvaliadorIngredientes
+from src.geracao_cardapio.montador_combinacoes import MontadorIngredientes
+from src.planejador import Planejador
 
 MULHER = {"sexo": "F", "idade": 30, "altura_cm": 163, "peso_kg": 62, "atividade": "pouco_ativo"}
 

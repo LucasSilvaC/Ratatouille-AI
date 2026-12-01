@@ -7,10 +7,17 @@ Testes da entrada de restrições do Montador (o contrato com o roteador): nomes
 import pandas as pd
 import pytest
 
-from ratatouille_recommendation.avaliador import AvaliadorIngredientes
-from ratatouille_recommendation.planejador import Planejador
-from ratatouille_recommendation.montador import MontadorIngredientes
-from ratatouille_recommendation.restricoes import RESTRICAO, TIPOS, EntradaInvalida, _norm, tipos_do_alimento, validar_entrada
+from src.geracao_cardapio.avaliador_opcoes import AvaliadorIngredientes
+from src.geracao_cardapio.montador_combinacoes import MontadorIngredientes
+from src.planejador import Planejador
+from src.regras_nutricionais.restricoes_alimentares import (
+    RESTRICAO,
+    TIPOS,
+    EntradaInvalida,
+    _norm,
+    tipos_do_alimento,
+    validar_entrada,
+)
 
 MULHER = {"sexo": "F", "idade": 30, "altura_cm": 163, "peso_kg": 62, "atividade": "pouco_ativo"}
 KOSHER = {"restricoes": ["sem_porco", "sem_frutos_do_mar", "sem_peixe_sem_escama", "sem_sangue"],

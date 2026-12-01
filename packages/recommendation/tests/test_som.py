@@ -5,8 +5,8 @@ Testes da troca de alimento pelo mapa SOM (som.py e Planejador.substitutos/troca
 """
 import re
 
-from ratatouille_recommendation import Planejador
-from ratatouille_recommendation.som import Substituidor
+from src import Planejador
+from src.personalizacao_ml.substituicao_som import Substituidor
 
 MULHER = dict(sexo="F", idade=30, altura_cm=163, peso_kg=62, atividade="pouco_ativo")
 
