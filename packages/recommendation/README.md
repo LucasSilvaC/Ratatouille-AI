@@ -1,5 +1,23 @@
-# Recomendação alimentar
+# Recomendação alimentar (`ratatouille-recommendation`)
 
-Biblioteca Python de regras e casos de uso. Filtra candidatos, aplica restrições, usa o preditor de afinidade por interface e valida planos. Independente de FastAPI, Next.js e provedores LLM. Embeddings não comprovam equivalência nutricional. Regras nutricionais precisam de especificação e validação profissional.
+Motor Python determinístico de **planejamento alimentar diário por ingredientes** do RatatouilleAI. É independente de Next.js, FastAPI e provedores de LLM.
 
-Status: implementação inicial em `src/` com testes em `tests/`; ainda não integrada ao web-app. As regras nutricionais exigem especificação e validação profissional antes de uso clínico.
+## O que este pacote é (e o que não é)
+
+- **Não é um agente baseado em LLM:** nenhum modelo de linguagem participa das decisões e não há conexão com APIs externas de IA.
+- **Não interpreta texto livre:** espera receber uma entrada estruturada (descrita em `src/dados/entrada_planejador.schema.json`), previamente traduzida por um formulário ou roteador/chatbot. Nomes de restrição fora das listas fechadas levantam `EntradaInvalida`.
+- **É um pipeline determinístico com ML clássico local:** combina regras nutricionais, ajuste linear de porções, um bandit contextual (`LinUCB`) que aprende com as escolhas do usuário e um Mapa Auto-Organizável (`SOM`) para substituição de ingredientes, usando apenas `numpy` e `pandas`.
+
+## Como funciona o fluxo (`Planejador`)
+
+Para cada refeição (`cafe_da_manha`, `almoco`, `lanche`, `jantar`), o [`planejador.py`](src/planejador.py) executa:
+
+1. **Metas nutricionais ([`regras_nutricionais/metas_dri.py`](src/regras_nutricionais/metas_dri.py)):** calcula metas de energia, macronutrientes, fibra, sódio e água para adultos pelas DRI (métodos `"eer2023"` ou `"anjos"`). Perfis fora do escopo (menores de 19 anos, gestantes e lactantes) levantam `ForaDoEscopo`.
+2. **Restrições e segurança ([`regras_nutricionais/restricoes_alimentares.py`](src/regras_nutricionais/restricoes_alimentares.py) e [`regras_nutricionais/validador_seguranca.py`](src/regras_nutricionais/validador_seguranca.py)):** aplica o contrato fechado de restrições (`RESTRICAO`) e incompatibilidades no mesmo prato (`TIPOS` / `nao_misturar`) usando colunas da TBCA e filtros no nome do alimento.
+3. **Montagem e ajuste de porções ([`geracao_cardapio/montador_combinacoes.py`](src/geracao_cardapio/montador_combinacoes.py)):** combina alimentos da despensa (`dados/despensa.csv`, com base na POF 2017–2018 e nutrientes da TBCA) e ajusta as gramas (de 5 em 5 g) para atingir a meta calórica dentro das faixas AMDR, mínimo de frutas/legumes da OMS e limite de sódio.
+4. **Avaliação, nota e aprendizado ([`geracao_cardapio/avaliador_opcoes.py`](src/geracao_cardapio/avaliador_opcoes.py), [`regras_nutricionais/pontuador_nutricional.py`](src/regras_nutricionais/pontuador_nutricional.py), [`geracao_cardapio/seletor_variedade.py`](src/geracao_cardapio/seletor_variedade.py) e [`personalizacao_ml/preferencias_linucb.py`](src/personalizacao_ml/preferencias_linucb.py)):** aplica a trava final (alérgenos, "não gosta" e sódio), calcula a nota de bem-estar e usa **LinUCB** para escolher 3 opções variadas e aprender com a escolha do usuário (`p.escolher(...)` / `p.estado()`).
+5. **Substituição de ingredientes ([`personalizacao_ml/substituicao_som.py`](src/personalizacao_ml/substituicao_som.py)):** o `Substituidor` usa um **SOM 10×10** pré-treinado (`dados/som_tbca.npz` e `dados/tbca_som.csv`) para sugerir e trocar alimentos por outros de perfil nutricional próximo, respeitando as restrições do perfil.
+
+## Status
+
+Implementação inicial em `src/` com suíte de testes em `tests/`; ainda não integrada ao web-app (`apps/web`). As regras nutricionais exigem especificação e validação profissional antes de qualquer uso clínico.
