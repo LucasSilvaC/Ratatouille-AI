@@ -11,7 +11,7 @@ const productDetailsSchema = z.object({
   }),
 });
 
-const nutritionFields = [
+export const nutritionFields = [
   { key: "energy-kcal_100g", label: "Valor energético", unit: "kcal" },
   { key: "carbohydrates_100g", label: "Carboidratos", unit: "g" },
   { key: "sugars_100g", label: "Açúcares totais", unit: "g" },
@@ -21,6 +21,10 @@ const nutritionFields = [
   { key: "fiber_100g", label: "Fibras alimentares", unit: "g" },
   { key: "salt_100g", label: "Sal", unit: "g" },
 ];
+
+export function isNutritionValue(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
 
 export interface OpenFoodFactsProductDetails {
   ingredients: string;
@@ -49,9 +53,7 @@ export async function getOpenFoodFactsProductDetails(
   const { product } = productDetailsSchema.parse(await response.json());
   const nutrients = nutritionFields.flatMap(({ key, label, unit }) => {
     const value = product.nutriments?.[key];
-    return typeof value === "number" && Number.isFinite(value) && value >= 0
-      ? [{ label, value, unit }]
-      : [];
+    return isNutritionValue(value) ? [{ label, value, unit }] : [];
   });
 
   return {

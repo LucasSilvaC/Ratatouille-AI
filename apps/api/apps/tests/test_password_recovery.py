@@ -9,6 +9,15 @@ from rest_framework.test import APITestCase
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class PasswordRecoveryTests(APITestCase):
+    @override_settings(PASSWORD_RESET_ORIGIN="https://contas.example.com")
+    def test_email_usa_a_origem_publica_configurada(self):
+        get_user_model().objects.create_user(
+            username="teste", email="teste@example.com", password="Original-987!"
+        )
+        response = self.client.post("/api/redefinir_senha/", {"email": "teste@example.com"})
+        self.assertEqual(response.status_code, status.HTTP_202_ACCEPTED)
+        self.assertIn("https://contas.example.com/api/redefinir_senha/", mail.outbox[0].body)
+
     def test_recupera_senha_por_link_sem_revelar_contas(self):
         user = get_user_model().objects.create_user(
             username="teste", email="teste@example.com", password="Original-987!"

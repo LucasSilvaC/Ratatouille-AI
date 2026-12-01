@@ -3,8 +3,7 @@
 ## Abrir
 
 Na raiz, execute `pnpm install` se necessário e `pnpm dev`. Abra
-`http://localhost:3000`. A rota `/componentes` mostra os componentes reais do
-produto. Não é necessário configurar banco, credenciais ou backend.
+`http://localhost:3000`. Não é necessário configurar banco, credenciais ou backend.
 
 O loading compartilhado usa a logo SVG e animações CSS nas cores da marca.
 `LoadingIndicator` e `BrandLoader` são usados nos carregamentos, nas aprovações e

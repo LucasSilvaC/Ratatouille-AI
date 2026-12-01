@@ -13,8 +13,8 @@ módulos iniciais de recomendação alimentar, além de estruturas para capacida
 | [`apps/api`](apps/api/README.md) | API Django REST Framework para autenticação, alimentos, perguntas e respostas | Implementado                    |
 | `apps/ai-api`                    | API Python/FastAPI                                                            | Somente documentação            |
 | `apps/ai-worker`                 | Execução assíncrona e jobs                                                    | Somente documentação            |
-| `packages/agents`                | Nutripédia RAG para CLI; demais agentes ainda planejados                         | Parcial                          |
-| `packages/recommendation`        | Módulos Python de restrições, planejamento e avaliação de planos                 | Inicial, sem integração ao app   |
+| `packages/agents`                | Nutripédia RAG para CLI; demais agentes ainda planejados                      | Parcial                         |
+| `packages/recommendation`        | Módulos Python de restrições, planejamento e avaliação de planos              | Inicial, sem integração ao app  |
 | `packages/neural`                | Treinamento e inferência de afinidade                                         | Somente documentação            |
 | `packages/ai-client`             | Cliente TypeScript gerado da API                                              | Somente documentação            |
 | `contracts`                      | Contratos OpenAPI e eventos                                                   | Somente documentação            |
@@ -28,7 +28,7 @@ calendário, edição de perfil e revisões de propostas. Não há integração 
 validação clínica. Veja [a arquitetura frontend e os cenários mockados](docs/frontend-demo.md).
 
 Para abrir apenas a demonstração, execute `pnpm install` e `pnpm dev`, depois acesse
-http://localhost:3000. A galeria fica em `/componentes`. Esse fluxo não exige banco
+http://localhost:3000. Esse fluxo não exige banco
 ou variáveis de ambiente. Os dados são mantidos em memória e reiniciam ao recarregar.
 
 ## Desenvolvimento

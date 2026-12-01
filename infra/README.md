@@ -190,3 +190,25 @@ configura e o inicia.
 
 Worker, broker e serviços de IA devem ser adicionados aqui quando suas
 implementações estiverem prontas.
+
+## Acesso à conta pelo web app
+
+Com a API em execução, abra `/login`, `/cadastro` ou `/redefinir-senha` no web app.
+O servidor Next.js usa `WEB_AUTH_API_URL` em `infra/.env` se definida.
+Com `pnpm dev`, a origem padrão é `http://localhost:API_PORT`. No Compose, a
+origem padrão é `http://api:8000` e o modo local precisa incluir `api` em
+`DJANGO_ALLOWED_HOSTS`.
+
+Configure o SMTP e defina `DJANGO_PASSWORD_RESET_ORIGIN` com a origem da API
+acessível pelo navegador, por exemplo `http://localhost:8000` no Compose local.
+Em uma publicação, defina a origem HTTPS da API em
+`WEB_AUTH_API_URL` e em `DJANGO_PASSWORD_RESET_ORIGIN`. O cadastro do piloto
+continua por convite.
+
+As solicitações do servidor web podem compartilhar o mesmo limite por IP no
+Django. O proxy deve aplicar os limites por visitante antes de encaminhar o
+tráfego ao web app.
+
+Os testes de navegador do planejador usam `PLANNER_E2E_STORAGE_STATE` com o caminho
+de um estado autenticado do Playwright gerado para a API de teste. Guarde esse
+arquivo fora do repositório, pois contém cookies de sessão.

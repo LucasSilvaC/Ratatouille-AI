@@ -1,0 +1,185 @@
+/* The animated kitchen has a fixed camera and a static reduced-motion fallback. */
+.kitchen-entry {
+  --primary: #b6421e;
+  --primary-hover: #993615;
+  --primary-foreground: white;
+  --foreground: #212823;
+  --muted-foreground: #62564b;
+  --border-control: #cdb79f;
+  --ring: #2d6a4f;
+  --card: #fff9f1;
+  color-scheme: light;
+  color: var(--foreground);
+  background: #d4a371;
+  min-height: 100svh;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  place-items: center;
+  padding: 5vh 1rem 9vh;
+}
+.kitchen-entry__room {
+  position: absolute;
+  z-index: -1;
+  inset: -1.5%;
+  container-type: size;
+  overflow: hidden;
+}
+
+/* Keep the plate and the two transparent cutouts in the source image's 1536 x 1024 coordinates. */
+.kitchen-entry__scene {
+  position: absolute;
+  width: max(100cqw, 150cqh);
+  aspect-ratio: 3 / 2;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  background: url("/illustrations/auth-kitchen-base.webp") center / 100% 100%;
+}
+
+.kitchen-entry__vine {
+  position: absolute;
+  background-size: 100% 100%;
+}
+
+.kitchen-entry__vine--left {
+  left: 8.724%;
+  top: 18.359%;
+  width: 9.831%;
+  aspect-ratio: 151 / 213;
+  background-image: url("/illustrations/auth-vine-left.webp");
+  transform-origin: 63% 1%;
+  animation: kitchen-vine-sway 3.2s ease-in-out infinite alternate;
+}
+
+.kitchen-entry__vine--right {
+  left: 88.737%;
+  top: 25.391%;
+  width: 7.617%;
+  aspect-ratio: 117 / 154;
+  background-image: url("/illustrations/auth-vine-right.webp");
+  transform-origin: 43% 1%;
+  animation: kitchen-vine-sway 3.8s -1.6s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes kitchen-vine-sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .kitchen-entry__scene {
+    left: 0;
+    translate: 0 -50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-entry__scene {
+    background-image: url("/illustrations/auth-kitchen.webp");
+  }
+  .kitchen-entry__vine {
+    display: none;
+  }
+}
+
+.kitchen-entry__card {
+  position: relative;
+  z-index: 1;
+  width: min(46vw, 520px);
+  padding: clamp(18px, 2.6vh, 24px) clamp(24px, 3.6vw, 48px) clamp(24px, 4vh, 36px);
+  border-radius: clamp(24px, 3.3vw, 44px);
+  font-size: 0.875rem;
+  border: 1px solid #fff5e7;
+  background: linear-gradient(155deg, #f5efe8fa, #faebd9fa);
+  box-shadow:
+    0 12px 40px #78441830,
+    0 2px 5px #63341020;
+}
+.kitchen-entry__brand {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  margin: 0 auto clamp(12px, 2vh, 20px);
+  font:
+    650 clamp(20px, 1.9vw, 28px)/1 "Outfit Variable",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.kitchen-entry__brand img {
+  width: clamp(38px, 4.2vw, 60px);
+  height: auto;
+}
+.kitchen-entry h1 {
+  font-size: clamp(24px, 2.6vw, 36px);
+  font-weight: 600;
+}
+.kitchen-entry h1[data-auth-title="login"] {
+  font-size: clamp(21px, 2.1vw, 29px);
+}
+.kitchen-entry label {
+  font-size: clamp(14px, 1.15vw, 16px);
+  font-weight: 650;
+}
+.kitchen-entry input {
+  min-height: clamp(44px, 5.5vh, 52px);
+  border-width: 2px;
+  background: #fffaf24d;
+  border-radius: 14px;
+}
+.kitchen-entry button[type="submit"] {
+  min-height: clamp(44px, 5.8vh, 54px);
+  background-color: #b94722;
+  border-radius: 999px;
+  font-size: clamp(16px, 1.45vw, 20px);
+}
+.kitchen-entry button[type="submit"]:hover {
+  background-color: var(--primary-hover);
+}
+.kitchen-entry a:not(.kitchen-entry__brand) {
+  color: var(--primary);
+  transition: color 150ms ease-out;
+}
+.kitchen-entry a:not(.kitchen-entry__brand):is(:hover, :focus-visible) {
+  color: var(--primary-hover);
+  text-decoration-thickness: 2px;
+}
+.kitchen-entry__card header {
+  margin-bottom: 1.25rem;
+}
+.kitchen-entry__card form {
+  gap: 0.75rem;
+}
+.kitchen-entry__chef {
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: min(40vw, 66vh);
+  aspect-ratio: 1;
+  /* Compensate for the 28 transparent pixels below the chef in both assets. */
+  translate: 0 4.5%;
+  background: url("/illustrations/auth-chef.webp") bottom right / contain no-repeat;
+}
+@media (max-width: 900px) {
+  .kitchen-entry {
+    padding: 28px 16px clamp(145px, 28vw, 240px);
+  }
+  .kitchen-entry__card {
+    width: min(100%, 460px);
+    padding: 20px clamp(20px, 5vw, 40px) 26px;
+  }
+  .kitchen-entry__chef {
+    width: clamp(155px, 32vw, 256px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kitchen-entry__chef {
+    background-image: url("/illustrations/auth-chef-still.webp");
+  }
+}

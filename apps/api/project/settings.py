@@ -3,6 +3,7 @@
 from datetime import timedelta
 from os import environ
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.management.utils import get_random_secret_key
@@ -111,6 +112,19 @@ SIMPLE_JWT = {
 }
 
 PASSWORD_RESET_TIMEOUT = 3600
+PASSWORD_RESET_ORIGIN = environ.get('DJANGO_PASSWORD_RESET_ORIGIN', '').strip()
+if PASSWORD_RESET_ORIGIN:
+    reset_origin = urlsplit(PASSWORD_RESET_ORIGIN)
+    allowed_schemes = ('https',) if PUBLIC_DEPLOYMENT else ('http', 'https')
+    if (
+        reset_origin.scheme not in allowed_schemes
+        or not reset_origin.hostname
+        or reset_origin.username is not None
+        or reset_origin.path not in ('', '/')
+        or reset_origin.query
+        or reset_origin.fragment
+    ):
+        raise ImproperlyConfigured('Configure DJANGO_PASSWORD_RESET_ORIGIN como uma origem da API.')
 RESPONSE_KMS_KEY_ID = environ.get('DJANGO_RESPONSE_KMS_KEY_ID', '')
 RESPONSE_PUBLIC_KEY = environ.get('DJANGO_RESPONSE_PUBLIC_KEY', '')
 LEGACY_RESPONSE_ENCRYPTION_KEYS = environ.get('DJANGO_LEGACY_RESPONSE_ENCRYPTION_KEYS', '').split()
