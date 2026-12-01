@@ -8,3 +8,4 @@ apps/web/drizzle
 apps/api/env
 apps/api/apps/templates
 infra/database/seed.json
+packages/agents/prototipos/guardiao/cadastro.html

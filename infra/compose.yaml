@@ -55,6 +55,7 @@ services:
       HOSTNAME: 0.0.0.0
       DATABASE_URL: postgresql://${POSTGRES_USER:-ratatouille}:${POSTGRES_PASSWORD:-ratatouille}@postgres:5432/${POSTGRES_DB:-ratatouille_ai}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      WEB_AUTH_API_URL: ${WEB_AUTH_API_URL:-http://api:8000}
     ports:
       - "${APP_PORT:-3000}:3000"
     depends_on:
@@ -65,7 +66,7 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1:3000/login').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"
       interval: 10s
       timeout: 10s
       retries: 5
@@ -131,7 +132,8 @@ services:
       DJANGO_RESPONSE_KMS_KEY_ID: ${DJANGO_RESPONSE_KMS_KEY_ID:-}
       DJANGO_RESPONSE_PUBLIC_KEY: ${DJANGO_RESPONSE_PUBLIC_KEY:-}
       DJANGO_PUBLIC_DEPLOYMENT: ${DJANGO_PUBLIC_DEPLOYMENT:-false}
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost 127.0.0.1}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost 127.0.0.1 api}
+      DJANGO_PASSWORD_RESET_ORIGIN: ${DJANGO_PASSWORD_RESET_ORIGIN:-}
       DJANGO_EMAIL_HOST: ${DJANGO_EMAIL_HOST:-localhost}
       DJANGO_EMAIL_PORT: ${DJANGO_EMAIL_PORT:-587}
       DJANGO_EMAIL_HOST_USER: ${DJANGO_EMAIL_HOST_USER:-}
