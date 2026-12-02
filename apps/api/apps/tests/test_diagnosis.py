@@ -24,12 +24,18 @@ class QuestionnaireApiTests(APITestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["results"], [{
+        self.assertEqual(len(response.data["results"]), 1)
+        metadata = response.data["results"][0]
+        self.assertEqual({key: metadata[key] for key in (
+            "id", "pergunta", "opcoes", "aceita_texto_livre",
+        )}, {
             "id": self.question.pk,
             "pergunta": "Qual é a sua fruta favorita?",
             "opcoes": ["Banana", "Manga"],
             "aceita_texto_livre": False,
-        }])
+        })
+        self.assertIn("tipo", metadata)
+        self.assertIn("ordem", metadata)
 
     def test_staff_can_manage_questions(self):
         collection = reverse("api:pergunta-list")

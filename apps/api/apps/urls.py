@@ -77,6 +77,7 @@ urlpatterns = [
         name="alimento-nutriente-detail",
     ),
     path("perguntas/", diagnosis_views.PerguntaListCreateView.as_view(), name="pergunta-list"),
+    path("cadastro/", diagnosis_views.CadastroView.as_view(), name="cadastro"),
     path("perguntas/<str:pk>/", diagnosis_views.PerguntaDetailView.as_view(), name="pergunta-detail"),
     path("respostas/", diagnosis_views.RespostaListCreateView.as_view(), name="resposta-list"),
     path("respostas/<str:pk>/", diagnosis_views.RespostaDetailView.as_view(), name="resposta-detail"),
