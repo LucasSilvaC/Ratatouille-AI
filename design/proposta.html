@@ -821,12 +821,12 @@ const TEMAS = {
     },
     desenha(r){
       let n=''; const cores=['#EBC98B','#E3BA76','#D7A75F','#F0D59C'];
-      for(let i=0;i<120;i++){
-        const x=-300+r()*2040, y=-250+r()*1320, ang=r()*360, len=260+r()*420, wl=44+r()*26, amp=12+r()*14;
+      for(let i=0;i<26;i++){
+        const x=620+r()*1100, y=-250+r()*1320, ang=r()*360, len=260+r()*420, wl=44+r()*26, amp=12+r()*14;
         const d=onda(len,wl,amp);
         n+=`<g transform="translate(${fx(x)} ${fx(y)}) rotate(${fx(ang)})"><path d="${d}" fill="none" stroke="${TN}" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${cores[i%4]}" stroke-width="9" stroke-linecap="round"/></g>`;
       }
-      let v=''; for(let i=0;i<22;i++){ const x=520+r()*960, y=r()*820; v+=peca(x,y,TEMAS.yakisoba.item(r,26+r()*20),r,i); }
+      let v=''; for(let i=0;i<7;i++){ const x=760+r()*680, y=r()*820; v+=peca(x,y,TEMAS.yakisoba.item(r,26+r()*20),r,i); }
       return `<g class="mexe">${n}</g>${v}`;
     }},
   suco:{ nome:'Suco de acerola', chao:'#A5172E', veu:'rgba(140,16,38,.55)', item:(r,s)=>{
@@ -863,10 +863,10 @@ const TEMAS = {
       return folha(-s*.8,0,s*1.6,0,'#6E7F3A');
     },
     desenha(r){
-      let f=''; for(let i=0;i<260;i++){ const x=r()*1440,y=r()*820,a=r()*180,rx=13+r()*8,ry=8+r()*5;
+      let f=''; for(let i=0;i<50;i++){ const x=(i<42?700+r()*740:r()*1440),y=r()*820,a=r()*180,rx=13+r()*8,ry=8+r()*5;
         f+=`<g transform="translate(${fx(x)} ${fx(y)}) rotate(${fx(a)})"><ellipse rx="${fx(rx)}" ry="${fx(ry)}" fill="#4A2117" stroke="#120A07" stroke-width="2"/><ellipse cx="${fx(-rx*.3)}" cy="${fx(-ry*.3)}" rx="${fx(rx*.35)}" ry="${fx(ry*.25)}" fill="#7A3E2C"/></g>`; }
-      let b=''; for(let i=0;i<26;i++) b+=`<circle class="ferve" cx="${fx(r()*1440)}" cy="${fx(r()*820)}" r="${fx(10+r()*22)}" fill="none" stroke="#9C6A52" stroke-width="2.5" style="--dur:${(2.5+r()*3).toFixed(1)}s;animation-delay:-${(r()*5).toFixed(1)}s"/>`;
-      let p=''; for(let i=0;i<16;i++){ const x=600+r()*880, y=r()*820; p+=peca(x,y,TEMAS.feijoada.item(r,28+r()*20),r,i,true); }
+      let b=''; for(let i=0;i<9;i++) b+=`<circle class="ferve" cx="${fx(720+r()*700)}" cy="${fx(r()*820)}" r="${fx(10+r()*22)}" fill="none" stroke="#9C6A52" stroke-width="2.5" style="--dur:${(2.5+r()*3).toFixed(1)}s;animation-delay:-${(r()*5).toFixed(1)}s"/>`;
+      let p=''; for(let i=0;i<6;i++){ const x=760+r()*680, y=r()*820; p+=peca(x,y,TEMAS.feijoada.item(r,28+r()*20),r,i,true); }
       return `${f}${b}${p}`;
     }},
   letrinhas:{ nome:'Sopa de letrinhas', chao:'#B4621A', veu:'rgba(110,52,8,.72)', item:(r,s)=>{
@@ -874,11 +874,11 @@ const TEMAS = {
       return `<path d="M${fx(-s*.3)} 0 l${fx(s*.15)} ${fx(-s*.12)} l${fx(s*.15)} ${fx(s*.1)} l${fx(s*.15)} ${fx(-s*.08)}" fill="none" stroke="#4E8A3A" stroke-width="${fx(s*.12)}" stroke-linecap="round" stroke-linejoin="round"/>`;
     },
     desenha(r){
-      let t=''; for(let i=0;i<70;i++) t+=`<ellipse cx="${fx(r()*1440)}" cy="${fx(r()*820)}" rx="${fx(10+r()*34)}" ry="${fx(8+r()*22)}" fill="#C9792A" opacity=".55"/>`;
-      for(let i=0;i<40;i++) t+=`<ellipse cx="${fx(r()*1440)}" cy="${fx(r()*820)}" rx="${fx(3+r()*7)}" ry="${fx(2+r()*5)}" fill="#E7A24A" opacity=".8"/>`;
+      let t=''; for(let i=0;i<12;i++) t+=`<ellipse cx="${fx(r()*1440)}" cy="${fx(r()*820)}" rx="${fx(10+r()*34)}" ry="${fx(8+r()*22)}" fill="#C9792A" opacity=".55"/>`;
+      for(let i=0;i<8;i++) t+=`<ellipse cx="${fx(r()*1440)}" cy="${fx(r()*820)}" rx="${fx(3+r()*7)}" ry="${fx(2+r()*5)}" fill="#E7A24A" opacity=".8"/>`;
       let p=''; let n=0;
-      for(let i=0;i<150;i++){
-        let x=(i<115?520+r()*960:r()*540), y=(i<115?r()*820:(r()>.5?r()*120:715+r()*110));
+      for(let i=0;i<36;i++){
+        let x=(i<30?640+r()*800:r()*540), y=(i<30?r()*820:(r()>.5?r()*110:725+r()*100));
         if(x>870&&x<1330&&y>95&&y<225) continue;
         p+=peca(x,y,TEMAS.letrinhas.item(r,18+r()*14),r,n++);
       }
