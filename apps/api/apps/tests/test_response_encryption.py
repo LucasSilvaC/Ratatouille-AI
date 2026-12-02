@@ -9,9 +9,41 @@ from rest_framework.test import APITestCase
 
 from ..diagnosis.agent_responses import read_job_answers
 from ..models import Pergunta, Resposta
+from ..diagnosis.domain import TypedAnswer
 
 
 class ResponseEncryptionTests(APITestCase):
+    def test_worker_reads_typed_json_and_legacy_text_without_reinterpreting_legacy(self):
+        owner = get_user_model().objects.create_user(username="typed-reader")
+        question = Pergunta.objects.create(pergunta="Alergias", tipo="escolha_multipla", opcoes=["leite"])
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        public = key.public_key().public_bytes(
+            serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        with override_settings(RESPONSE_KMS_KEY_ID="typed-key",
+                               RESPONSE_PUBLIC_KEY=base64.b64encode(public).decode()):
+            legacy = Resposta.objects.create(usuario=owner, pergunta=question, resposta='["leite"]')
+            typed = Resposta.objects.create(usuario=owner, pergunta=question,
+                                            resposta=TypedAnswer(question.contract(), ["leite"]))
+
+        class LocalKms:
+            def decrypt(self, **kwargs):
+                return {"Plaintext": key.decrypt(kwargs["CiphertextBlob"], padding.OAEP(
+                    mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))}
+
+        values = read_job_answers(owner_id=owner.pk, answer_ids=[legacy.pk, typed.pk],
+                                 kms=LocalKms(), allowed_key_ids={"typed-key"})
+        self.assertEqual(values[legacy.pk]["resposta"], '["leite"]')
+        self.assertEqual(values[typed.pk]["resposta"], ["leite"])
+
+    def test_partial_save_preserves_the_typed_format_discriminator(self):
+        owner = get_user_model().objects.create_user(username="partial-save")
+        question = Pergunta.objects.create(pergunta="Ativo?", tipo="booleano")
+        answer = Resposta.objects.create(usuario=owner, pergunta=question, resposta="legado")
+        answer.resposta = TypedAnswer(question.contract(), False)
+        answer.save(update_fields=["resposta"])
+        answer.refresh_from_db()
+        self.assertEqual(answer.formato, "json-v1")
+
     def test_public_api_returns_metadata_only_even_to_the_owner(self):
         users = get_user_model().objects
         owner = users.create_user(username="titular")
