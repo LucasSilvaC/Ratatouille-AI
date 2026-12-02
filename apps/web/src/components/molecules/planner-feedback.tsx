@@ -4,7 +4,6 @@ import { AlertCircle, Check, Leaf, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Alert } from "@/components/atoms/alert";
-import { BrandLoader } from "@/components/atoms/brand-loader";
 import { Button } from "@/components/atoms/button";
 import { Skeleton } from "@/components/atoms/skeleton";
 import { LoadingIndicator } from "@/components/molecules/loading-indicator";
@@ -113,11 +112,14 @@ export function ApprovalActions({
         </Button>
         <Button
           type="button"
+          variant="mouse"
+          loading={busy}
+          loadingLabel="Aprovando…"
           className="min-w-[120px]"
           onClick={onApprove}
-          disabled={busy || disabled}
+          disabled={disabled}
         >
-          {busy ? <BrandLoader compact /> : <Check className="size-[18px]" aria-hidden="true" />}
+          <Check className="size-[18px]" aria-hidden="true" />
           Aprovar
         </Button>
       </div>
