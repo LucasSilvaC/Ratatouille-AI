@@ -1,6 +1,6 @@
 # Plano: cadastro alimentar e questionário tipado
 
-Status: proposta para aprovação. Data: 2026-12-02. Spec: [spec.md](spec.md).
+Status: executado e validado em ambiente isolado em 2026-12-02. Veja [validação](validation.md). Spec: [spec.md](spec.md).
 
 ## Contrato proposto
 
@@ -81,12 +81,15 @@ Campos desconhecidos são rejeitados no novo contrato.
 - `seed_catalog` também provisiona perguntas quando já há alimentos. O catálogo
   alimentar continua com sua política atual de preservação.
 
-## Divisão de trabalho após aprovação
+## Execução
 
-1. Catálogo/enums, metadados e seed: subagente com arquivos delimitados.
-2. Respostas tipadas e cadastro atômico: agente principal após contrato fixado.
-3. Validação e revisão independente: subagente sem alterações concorrentes nos
-   mesmos arquivos. Migração gerada pelo principal após integrar os modelos.
+1. Execução sequencial no agente principal, sem delegação.
+2. Objetos de valor e agregado puros contêm invariantes; serializers adaptam
+   HTTP; o caso de uso coordena a transação por uma porta de repositório.
+3. Adaptador Django bloqueia contratos e persiste valores cifrados. A migração
+   aditiva é gerada e verificada em PostgreSQL descartável.
+4. Revisões de segurança e arquitetura são realizadas no mesmo agente, sem
+   alegação de revisão independente.
 
 ## Validação T0–T4
 

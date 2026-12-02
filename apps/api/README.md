@@ -31,6 +31,8 @@ node infra/scripts/with-env.mjs apps/api/env/Scripts/python.exe apps/api/manage.
 `migrate` cria as tabelas e aplica as migrações pendentes nessa base.
 `seed_catalog` carrega o catálogo inicial quando as quatro tabelas do catálogo estão
 vazias. Se alguma já tiver registros, o comando preserva o catálogo existente.
+Em ambos os casos, provisiona as 18 perguntas do cadastro alimentar. O seed de
+perguntas é idempotente por código e preserva customizações e respostas.
 Veja a [referência do banco e do seed](../../infra/database/README.md).
 
 ### Despensa do planejador
@@ -157,10 +159,57 @@ hora UTC, status, ID de requisição e, quando identificado na requisição, ID 
 do ator. Restrinja o acesso aos logs e defina a retenção no ambiente do piloto.
 Confira a [matriz de testes](apps/tests/README.md#cenários-de-segurança-do-piloto).
 
+## Cadastro alimentar tipado
+
+Após a migração `0007`, execute `seed_catalog` ou somente `seed_questionnaire`.
+`GET /api/perguntas/` publica perguntas ordenadas por `ordem` e ID, com código,
+tipo, grupo, obrigatoriedade, unidade, limites e `valor_padrao`. Opções tipadas
+usam `valor` e `rotulo`; opções legadas continuam sendo strings. Os tipos são
+`texto`, `numero`, `data`, `booleano`, `escolha_unica` e `escolha_multipla`.
+
+`POST /api/cadastro/` exige JWT e JSON. Consulte os [18 campos e limites](../../specs/009/spec.md)
+e o [exemplo JSON completo](../../specs/009/plan.md). Os IDs das opções seguem os
+protótipos e estão nas perguntas de código `cadastro.<campo>.v1`.
+
+Campos desconhecidos, `null`, tipos incorretos, valores fora dos enums,
+duplicatas e combinações inválidas retornam `400`, sem gravação parcial.
+Números e booleanos não são aceitos como strings. Os padrões publicados de
+região, PAL e refeições orientam a interface; não substituem campos obrigatórios
+omitidos. Checkboxes omitidos viram `false`, grupos opcionais omitidos viram
+`[]`, e textos/pronome opcionais omitidos permanecem não respondidos.
+O pronome aceita `""` como preferência por não informar. Catálogo incompleto
+retorna `503`.
+
+O sucesso retorna `201` com `{"respostas": [...]}`. Cada item contém somente
+`id`, `pergunta`, `usuario` e `criada_em`. Cada POST acrescenta um conjunto
+histórico. O perfil legado não é sincronizado e o retorno recebe
+`Cache-Control: private, no-store`. O log registra somente evento e metadados
+permitidos, sem conteúdo do cadastro.
+
+`POST /api/respostas/` continua aceitando `pergunta` e `resposta`, agora com o
+valor JSON correspondente ao tipo da pergunta. `PATCH /api/respostas/<id>/`
+substitui somente a resposta identificada e pertencente ao titular. Rascunhos
+validam cada campo; a combinação entre campos é validada no envio completo.
+Lista vazia, `false` e ausência de resposta são estados diferentes.
+
+O conteúdo tipado é serializado em JSON antes da cifragem existente.
+O discriminador `formato` distingue `json-v1` de `texto-v1`; o leitor interno
+mantém texto legado sem reinterpretá-lo. A API recebe somente chave pública,
+continua sem credencial de decifragem e não devolve o conteúdo. Contrato,
+opções, unidade e limites de uma pergunta respondida exigem novo código/versão
+para alterações. O texto apresentado pode ser corrigido.
+
+No contexto de questionário, `diagnosis/domain.py` contém objetos de valor,
+`registration.py` contém o agregado de cadastro e a porta de repositório,
+`application.py` coordena o caso de uso e `repositories.py` implementa a
+transação Django. Os serializers adaptam HTTP. Não há integração clínica,
+LLM ou sincronização com o planejador nesta coleta.
+
 ### Política de validação
 
-- Defina campos de entrada, tipos, limites e obrigatoriedade nos serializers.
-  Valide combinações de campos no serializer e filtros pelo contrato da rota.
+- Defina os campos de entrada e saída nos serializers. No questionário, mantenha
+  invariantes e combinações no domínio puro; serializers adaptam erros ao
+  contrato HTTP. Valide filtros pelo contrato da rota.
 - Derive titularidade e privilégios da autenticação. Declare campos de saída
   explicitamente, mantenha segredos como somente escrita e preserve as
   restrições do banco como última linha de validação da integridade.

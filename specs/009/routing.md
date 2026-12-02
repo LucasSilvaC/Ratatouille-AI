@@ -11,7 +11,7 @@ popular perguntas por padrão e provar funcionamento HTTP antes do frontend.
 ## Rota
 
 Auditoria do código e dos protótipos → spec → plano → aprovação do novo contrato
-e da estratégia de migração → tarefas delegadas → TDD → revisão e testes.
+e da estratégia de migração → execução sequencial → TDD → revisão e testes.
 
 ## Skills e políticas
 
@@ -19,13 +19,12 @@ Refinamento de pedido, grill-with-docs somente para decisões bloqueantes,
 route-feature, feature-delivery-workflow, TDD, políticas de segurança e revisão
 de segurança/arquitetura nos limites de persistência e entrada da API.
 
-## Orquestração
+## Orquestração atual
 
-Subagentes nativos explicitamente autorizados pelo usuário. Duas auditorias
-independentes, sem edição: inventário de campos e ambiente de validação.
-Decisões de contrato permanecem sequenciais no agente principal. Implementação
-delegada somente após contrato e tarefas definidos, com propriedade de arquivos.
-Esta autorização explícita prevalece sobre o padrão sequencial do overlay Codex.
+O pedido atual autoriza a implementação, sem solicitar subagentes. Esta janela
+executa auditoria, TDD, implementação e revisão sequencialmente no agente
+principal. Referências anteriores a delegação não são tomadas como nova
+autorização do usuário.
 
 ## Gates
 

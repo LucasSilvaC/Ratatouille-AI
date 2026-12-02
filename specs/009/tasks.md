@@ -1,6 +1,6 @@
 # Tarefas: cadastro alimentar e questionário tipado
 
-Status: aguardando aprovação do contrato. Spec: [spec.md](spec.md).
+Status: concluído e validado em ambiente isolado. Spec: [spec.md](spec.md).
 Plano: [plan.md](plan.md).
 
 ## Arquivos e responsabilidades
@@ -8,8 +8,11 @@ Plano: [plan.md](plan.md).
 - `apps/api/apps/diagnosis/catalog.py`: enums e perguntas padrão do cadastro.
 - `apps/api/apps/models.py`: metadados das perguntas e formato das respostas.
 - `apps/api/apps/diagnosis/serializers.py`: contratos de perguntas e respostas.
-- `apps/api/apps/diagnosis/validation.py`: validação tipada e do envio completo.
-- `apps/api/apps/diagnosis/views.py`: orquestração HTTP e gravação atômica.
+- `apps/api/apps/diagnosis/domain.py` e `registration.py`: objetos de valor,
+  validação tipada, agregado e porta de repositório do envio completo.
+- `apps/api/apps/diagnosis/application.py` e `repositories.py`: caso de uso e
+  adaptador Django para gravação atômica e bloqueio de contratos.
+- `apps/api/apps/diagnosis/views.py` e `schema.py`: apresentação HTTP e OpenAPI.
 - `apps/api/apps/diagnosis/sealed_responses.py` e leitor interno existente:
   compatibilidade do formato cifrado com valores tipados, se necessário.
 - `apps/api/apps/management/commands/seed_catalog.py` e comando de perguntas:
@@ -24,20 +27,20 @@ Plano: [plan.md](plan.md).
 
 ## Execução
 
-- [ ] T01: Fixar contrato e aprovação; registrar baseline da suíte atual.
-- [ ] T02: Provar escolha múltipla por teste HTTP falhando; implementar metadados,
+- [x] T01: Fixar contrato e aprovação; registrar baseline da suíte atual.
+- [x] T02: Provar escolha múltipla por teste HTTP falhando; implementar metadados,
       enum e validação mínima; confirmar teste verde.
-- [ ] T03: Repetir ciclos red/green para número, data, booleano, escolha única e
+- [x] T03: Repetir ciclos red/green para número, data, booleano, escolha única e
       texto, incluindo limites, duplicatas e rejeição de tipos incorretos.
-- [ ] T04: Provar seed das 18 perguntas; implementar catálogo e seed idempotente;
+- [x] T04: Provar seed das 18 perguntas; implementar catálogo e seed idempotente;
       verificar execução em base vazia e com alimentos existentes.
-- [ ] T05: Provar envio completo via HTTP; implementar validação combinada,
+- [x] T05: Provar envio completo via HTTP; implementar validação combinada,
       gravação atômica e retorno de metadados. Provar rollback em caso inválido.
-- [ ] T06: Gerar e revisar migração; verificar upgrade sem perda de dados legados
+- [x] T06: Gerar e revisar migração; verificar upgrade sem perda de dados legados
       e ausência de drift dos modelos.
-- [ ] T07: Revisar isolamento, criptografia, edição de perguntas respondidas e
+- [x] T07: Revisar isolamento, criptografia, edição de perguntas respondidas e
       histórico; executar regressão completa da API e validação OpenAPI.
-- [ ] T08: Executar smoke HTTP real em ambiente isolado; documentar resultados e
+- [x] T08: Executar smoke HTTP real em ambiente isolado; documentar resultados e
       limitações; atualizar README e relatório final.
 
 Regras: cada mudança de comportamento deve ter ciclo red/green observado.

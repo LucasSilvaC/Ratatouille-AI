@@ -1,6 +1,6 @@
 # Cadastro alimentar e questionário tipado
 
-Status: proposta para aprovação. Data: 2026-12-02.
+Status: implementada e validada em ambiente isolado em 2026-12-02. Veja [validação](validation.md).
 
 ## Objetivo
 
@@ -96,7 +96,8 @@ independentes a confiar ao cliente. Não reproduzir APLV como ausência de lacto
 - Migrações não eliminam nem decifram dados anteriores.
 - Testes de contrato e regressão passam e uma instância HTTP responde ao fluxo.
 
-## Aprovação pendente
+## Aprovação
 
-Confirmar as decisões de fonte dos dados, histórico e preservação da política de
-criptografia antes de implementar o novo contrato e a migração.
+O pedido de aplicar esta spec com autonomia autoriza fonte dos dados,
+histórico, contrato e migração propostos. A migração operacional não foi
+solicitada; a validação ocorre em PostgreSQL isolado.

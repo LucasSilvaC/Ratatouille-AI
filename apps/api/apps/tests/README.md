@@ -20,6 +20,17 @@ node infra/scripts/with-env.mjs apps/api/env/Scripts/python.exe apps/api/manage.
 - `test_models.py` verifica regras do ORM e restrições SQL.
 - `test_foods.py`, `test_diagnosis.py` e `test_accounts.py` verificam os contratos HTTP, incluindo validação, autorização e exclusões protegidas.
 - `test_filters.py` verifica filtros combinados e a separação entre respostas de autores diferentes.
+- `test_questionnaire_types.py` cobre os seis tipos, limites, opções, erros de
+  contrato e proteção de perguntas respondidas.
+- `test_cadastro.py` cobre coleta completa, padrões de omissão, histórico,
+  autorização e rollback real após falha no segundo INSERT.
+- `test_questionnaire_seed.py` verifica as 18 perguntas, ordenação e preservação
+  de customizações com catálogo alimentar já existente.
+- `test_questionnaire_migration.py` aplica o upgrade `0006` → `0007` e verifica
+  retenção exata do ciphertext e dos campos legados. Esse teste regride
+  temporariamente o esquema somente na base descartável de testes.
+- `test_response_encryption.py` também verifica JSON tipado, texto legado e
+  persistência do discriminador em gravações parciais.
 - `test_password_recovery.py` testa o e-mail com o backend em memória, segue o link gerado e verifica a invalidação de tokens antigos.
 
 ## Cenários de segurança do piloto
