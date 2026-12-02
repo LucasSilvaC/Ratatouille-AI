@@ -10,7 +10,7 @@ export default function NewIngredientsPage() {
   return (
     <>
       <AppHeader />
-      <main className="app-main">
+      <main className="min-h-[70vh] px-4 pt-7 pb-10 outline-none md:px-8 md:pt-10 md:pb-16">
         <PageHeader
           title="Novos ingredientes"
           description="Busque produtos no Open Food Facts e consulte seu grau de processamento, ingredientes e informações nutricionais."
