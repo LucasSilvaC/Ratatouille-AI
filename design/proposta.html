@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RatatouilleAI · Pratos de fundo</title>
+<meta name="description" content="Proposta visual do RatatouilleAI: abertura, sistema visual e componentes padrão do app.">
+<link rel="icon" href="../apps/web/public/brand/ratatouille-ai.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Plus+Jakarta+Sans:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* tecido */
+  --anil:#1E3A8A; --anil-fundo:#172E6E; --anil-tinta:#C9D6F5;
+  --morim:#F5ECD9; --morim-2:#ECDFC3; --papel:#FFFCF6;
+  /* tinta e texto */
+  --tinta:#1F1B16; --tinta-2:#5A5045; --linha:#DCCFB3; --linha-forte:#857A6A;
+  /* ação: barro da panela */
+  --barro:#B9472B; --barro-hover:#9E3921; --barro-press:#842E1C; --barro-suave:#F8E3D9;
+  /* ervas: o próprio ratinho */
+  --folha:#2D6A4F; --folha-suave:#E2EEE3;
+  /* estampa (só desenho, nunca texto) */
+  --girassol:#F2B630; --rosa:#E2577B; --vermelho:#D2352C; --folha-clara:#5E9B4A;
+  /* estados */
+  --aviso:#795600; --aviso-suave:#FFF0C2; --erro:#B42318; --erro-suave:#FCE8E4;
+  --foco:#245A96; --foco-escuro:#F2B630;
+  --off-bg:#E6DCC8; --off-tx:#5C544A;
+  /* forma */
+  --r-mini:8px; --r-ctl:12px; --r-card:16px; --r-painel:24px;
+  --sombra-card:0 2px 10px rgba(40,30,15,.07);
+  --sombra-painel:0 10px 28px rgba(40,30,15,.12);
+  --sombra-dialogo:0 24px 60px rgba(10,20,50,.28);
+  /* movimento */
+  --ease-saida:cubic-bezier(.16,1,.3,1);
+  --t-rapido:140ms; --t-medio:220ms; --t-lento:520ms;
+  --display:"Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --texto:"Plus Jakarta Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--morim);color:var(--tinta);font:400 16px/1.55 var(--texto);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+::selection{background:var(--barro);color:#fff}
+img{max-width:100%;display:block}
+h1,h2,h3,h4{font-family:var(--display);margin:0;text-wrap:balance;font-variation-settings:"wdth" 88}
+p{margin:0;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1.5px}
+:focus-visible{outline:2px solid var(--foco);outline-offset:2px;border-radius:6px}
+.escuro :focus-visible{outline-color:var(--foco-escuro)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.icon{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon.s18{width:18px;height:18px}
+.wrap{width:min(1200px,100% - 32px);margin-inline:auto}
+@media (min-width:768px){.wrap{width:min(1200px,100% - 48px)}}
+@media (min-width:1024px){.wrap{width:min(1200px,100% - 64px)}}
+.tab-nums{font-variant-numeric:tabular-nums}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-thumb{background:var(--linha-forte);border-radius:12px;border:3px solid var(--morim)}
+::-webkit-scrollbar-track{background:var(--morim)}
+
+/* ---------- cabeçalho (barra da toalha) ---------- */
+.topo{position:sticky;top:0;z-index:30;background:var(--morim);border-bottom:1px solid var(--linha)}
+.topo .wrap{display:flex;align-items:center;gap:16px;min-height:64px}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 21px/1 var(--display);letter-spacing:-.02em}
+.marca img{width:40px;height:40px}
+.marca b{color:var(--barro);font-weight:700}
+.nav{margin-left:auto;display:flex;gap:4px}
+.nav a{font:600 14px/1 var(--texto);text-decoration:none;padding:12px 12px;border-radius:999px;color:var(--tinta-2);transition:background var(--t-rapido),color var(--t-rapido)}
+.nav a:hover{background:var(--morim-2);color:var(--tinta)}
+.nav a[aria-current="true"]{color:var(--tinta);background:var(--morim-2)}
+@media (max-width:720px){.nav a:not(.fixo){display:none}}
+@media (max-width:480px){.selo-demo{display:none}}
+.selo-demo{font:600 12px/1 var(--texto);padding:6px 10px;border-radius:999px;background:var(--aviso-suave);color:var(--aviso);white-space:nowrap}
+
+/* ---------- abertura ---------- */
+.abertura{position:relative;background:var(--anil);color:#fff;overflow:hidden;isolation:isolate}
+
+.abertura .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:24px;align-items:end;min-height:min(820px,calc(100svh - 64px));padding-top:56px}
+.abertura .texto{padding-bottom:112px;max-width:620px}
+.abertura h1{font-size:clamp(48px,7vw,100px);line-height:.94;letter-spacing:-.025em;font-weight:800;font-variation-settings:"wdth" 90, "opsz" 96}
+.abertura h1 .lin{display:block;overflow:hidden;padding-bottom:.06em}
+.abertura h1 .lin span{display:block}
+.abertura .sub{margin-top:20px;font-size:19px;line-height:1.5;color:#E3EAFB;max-width:30ch}
+.pedido{margin-top:32px;background:var(--papel);color:var(--tinta);border-radius:var(--r-painel);padding:20px;box-shadow:var(--sombra-dialogo);max-width:560px}
+.pedido fieldset{border:0;margin:0;padding:0}
+.pedido legend{font:600 14px/1.4 var(--texto);margin-bottom:10px}
+.pedido .acao{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.pedido .nota{font-size:13px;color:var(--tinta-2)}
+.palco{position:relative;align-self:end;justify-self:end;width:min(560px,100%);aspect-ratio:1;margin-bottom:0}
+.palco img{position:absolute;inset:auto 0 18px 0;width:100%;height:auto;filter:drop-shadow(0 30px 30px rgba(5,15,45,.45))}
+.mesa{position:absolute;left:0;right:0;bottom:0;height:72px;background:var(--morim);z-index:0}
+.mesa-pontilhado::before{content:"";position:absolute;left:0;right:0;top:12px;border-top:2px dashed var(--linha-forte);opacity:.55}
+.mesa-pontilhado::after{content:"";position:absolute;left:0;right:0;top:-14px;height:14px;background:radial-gradient(circle at 7px 14px,var(--morim) 7px,transparent 7.5px) 0 0/14px 14px repeat-x}
+.abertura .wrap{position:relative;z-index:1}
+@media (max-width:900px){
+  .abertura .wrap{grid-template-columns:1fr;padding-top:40px;min-height:auto}
+  .abertura .texto{padding-bottom:0}
+  .palco{justify-self:center;width:min(360px,86%);margin-top:8px}
+  .abertura h1{font-size:clamp(44px,13vw,72px)}
+}
+
+/* ---------- botões ---------- */
+.btn{--h:48px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--h);min-width:120px;padding:0 20px;border-radius:var(--r-ctl);border:1px solid transparent;font:600 14px/1.2 var(--texto);cursor:pointer;text-decoration:none;transition:background var(--t-rapido),border-color var(--t-rapido),color var(--t-rapido),transform var(--t-rapido) var(--ease-saida),box-shadow var(--t-rapido)}
+.btn:active{transform:translateY(1px)}
+.btn-primario{background:var(--barro);color:#fff;border-color:var(--barro)}
+.btn-primario:hover,.btn-primario.is-hover{background:var(--barro-hover);border-color:var(--barro-hover)}
+.btn-primario:active,.btn-primario.is-press{background:var(--barro-press);border-color:var(--barro-press)}
+.btn-secundario{background:var(--papel);color:var(--tinta);border-color:var(--linha-forte)}
+.btn-secundario:hover,.btn-secundario.is-hover{background:var(--morim-2)}
+.btn-secundario:active,.btn-secundario.is-press{background:var(--off-bg)}
+.btn-grande{--h:56px;font-size:16px;padding:0 24px}
+.btn-compacto{--h:44px;min-width:0;padding:0 14px}
+.btn[disabled],.btn[aria-disabled="true"]{background:var(--off-bg);color:var(--off-tx);border-color:var(--off-bg);cursor:not-allowed;transform:none}
+.btn.is-focus{outline:2px solid var(--foco);outline-offset:2px}
+.btn .giro{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.par{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:420px){.par{display:grid;grid-template-columns:1fr}.par .btn{width:100%}}
+
+/* ---------- chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--linha-forte);background:var(--papel);font:600 14px/1 var(--texto);color:var(--tinta);cursor:pointer;user-select:none;transition:background var(--t-rapido),border-color var(--t-rapido),color var(--t-rapido)}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip .icon{width:16px;height:16px;display:none}
+.chip:hover{background:var(--morim-2)}
+.chip:has(input:checked){background:var(--folha);border-color:var(--folha);color:#fff}
+.chip:has(input:checked) .icon{display:block}
+.chip:has(input:focus-visible){outline:2px solid var(--foco);outline-offset:2px}
+.chip:has(input:disabled){background:var(--off-bg);border-color:var(--off-bg);color:var(--off-tx);cursor:not-allowed}
+
+/* ---------- seções ---------- */
+section{padding:88px 0}
+.cab-secao{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:40px}
+.cab-secao h2{font-size:clamp(34px,4.6vw,60px);line-height:1;letter-spacing:-.03em;font-weight:750}
+.cab-secao p{color:var(--tinta-2);font-size:17px;max-width:52ch}
+@media (max-width:800px){.cab-secao{grid-template-columns:1fr}section{padding:64px 0}}
+h3.sub-tit{font-size:24px;line-height:1.2;letter-spacing:-.015em;font-weight:650;margin-bottom:16px}
+
+/* ---------- semana ---------- */
+.semana{background:var(--anil-fundo);color:#fff;position:relative;isolation:isolate}
+.semana .estampa-fundo{position:absolute;inset:0;z-index:-1;opacity:.16;background-size:360px}
+.semana .cab-secao p{color:var(--anil-tinta)}
+.barra-semana{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.contexto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--anil-tinta)}
+.contexto strong{color:#fff}
+.estado-proposta{font:600 12px/1 var(--texto);padding:7px 10px;border-radius:999px;background:var(--girassol);color:var(--tinta)}
+.estado-proposta.aprovado{background:var(--folha-suave);color:var(--folha)}
+.segmento{display:inline-flex;padding:4px;border-radius:14px;background:rgba(255,255,255,.1);gap:4px}
+.segmento button{min-height:40px;padding:0 16px;border-radius:10px;border:0;background:transparent;color:#fff;font:600 14px/1 var(--texto);cursor:pointer}
+.segmento button[aria-pressed="true"]{background:var(--papel);color:var(--tinta)}
+.dias{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:thin}
+.dia-btn{flex:none;min-width:72px;min-height:64px;border-radius:14px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font:600 13px/1.2 var(--texto);cursor:pointer;display:grid;place-content:center;gap:2px;transition:background var(--t-rapido)}
+.dia-btn span{font:700 20px/1 var(--display)}
+.dia-btn:hover{background:rgba(255,255,255,.08)}
+.dia-btn[aria-selected="true"]{background:var(--papel);color:var(--tinta);border-color:var(--papel)}
+.grade-semana{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.grade-semana.dia{grid-template-columns:minmax(0,1fr)}
+.grade-semana .aprovar-semana{grid-column:span 2;align-self:start;background:var(--girassol);box-shadow:none}
+.grade-semana .aprovar-semana p{color:var(--tinta)!important}
+.grade-semana.dia .aprovar-semana{grid-column:auto}
+@media (max-width:1023px){.grade-semana .aprovar-semana{grid-column:1/-1}}
+@media (max-width:520px){.aprovar-semana .par{width:100%}}
+@media (max-width:1023px){.grade-semana{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.grade-semana{grid-template-columns:1fr}}
+.dia-card{background:var(--papel);color:var(--tinta);border-radius:var(--r-painel);padding:20px;box-shadow:var(--sombra-painel)}
+.dia-card > h3{font-size:22px;letter-spacing:-.015em;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.dia-card > h3 small{font:500 13px/1 var(--texto);color:var(--tinta-2)}
+.grade-semana.dia .dia-card .refeicoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.grade-semana.dia .dia-card .refeicoes{grid-template-columns:1fr}}
+.refeicao{position:relative;border-top:1px solid var(--linha);padding:14px 0 4px;overflow:hidden}
+.grade-semana.dia .refeicao{border:1px solid var(--linha);border-radius:var(--r-card);padding:16px}
+.refeicao .periodo{font:600 12px/1 var(--texto);color:var(--folha);text-transform:none;display:flex;align-items:center;gap:6px}
+.refeicao h4{font:650 18px/1.25 var(--display);letter-spacing:-.01em;margin:6px 0 4px;font-variation-settings:"wdth" 92}
+.refeicao .ingr{font-size:14px;color:var(--tinta-2)}
+.refeicao .rodape{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.link-acao{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--barro-hover);font:600 14px/1 var(--texto);cursor:pointer;border-radius:8px}
+.link-acao:hover{text-decoration:underline;text-underline-offset:.25em}
+.link-acao[disabled]{color:var(--off-tx);cursor:progress;text-decoration:none}
+.refeicao.trocando{animation:tampa .62s var(--ease-saida)}
+@keyframes tampa{from{clip-path:circle(0% at 90% 85%)}to{clip-path:circle(150% at 90% 85%)}}
+.refeicao.buscando .ingr,.refeicao.buscando h4{opacity:.55}
+.aviso-demo{margin-top:24px;font-size:14px;color:var(--anil-tinta);display:flex;gap:8px;align-items:flex-start;max-width:70ch}
+.vazio{background:var(--papel);color:var(--tinta);border-radius:var(--r-painel);padding:40px;display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+.vazio img{width:140px}
+@media (max-width:600px){.vazio{grid-template-columns:1fr;text-align:left}}
+.vazio h3{font-size:26px;margin-bottom:8px}
+.vazio p{color:var(--tinta-2);margin-bottom:16px}
+.carregando .dia-card{min-height:280px}
+.esq{border-radius:8px;background:linear-gradient(90deg,var(--morim-2) 0 40%,var(--morim) 50%,var(--morim-2) 60% 100%) 0 0/300% 100%;animation:brilho 1.4s linear infinite;height:14px;margin:10px 0}
+@keyframes brilho{to{background-position:-150% 0}}
+
+/* ---------- sistema ---------- */
+.cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.cor{border-radius:var(--r-card);background:var(--papel);box-shadow:var(--sombra-card);overflow:hidden}
+.cor .am{height:96px;display:flex;align-items:flex-end;padding:12px;font:700 22px/1 var(--display)}
+.cor .info{padding:12px 14px 14px;font-size:13px;color:var(--tinta-2)}
+.cor .info b{display:block;color:var(--tinta);font-size:15px;margin-bottom:2px}
+.cor code{font:500 12px/1 ui-monospace,Consolas,monospace;color:var(--tinta)}
+.contraste{display:inline-block;margin-top:6px;font:600 12px/1 var(--texto);padding:4px 7px;border-radius:6px;background:var(--folha-suave);color:var(--folha)}
+.grupo{margin-top:56px}
+.estampas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:800px){.estampas{grid-template-columns:1fr}}
+.estampa{border-radius:var(--r-card);overflow:hidden;background:var(--papel);box-shadow:var(--sombra-card)}
+.estampa .tecido{height:200px;background-color:var(--anil)}
+.estampa .info{padding:16px}
+.estampa .info b{font:650 18px/1.2 var(--display);display:block;margin-bottom:4px}
+.estampa .info p{font-size:14px;color:var(--tinta-2)}
+.escala{border-top:1px solid var(--linha)}
+.escala .lin{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:baseline;padding:18px 0;border-bottom:1px solid var(--linha)}
+.escala .meta{font-size:13px;color:var(--tinta-2)}
+.escala .meta b{display:block;color:var(--tinta);font-size:14px}
+@media (max-width:640px){.escala .lin{grid-template-columns:1fr;gap:6px}}
+.medidas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.medida{background:var(--papel);border-radius:var(--r-card);padding:20px;box-shadow:var(--sombra-card)}
+.medida h4{font:650 18px/1.2 var(--display);margin-bottom:12px}
+.regua{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.regua div{background:var(--barro);border-radius:3px}
+.regua small{display:block;font-size:11px;color:var(--tinta-2);text-align:center;margin-top:4px}
+.raios{display:flex;gap:12px;flex-wrap:wrap}
+.raios div{width:64px;height:64px;border:2px solid var(--folha);background:var(--folha-suave);display:grid;place-items:center;font:600 12px/1 var(--texto);color:var(--folha)}
+.mov-demo{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.trilho{position:relative;height:44px;flex:1;min-width:200px;border-radius:999px;background:var(--morim-2);overflow:hidden}
+.trilho i{position:absolute;left:4px;top:4px;width:36px;height:36px;border-radius:50%;background:var(--barro)}
+.trilho.anda i{animation:anda var(--dur) var(--curva) forwards}
+@keyframes anda{to{left:calc(100% - 40px)}}
+
+/* ---------- componentes ---------- */
+.comp{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.peca{grid-column:span 6;background:var(--papel);border-radius:var(--r-painel);padding:24px;box-shadow:var(--sombra-card);min-width:0}
+.peca.larga{grid-column:1/-1}
+.peca.terco{grid-column:span 4}
+@media (max-width:1023px){.peca,.peca.terco{grid-column:1/-1}}
+.peca > h3{font:650 20px/1.2 var(--display);letter-spacing:-.01em;margin-bottom:4px}
+.peca > p.uso{font-size:14px;color:var(--tinta-2);margin-bottom:20px;max-width:60ch}
+.rotulo-estado{font:500 12px/1 var(--texto);color:var(--tinta-2);margin-top:8px;text-align:center}
+.estados{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px 12px;align-items:start}
+.estados > div{display:flex;flex-direction:column;align-items:stretch}
+.campo{display:grid;gap:8px;margin-bottom:24px}
+.campo label{font:600 14px/1.4 var(--texto)}
+.campo label small{font-weight:500;color:var(--tinta-2)}
+.campo .ajuda{font-size:14px;color:var(--tinta-2)}
+.campo .erro{font-size:14px;color:var(--erro);display:flex;gap:6px;align-items:flex-start}
+.entrada{display:flex;align-items:center;min-height:48px;border:1px solid var(--linha-forte);border-radius:var(--r-ctl);background:#fff;transition:border-color var(--t-rapido),box-shadow var(--t-rapido)}
+.entrada:focus-within{border-color:var(--foco);box-shadow:0 0 0 2px var(--foco)}
+.entrada input,.entrada select{flex:1;min-width:0;border:0;background:transparent;font:400 16px/1.4 var(--texto);padding:0 14px;height:46px;color:var(--tinta);outline:none;appearance:none}
+.entrada .unid{padding:0 14px;color:var(--tinta-2);font-size:14px;border-left:1px solid var(--linha);align-self:stretch;display:grid;place-items:center}
+.entrada .chev{margin-right:12px;pointer-events:none;color:var(--tinta-2)}
+.entrada.invalida{border-color:var(--erro);box-shadow:0 0 0 1px var(--erro)}
+input::placeholder{color:#7A7064}
+.regioes{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.regiao{position:relative;border:1px solid var(--linha-forte);border-radius:var(--r-card);padding:16px;background:#fff;cursor:pointer;min-height:108px;transition:border-color var(--t-rapido),background var(--t-rapido)}
+.regiao input{position:absolute;opacity:0}
+.regiao b{display:block;font:650 18px/1.2 var(--display);margin-bottom:4px}
+.regiao span{font-size:13px;color:var(--tinta-2)}
+.regiao .marcador{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;border:2px solid var(--linha-forte);display:grid;place-items:center}
+.regiao:hover{background:var(--morim)}
+.regiao:has(input:checked){border:2px solid var(--folha);padding:15px;background:var(--folha-suave)}
+.regiao:has(input:checked) .marcador{background:var(--folha);border-color:var(--folha);top:13px;right:13px}
+.regiao:has(input:checked) .marcador::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.regiao:has(input:focus-visible){outline:2px solid var(--foco);outline-offset:2px}
+.passos{display:flex;gap:8px;list-style:none;margin:0;padding:0;counter-reset:p}
+.passos li{flex:1;min-width:0;counter-increment:p}
+.passos .barra{height:6px;border-radius:6px;background:var(--morim-2)}
+.passos li.feito .barra{background:var(--folha)}
+.passos li[aria-current="step"] .barra{background:var(--barro)}
+.passos span{display:block;margin-top:8px;font:600 13px/1.3 var(--texto);color:var(--tinta-2);overflow:hidden;text-overflow:ellipsis}
+.passos li[aria-current="step"] span{color:var(--tinta)}
+.passos span::before{content:counter(p) ". "}
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r-card);padding:14px 16px;font-size:14px;margin-bottom:12px}
+.banner b{display:block;font-size:15px;margin-bottom:2px}
+.banner.aviso{background:var(--aviso-suave);color:var(--aviso)}
+.banner.erro{background:var(--erro-suave);color:var(--erro)}
+.banner.ok{background:var(--folha-suave);color:var(--folha)}
+.banner .btn{margin-left:auto;flex:none}
+.prato{border-radius:var(--r-card);overflow:hidden;border:1px solid var(--linha);background:#fff;display:flex;flex-direction:column}
+.prato .foto{aspect-ratio:4/3;object-fit:cover;width:100%}
+.prato .corpo{padding:16px;display:grid;gap:6px}
+.prato.sem-foto .corpo{padding-top:20px}
+.prato .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tag{font:600 12px/1 var(--texto);padding:6px 9px;border-radius:999px;background:var(--folha-suave);color:var(--folha);display:inline-flex;gap:4px;align-items:center}
+.tag.alerta{background:var(--aviso-suave);color:var(--aviso)}
+.pratos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.toast-demo{display:flex;align-items:center;gap:12px;background:var(--tinta);color:#fff;border-radius:14px;padding:14px 16px;font-size:14px;box-shadow:var(--sombra-painel);max-width:440px}
+.toast-demo .icon{color:#9BD3AE}
+
+/* ---------- diálogo ---------- */
+dialog{border:0;padding:0;border-radius:var(--r-painel);width:min(560px,100% - 32px);max-height:calc(100svh - 32px);background:var(--papel);color:var(--tinta);box-shadow:var(--sombra-dialogo)}
+dialog::backdrop{background:rgba(15,25,55,.55)}
+dialog[open]{animation:abre var(--t-medio) var(--ease-saida)}
+dialog[open]::backdrop{animation:fade var(--t-medio) ease-out}
+@keyframes abre{from{opacity:0;transform:translateY(12px) scale(.98)}}
+@keyframes fade{from{opacity:0}}
+.dlg{padding:24px;display:grid;gap:16px;overflow:auto}
+.dlg h2{font:700 26px/1.15 var(--display);letter-spacing:-.02em}
+.dlg .ctx{color:var(--tinta-2);font-size:15px}
+.comparar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.comparar{grid-template-columns:1fr}}
+.comparar > div{border-radius:var(--r-card);padding:14px;border:1px solid var(--linha)}
+.comparar .novo{border:2px solid var(--folha);background:var(--folha-suave);padding:13px}
+.comparar small{font:600 12px/1 var(--texto);color:var(--tinta-2);display:block;margin-bottom:6px}
+.comparar .novo small{color:var(--folha)}
+.comparar b{font:650 17px/1.25 var(--display);display:block;margin-bottom:4px}
+.comparar p{font-size:14px;color:var(--tinta-2)}
+.salvando:empty{display:none}
+.salvando{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--tinta-2);min-height:20px}
+
+/* ---------- referências e fim ---------- */
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 32px;border-top:2px solid var(--tinta)}
+.ref{padding:20px 0;border-bottom:1px solid var(--linha)}
+.ref b{font:650 19px/1.2 var(--display);display:block;margin-bottom:6px}
+.ref p{font-size:14px;color:var(--tinta-2)}
+.ref a{font-size:13px;color:var(--barro-hover);font-weight:600}
+.fim{background:var(--anil);color:#fff;position:relative;overflow:hidden;isolation:isolate;padding:80px 0 40px}
+.fim .estampa-fundo{position:absolute;inset:0;z-index:-1;opacity:.22;background-size:420px}
+.fim .wrap{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:end}
+.fim h2{font-size:clamp(36px,5vw,64px);line-height:1;letter-spacing:-.03em;font-weight:800;max-width:14ch}
+.fim p{color:var(--anil-tinta);margin-top:16px;max-width:48ch}
+.fim img{width:220px}
+.fim small{display:block;margin-top:48px;font-size:13px;color:var(--anil-tinta)}
+@media (max-width:700px){.fim .wrap{grid-template-columns:1fr}.fim img{width:160px}}
+
+/* ---------- fundos alternativos ---------- */
+.abertura[data-fundo="yakisoba"] .f-yakisoba,.abertura[data-fundo="suco"] .f-suco,.abertura[data-fundo="acai"] .f-acai,.abertura[data-fundo="feijoada"] .f-feijoada,.abertura[data-fundo="letrinhas"] .f-letrinhas{opacity:1;visibility:visible;transition:opacity .6s ease}
+.fundo::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--veu,transparent) 0%,var(--veu,transparent) 28%,transparent 60%)}
+@media (max-width:900px){.fundo::after{background:linear-gradient(180deg,var(--veu,transparent) 0%,var(--veu,transparent) 70%,transparent 92%)}}
+.fundo svg .mexe{transform-origin:1000px 420px}
+@media (prefers-reduced-motion:no-preference){
+  .fundo .mexe{animation:mexe 9s ease-in-out infinite alternate}
+  .fundo .bolha{animation:bolha var(--dur) linear infinite}
+  .fundo .ferve{transform-box:fill-box;transform-origin:center;animation:ferve var(--dur) ease-out infinite}
+  .abertura[data-fundo="acai"] .calda{stroke-dasharray:var(--len);animation:calda 3.4s cubic-bezier(.16,1,.3,1) .2s both}
+}
+@keyframes mexe{from{transform:rotate(-4deg) scale(1.02)}to{transform:rotate(4deg) scale(1.05)}}
+@keyframes bolha{0%{transform:translate(0,0);opacity:0}15%{opacity:.85}100%{transform:translate(var(--sx),-170px);opacity:0}}
+@keyframes ferve{0%{transform:scale(.2);opacity:0}30%{opacity:.9}100%{transform:scale(1.35);opacity:0}}
+@keyframes calda{from{stroke-dashoffset:var(--len)}to{stroke-dashoffset:0}}
+.troca-fundo .sep{width:1px;height:20px;background:rgba(255,255,255,.25);flex:none}
+.fundos-cmp.pratos{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}
+@media (max-width:1100px){.fundos-cmp.pratos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){.fundos-cmp.pratos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:440px){.fundos-cmp.pratos{grid-template-columns:1fr}}
+.semana,.fim{transition:background-color .6s ease}
+
+.fundo{position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--anil)}
+.fundo > *{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s .6s}
+.abertura .mesa{height:64px;background:linear-gradient(var(--morim-2),var(--morim) 10px)}
+.peca-ing .boia{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:no-preference){
+  .peca-ing .boia{animation:boia var(--dur) ease-in-out infinite alternate}
+  .peca-ing .brota{animation:brota 1.1s cubic-bezier(.16,1,.3,1) both;transform-box:fill-box;transform-origin:center}
+  .peca-ing{transition:transform .9s cubic-bezier(.16,1,.3,1)}
+}
+@keyframes boia{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot))}}
+@media (prefers-reduced-motion:no-preference){
+    }
+@keyframes corre{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:no-preference){
+  }
+@keyframes sobeVapor{to{stroke-dashoffset:calc(var(--len) * -1)}}
+@keyframes balanca{to{transform:translateX(var(--sw))}}
+.troca-fundo{position:absolute;top:16px;right:16px;z-index:5;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:16px;background:rgba(14,26,64,.78);color:#fff;font:600 13px/1 var(--texto);max-width:calc(100% - 32px);overflow-x:auto}
+.troca-fundo button{flex:none;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:transparent;color:#DCE4F8;font:600 13px/1 var(--texto);cursor:pointer}
+.troca-fundo button:hover{background:rgba(255,255,255,.1);color:#fff}
+.troca-fundo button[aria-pressed="true"]{background:var(--papel);color:var(--tinta)}
+@media (max-width:900px){.troca-fundo{position:relative;top:auto;right:auto;margin:12px 16px 0;width:max-content}}
+.fundos-cmp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media (max-width:1023px){.fundos-cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.fundos-cmp{grid-template-columns:1fr}}
+.fundo-card{border-radius:var(--r-card);overflow:hidden;background:var(--papel);box-shadow:var(--sombra-card);display:flex;flex-direction:column;border:2px solid transparent}
+.fundo-card.ativo{border-color:var(--folha)}
+.fundo-card .prev{height:150px;background-color:var(--anil);position:relative;overflow:hidden}
+.fundo-card .info{padding:16px;display:grid;gap:6px;flex:1;align-content:start}
+.fundo-card .info b{font:650 18px/1.2 var(--display)}
+.fundo-card .info p{font-size:14px;color:var(--tinta-2)}
+.fundo-card .btn{margin:0 16px 16px;align-self:flex-start}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:opacity var(--t-medio),transform var(--t-medio) var(--ease-saida);z-index:60}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-troca" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-folha" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3z"/></symbol>
+</svg>
+
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="#inicio"><img src="../apps/web/public/brand/ratatouille-ai.svg" alt=""><span>Ratatouille<b>AI</b></span></a>
+    <nav class="nav" aria-label="Seções da proposta">
+      <a href="#semana">Semana</a>
+      <a href="#sistema">Sistema</a>
+      <a href="#componentes">Componentes</a>
+      <a href="#referencias">Referências</a>
+    </nav>
+    <span class="selo-demo">Proposta · dados de exemplo</span>
+  </div>
+</header>
+
+<main id="inicio">
+<!-- ================= ABERTURA ================= -->
+<section class="abertura escuro" aria-labelledby="t-abertura" style="padding:0" data-fundo="yakisoba">
+  <div class="fundo" aria-hidden="true">
+    <svg class="f-yakisoba" id="f-yakisoba" preserveAspectRatio="xMidYMid slice"></svg>
+    <svg class="f-suco" id="f-suco" preserveAspectRatio="xMidYMid slice"></svg>
+    <svg class="f-acai" id="f-acai" preserveAspectRatio="xMidYMid slice"></svg>
+    <svg class="f-feijoada" id="f-feijoada" preserveAspectRatio="xMidYMid slice"></svg>
+    <svg class="f-letrinhas" id="f-letrinhas" preserveAspectRatio="xMidYMid slice"></svg>
+  </div>
+  <div class="troca-fundo" role="group" aria-label="Comparar fundos da abertura"><span>Fundo</span>
+    <button type="button" data-fundo="yakisoba">Yakisoba</button><button type="button" data-fundo="suco">Suco</button><button type="button" data-fundo="acai">Açaí</button><button type="button" data-fundo="feijoada">Feijoada</button><button type="button" data-fundo="letrinhas">Letrinhas</button>
+  </div>
+  <div class="mesa" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="texto">
+      <h1 id="t-abertura"><span class="lin"><span>Sua semana,</span></span><span class="lin"><span>do seu jeito.</span></span></h1>
+      <p class="sub">Um cardápio de sete dias com comida da sua região, montado a partir do que você gosta e revisado por você antes de valer.</p>
+      <form class="pedido" id="form-pedido">
+        <fieldset>
+          <legend>De onde vem a sua comida?</legend>
+          <div class="chips" id="chips-regiao" role="radiogroup" aria-label="Região"></div>
+        </fieldset>
+        <div class="acao">
+          <button class="btn btn-primario btn-grande" type="submit">Montar minha semana <svg class="icon"><use href="#i-seta"/></svg></button>
+          <span class="nota">Demonstração com pratos de exemplo.</span>
+        </div>
+      </form>
+    </div>
+    <div class="palco" aria-hidden="true">
+      <picture>
+        <source srcset="../apps/web/public/illustrations/auth-chef-still.webp" media="(prefers-reduced-motion: reduce)">
+        <img src="../apps/web/public/illustrations/auth-chef.webp" alt="" width="627" height="627" fetchpriority="high">
+      </picture>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SEMANA (o produto em uso) ================= -->
+<section class="semana escuro" id="semana" aria-labelledby="t-semana">
+  <div class="estampa-fundo" data-faixa="pano"></div>
+  <div class="wrap">
+    <div class="cab-secao">
+      <h2 id="t-semana">A semana posta na mesa</h2>
+      <p>Tudo chega como proposta. Troque uma refeição e compare antes de aprovar: o resto da semana fica como está.</p>
+    </div>
+    <div id="area-semana" aria-live="polite"></div>
+    <p class="aviso-demo"><svg class="icon s18"><use href="#i-info"/></svg>Pratos e ingredientes ilustrativos. Não há validação nutricional nem verificação de alergênicos nesta proposta.</p>
+  </div>
+</section>
+
+<!-- ================= SISTEMA ================= -->
+<section id="sistema" aria-labelledby="t-sistema">
+  <div class="wrap">
+    <div class="cab-secao">
+      <h2 id="t-sistema">Anil, barro e folha</h2>
+      <p>O sistema sai da cozinha brasileira: um prato visto de cima, animado, dá energia às aberturas; o algodão cru (morim) é a superfície de trabalho; o barro da panela marca a ação; o verde do ratinho marca o que foi escolhido.</p>
+    </div>
+
+    <h3 class="sub-tit">Cores e papéis</h3>
+    <div class="cores" id="cores"></div>
+
+    <div class="grupo">
+      <h3 class="sub-tit">Fundos de prato</h3>
+      <p style="color:var(--tinta-2);max-width:68ch;margin:-6px 0 20px">Todos usam o mesmo traço de impressão (cor levemente deslocada do contorno). Escolha um aqui ou no topo da página: a abertura, a faixa da semana e o encerramento mudam juntos. Telas de tarefa (perfil, restrições, revisão) continuam sem fundo, só no algodão e no papel.</p>
+      <div class="fundos-cmp pratos" style="margin-bottom:0">
+        <div class="fundo-card" data-card="yakisoba"><div class="prev" data-prato="yakisoba"></div><div class="info"><b>Yakisoba</b><p>Macarrão sendo mexido na frigideira, com cenoura, repolho, brócolis e cebolinha. O macarrão balança como quem mexe a panela.</p></div><button class="btn btn-secundario btn-compacto" type="button" data-fundo="yakisoba">Usar este</button></div>
+        <div class="fundo-card" data-card="suco"><div class="prev" data-prato="suco"></div><div class="info"><b>Suco de acerola</b><p>Visto de dentro do copo: bolhas subindo, gelo, rodela de laranja, hortelã e o canudo. A borda do copo aparece nos cantos.</p></div><button class="btn btn-secundario btn-compacto" type="button" data-fundo="suco">Usar este</button></div>
+        <div class="fundo-card" data-card="acai"><div class="prev" data-prato="acai"></div><div class="info"><b>Açaí na tigela</b><p>Roxo profundo com banana, morango, granola e coco. A calda de leite condensado se desenha quando o fundo aparece.</p></div><button class="btn btn-secundario btn-compacto" type="button" data-fundo="acai">Usar este</button></div>
+        <div class="fundo-card" data-card="feijoada"><div class="prev" data-prato="feijoada"></div><div class="info"><b>Feijoada</b><p>Panela de feijão fervendo, com bolhas que estouram, couve, paio, laranja e louro. Muito brasileiro e escuro o bastante para o texto.</p></div><button class="btn btn-secundario btn-compacto" type="button" data-fundo="feijoada">Usar este</button></div>
+        <div class="fundo-card" data-card="letrinhas"><div class="prev" data-prato="letrinhas"></div><div class="info"><b>Sopa de letrinhas</b><p>Letrinhas de macarrão boiando no caldo dourado, e algumas se juntam para formar SEMANA. Brincalhão e fácil de lembrar.</p></div><button class="btn btn-secundario btn-compacto" type="button" data-fundo="letrinhas">Usar este</button></div>
+      </div>
+    </div>
+
+    <div class="grupo">
+      <h3 class="sub-tit">Tipografia</h3>
+      <p style="color:var(--tinta-2);max-width:68ch;margin:-6px 0 20px">Bricolage Grotesque nos títulos: larga, gorda e um pouco irregular, como letreiro pintado de feira. Plus Jakarta Sans continua no corpo e nos controles, a mesma do app atual, para a troca ser só de títulos.</p>
+      <div class="escala">
+        <div class="lin"><div class="meta"><b>Abertura</b>Bricolage 800 · 100/96 px · −2,5%</div><div style="font:800 clamp(44px,6vw,80px)/.95 var(--display);letter-spacing:-.025em;font-variation-settings:'wdth' 90">Feijão verde</div></div>
+        <div class="lin"><div class="meta"><b>Título de página</b>Bricolage 750 · 60/34 px</div><div style="font:750 clamp(30px,4vw,48px)/1 var(--display);letter-spacing:-.03em;font-variation-settings:'wdth' 88">Revisar almoço de terça</div></div>
+        <div class="lin"><div class="meta"><b>Título de card</b>Bricolage 650 · 18–22 px</div><div style="font:650 22px/1.25 var(--display);font-variation-settings:'wdth' 92">Baião de dois com abóbora</div></div>
+        <div class="lin"><div class="meta"><b>Corpo e campo</b>Jakarta 400 · 16/24 px</div><div>Conte o que você gosta ou pule por enquanto. Restrições nunca são flexibilizadas sem aviso.</div></div>
+        <div class="lin"><div class="meta"><b>Botão e rótulo</b>Jakarta 600 · 14 px</div><div style="font:600 14px/1.4 var(--texto)">Trocar refeição · Cancelar · Aprovar</div></div>
+        <div class="lin"><div class="meta"><b>Auxiliar</b>Jakarta 400 · 14 px · algarismos tabulares</div><div class="tab-nums" style="font-size:14px;color:var(--tinta-2)">Porção estimada: 350 g · 2 pessoas · 07/12 a 13/12</div></div>
+      </div>
+    </div>
+
+    <div class="grupo">
+      <h3 class="sub-tit">Espaço, forma e movimento</h3>
+      <div class="medidas">
+        <div class="medida"><h4>Escala de espaço</h4><div class="regua" id="regua"></div></div>
+        <div class="medida"><h4>Raios</h4><div class="raios"><div style="border-radius:8px">8</div><div style="border-radius:12px">12</div><div style="border-radius:16px">16</div><div style="border-radius:24px">24</div><div style="border-radius:999px">pílula</div></div><p style="font-size:13px;color:var(--tinta-2);margin-top:12px">Miniatura · controle · card · painel e diálogo · chip.</p></div>
+        <div class="medida"><h4>Movimento</h4>
+          <div style="display:grid;gap:10px">
+            <div class="mov-demo"><button class="btn btn-secundario btn-compacto" data-mov="140ms" data-curva="ease-out" type="button"><svg class="icon s18"><use href="#i-play"/></svg>140 ms</button><div class="trilho"><i></i></div></div>
+            <div class="mov-demo"><button class="btn btn-secundario btn-compacto" data-mov="220ms" data-curva="cubic-bezier(.16,1,.3,1)" type="button"><svg class="icon s18"><use href="#i-play"/></svg>220 ms</button><div class="trilho"><i></i></div></div>
+            <div class="mov-demo"><button class="btn btn-secundario btn-compacto" data-mov="620ms" data-curva="cubic-bezier(.16,1,.3,1)" type="button"><svg class="icon s18"><use href="#i-play"/></svg>620 ms</button><div class="trilho"><i></i></div></div>
+          </div>
+          <p style="font-size:13px;color:var(--tinta-2);margin-top:12px">Foco e hover · diálogo · troca aprovada (a “tampa” que abre). Com movimento reduzido, tudo vira corte seco e o ratinho fica parado.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMPONENTES ================= -->
+<section id="componentes" aria-labelledby="t-comp" style="background:var(--morim-2)">
+  <div class="wrap">
+    <div class="cab-secao">
+      <h2 id="t-comp">Componentes padrão</h2>
+      <p>Uma variante primária e uma secundária para o app inteiro. O par Cancelar / Aprovar tem a mesma altura, o mesmo raio e a mesma ordem em qualquer tela.</p>
+    </div>
+    <div class="comp">
+      <div class="peca larga">
+        <h3>Botões</h3>
+        <p class="uso">Primário em barro para a ação principal; secundário com contorno para todo o resto. Nada de estilo de botão por tela.</p>
+        <div class="estados">
+          <div><button class="btn btn-primario" type="button">Aprovar</button><span class="rotulo-estado">padrão</span></div>
+          <div><button class="btn btn-primario is-hover" type="button">Aprovar</button><span class="rotulo-estado">hover</span></div>
+          <div><button class="btn btn-primario is-press" type="button">Aprovar</button><span class="rotulo-estado">pressionado</span></div>
+          <div><button class="btn btn-primario is-focus" type="button">Aprovar</button><span class="rotulo-estado">foco</span></div>
+          <div><button class="btn btn-primario" type="button" disabled>Aprovar</button><span class="rotulo-estado">desabilitado</span></div>
+          <div><button class="btn btn-primario" type="button" aria-busy="true"><span class="giro" aria-hidden="true"></span>Aprovar</button><span class="rotulo-estado">salvando</span></div>
+          <div><button class="btn btn-secundario" type="button">Cancelar</button><span class="rotulo-estado">padrão</span></div>
+          <div><button class="btn btn-secundario is-hover" type="button">Cancelar</button><span class="rotulo-estado">hover</span></div>
+          <div><button class="btn btn-secundario is-press" type="button">Cancelar</button><span class="rotulo-estado">pressionado</span></div>
+          <div><button class="btn btn-secundario is-focus" type="button">Cancelar</button><span class="rotulo-estado">foco</span></div>
+          <div><button class="btn btn-secundario" type="button" disabled>Cancelar</button><span class="rotulo-estado">desabilitado</span></div>
+          <div><button class="btn btn-secundario btn-compacto" type="button"><svg class="icon s18"><use href="#i-troca"/></svg>Trocar</button><span class="rotulo-estado">compacto 44 px</span></div>
+        </div>
+      </div>
+
+      <div class="peca">
+        <h3>Par Cancelar / Aprovar</h3>
+        <p class="uso">O título diz o que será aprovado. Cancelar à esquerda, Aprovar à direita; no celular estreito, empilha na mesma ordem.</p>
+        <div style="border:1px solid var(--linha);border-radius:var(--r-card);padding:20px">
+          <b style="font:650 18px/1.3 var(--display);display:block">Aprovar troca do jantar de quinta?</b>
+          <p style="font-size:14px;color:var(--tinta-2);margin:6px 0 16px">Ao aprovar, apenas esta refeição será substituída.</p>
+          <div class="par"><button class="btn btn-secundario" type="button"><svg class="icon s18"><use href="#i-x"/></svg>Cancelar</button><button class="btn btn-primario" type="button"><svg class="icon s18"><use href="#i-check"/></svg>Aprovar</button></div>
+          <div class="par" style="margin-top:16px;align-items:center"><span class="salvando" style="margin-right:auto"><span class="giro" style="width:16px;height:16px;border-radius:50%;border:2px solid var(--tinta-2);border-right-color:transparent;animation:gira .8s linear infinite"></span>Salvando alterações…</span><button class="btn btn-secundario" type="button" disabled>Cancelar</button><button class="btn btn-primario" type="button" aria-busy="true"><span class="giro"></span>Aprovar</button></div>
+        </div>
+      </div>
+
+      <div class="peca">
+        <h3>Etapas do percurso</h3>
+        <p class="uso">Quatro etapas com nome e posição atual. Concluídas podem ser revisitadas sem perder o rascunho.</p>
+        <ol class="passos" aria-label="Etapas">
+          <li class="feito"><div class="barra"></div><span>Perfil</span></li>
+          <li class="feito"><div class="barra"></div><span>Região</span></li>
+          <li aria-current="step"><div class="barra"></div><span>Preferências</span></li>
+          <li><div class="barra"></div><span>Cardápio</span></li>
+        </ol>
+        <p style="font-size:14px;color:var(--tinta-2);margin:20px 0 12px">Etapa 3 de 4</p>
+        <div class="par" style="justify-content:space-between"><button class="btn btn-secundario" type="button">Voltar</button><button class="btn btn-primario" type="button">Continuar</button></div>
+      </div>
+
+      <div class="peca">
+        <h3>Campos</h3>
+        <p class="uso">Rótulo sempre visível, unidade explícita, ajuda e erro abaixo do campo.</p>
+        <div class="campo"><label for="c-nome">Como podemos te chamar? <small>(obrigatório)</small></label><div class="entrada"><input id="c-nome" placeholder="Ex.: Ana" autocomplete="off"></div></div>
+        <div class="campo"><label for="c-altura">Altura <small>(opcional)</small></label><div class="entrada"><input id="c-altura" inputmode="numeric" placeholder="Ex.: 165" aria-describedby="h-altura"><span class="unid">cm</span></div><span class="ajuda" id="h-altura">Usada apenas para estimar porções.</span></div>
+        <div class="campo"><label for="c-pais">País</label><div class="entrada"><select id="c-pais"><option>Brasil</option><option>Portugal</option></select><svg class="icon chev"><use href="#i-chev"/></svg></div></div>
+        <div class="campo" style="margin-bottom:0"><label for="c-peso">Peso <small>(opcional)</small></label><div class="entrada invalida"><input id="c-peso" value="7a" aria-invalid="true" aria-describedby="e-peso"><span class="unid">kg</span></div><span class="erro" id="e-peso"><svg class="icon s18"><use href="#i-alerta"/></svg>Use só números, como 68.</span></div>
+      </div>
+
+      <div class="peca">
+        <h3>Preferências e restrições</h3>
+        <p class="uso">Chips são seleção múltipla com check. Restrições ficam em grupo próprio e bloqueiam opções incompatíveis com motivo escrito.</p>
+        <b style="font:600 14px/1.4 var(--texto);display:block;margin-bottom:10px">Proteínas que você gosta</b>
+        <div class="chips" style="margin-bottom:20px">
+          <label class="chip"><input type="checkbox" checked><svg class="icon"><use href="#i-check"/></svg>Frango</label>
+          <label class="chip"><input type="checkbox" checked><svg class="icon"><use href="#i-check"/></svg>Peixe</label>
+          <label class="chip"><input type="checkbox"><svg class="icon"><use href="#i-check"/></svg>Ovos</label>
+          <label class="chip"><input type="checkbox"><svg class="icon"><use href="#i-check"/></svg>Feijões</label>
+          <label class="chip"><input type="checkbox" disabled aria-describedby="m-cam"><svg class="icon"><use href="#i-check"/></svg>Camarão</label>
+        </div>
+        <p id="m-cam" class="banner aviso" style="margin:0"><svg class="icon s18"><use href="#i-alerta"/></svg><span><b>Camarão indisponível</b>Você informou alergia a crustáceos.</span></p>
+      </div>
+
+      <div class="peca larga">
+        <h3>Região (escolha única)</h3>
+        <p class="uso">Cards com nome e exemplos curtos, sem estereótipo visual. A seleção muda borda, fundo e marcador, não só a cor.</p>
+        <div class="regioes" id="regioes-demo"></div>
+      </div>
+
+      <div class="peca larga">
+        <h3>Card de refeição</h3>
+        <p class="uso">Período → foto (opcional, 4:3) → prato → ingredientes → estimativas → restrições → “Trocar refeição”. Sem foto, a composição continua limpa; nunca foto de outro prato.</p>
+        <div class="pratos">
+          <article class="prato"><img class="foto" src="assets/salada.jpg" alt="Tigela com folhas, legumes coloridos e grãos"><div class="corpo"><span class="refeicao" style="border:0;padding:0"><span class="periodo"><svg class="icon s18"><use href="#i-folha"/></svg>Almoço</span></span><h4 style="font:650 18px/1.25 var(--display)">Salada de legumes e grãos</h4><p style="font-size:14px;color:var(--tinta-2)">Folhas, grão-de-bico, tomate, pepino</p><div class="tags"><span class="tag"><svg class="icon s18" style="width:14px;height:14px"><use href="#i-check"/></svg>Sem lactose</span></div><button class="link-acao" type="button" style="justify-self:start"><svg class="icon s18"><use href="#i-troca"/></svg>Trocar refeição</button></div></article>
+          <article class="prato"><img class="foto" src="assets/cafe.jpg" alt="Mesa de café da manhã com frutas e tigelas"><div class="corpo"><span class="periodo" style="font:600 12px/1 var(--texto);color:var(--folha);display:flex;gap:6px;align-items:center"><svg class="icon s18"><use href="#i-folha"/></svg>Café da manhã</span><h4 style="font:650 18px/1.25 var(--display)">Frutas com aveia</h4><p style="font-size:14px;color:var(--tinta-2)">Mamão, banana, aveia, iogurte</p><div class="tags"><span class="tag alerta"><svg class="icon s18" style="width:14px;height:14px"><use href="#i-alerta"/></svg>Contém leite</span></div><button class="link-acao" type="button" style="justify-self:start"><svg class="icon s18"><use href="#i-troca"/></svg>Trocar refeição</button></div></article>
+          <article class="prato sem-foto"><div class="corpo"><span class="periodo" style="font:600 12px/1 var(--texto);color:var(--folha);display:flex;gap:6px;align-items:center"><svg class="icon s18"><use href="#i-folha"/></svg>Jantar · sem foto</span><h4 style="font:650 22px/1.2 var(--display)">Caldo de feijão verde com abóbora</h4><p style="font-size:14px;color:var(--tinta-2)">Feijão verde, abóbora, coentro, cebola</p><p class="tab-nums" style="font-size:13px;color:var(--tinta-2)">Porção estimada: 350 ml</p><button class="link-acao" type="button" style="justify-self:start"><svg class="icon s18"><use href="#i-troca"/></svg>Trocar refeição</button></div></article>
+          <article class="prato sem-foto" aria-busy="true"><div class="corpo"><span class="sr">Carregando proposta</span><div class="esq" style="width:40%"></div><div class="esq" style="height:22px;width:85%"></div><div class="esq" style="width:70%"></div><div class="esq" style="width:55%"></div><p style="font-size:13px;color:var(--tinta-2);margin-top:6px">Procurando outra opção…</p></div></article>
+        </div>
+      </div>
+
+      <div class="peca">
+        <h3>Avisos</h3>
+        <p class="uso">Banners para o que precisa ficar; toast só complementa.</p>
+        <div class="banner aviso"><svg class="icon s18"><use href="#i-alerta"/></svg><span><b>Plano precisa de revisão</b>Suas restrições mudaram depois da última aprovação.</span></div>
+        <div class="banner erro"><svg class="icon s18"><use href="#i-alerta"/></svg><span><b>Não foi possível confirmar a alteração</b>Sua proposta continua aqui.</span><button class="btn btn-secundario btn-compacto" type="button">Tentar de novo</button></div>
+        <div class="banner ok"><svg class="icon s18"><use href="#i-check"/></svg><span><b>Troca aprovada</b>Almoço de terça-feira atualizado.</span></div>
+        <div class="toast-demo" role="presentation"><svg class="icon"><use href="#i-check"/></svg>Troca aprovada. Almoço de terça-feira atualizado.</div>
+      </div>
+
+      <div class="peca">
+        <h3>Vazio e diálogo</h3>
+        <p class="uso">O vazio explica e oferece um caminho. O diálogo de revisão mostra Atual e Proposta lado a lado; Escape equivale a Cancelar.</p>
+        <div class="vazio" style="padding:20px;border:1px solid var(--linha);grid-template-columns:96px 1fr;gap:16px"><img src="../apps/web/public/illustrations/auth-chef-still.webp" alt="" style="width:96px"><div><h3 style="font-size:20px;margin-bottom:4px">Nenhum cardápio ainda</h3><p style="font-size:14px;margin-bottom:12px">Leva menos de dois minutos para montar a primeira semana.</p><a class="btn btn-primario btn-compacto" href="#inicio">Criar meu cardápio</a></div></div>
+        <button class="btn btn-secundario" type="button" id="abrir-demo" style="margin-top:16px">Abrir diálogo de revisão</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= REFERÊNCIAS ================= -->
+<section id="referencias" aria-labelledby="t-refs">
+  <div class="wrap">
+    <div class="cab-secao">
+      <h2 id="t-refs">O que pegamos de cada referência</h2>
+      <p>Pesquisa feita em 2 de dezembro de 2026. Nenhuma marca, layout ou ilustração foi copiada; ficou o princípio.</p>
+    </div>
+    <div class="refs">
+      <div class="ref"><b>Sites de comida com rolagem animada</b><p>Bar.on, Sgrappa e Skyline Chili mostram que o prato pode conduzir a rolagem. Aqui, o movimento só acontece onde há comida: a abertura e a troca de refeição.</p><a href="https://www.awwwards.com/inspiration/scroll-bar-on" rel="noopener">Awwwards · Bar.on</a></div>
+      <div class="ref"><b>Personagem com personalidade</b><p>Marcas que dão vida a um personagem (como o guia de marca da Dropbox) usam o mascote em momentos-chave, não em todo canto. O ratinho aparece na abertura, no vazio e no fim.</p><a href="https://www.schoolofmotion.com/blog/websites-with-great-animation-2026" rel="noopener">School of Motion · animação em 2026</a></div>
+      <div class="ref"><b>Microinterações com propósito</b><p>Das coleções de microinteração, ficou a regra: o movimento confirma o que mudou. A “tampa” que abre só existe depois de Aprovar.</p><a href="https://www.awwwards.com/websites/microinteractions/" rel="noopener">Awwwards · microinterações</a></div>
+      <div class="ref"><b>Comida vista de cima</b><p>A fotografia de prato vista de cima (flat lay) e a sua foto da sopa de letrinhas guiaram os fundos: o prato preenche a tela e cada um tem o movimento natural dele, como mexer, ferver, borbulhar ou boiar.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="fim escuro" aria-labelledby="t-fim">
+  <div class="estampa-fundo" data-faixa="festa"></div>
+  <div class="wrap">
+    <div>
+      <h2 id="t-fim">Cozinha de casa, com uma ajudinha.</h2>
+      <p>Esta página é uma proposta independente. Nada aqui altera o app, e as trocas existem só na memória do navegador.</p>
+      <a class="btn btn-primario btn-grande" href="#inicio" style="margin-top:24px">Voltar ao início</a>
+      <small>RatatouilleAI · proposta visual · dezembro de 2026</small>
+    </div>
+    <img src="../apps/web/public/illustrations/auth-chef-still.webp" alt="" loading="lazy">
+  </div>
+</section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-tit" aria-describedby="dlg-ctx">
+  <div class="dlg">
+    <h2 id="dlg-tit" tabindex="-1">Revisar almoço de terça-feira</h2>
+    <p class="dlg-ctx ctx" id="dlg-ctx">Ao aprovar, apenas esta refeição será substituída.</p>
+    <div class="comparar">
+      <div><small>Atual</small><b id="dlg-atual">—</b><p id="dlg-atual-i"></p></div>
+      <div class="novo"><small>Proposta</small><b id="dlg-novo">—</b><p id="dlg-novo-i"></p></div>
+    </div>
+    <div class="salvando" id="dlg-status" role="status"></div>
+    <div class="par">
+      <button class="btn btn-secundario" type="button" id="dlg-cancelar"><svg class="icon s18"><use href="#i-x"/></svg>Cancelar</button>
+      <button class="btn btn-primario" type="button" id="dlg-aprovar"><svg class="icon s18"><use href="#i-check"/></svg>Aprovar</button>
+    </div>
+  </div>
+</dialog>
+<div id="toast" class="toast-demo" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s, el=document) => el.querySelector(s);
+
+/* ---------- estampa de chita (desenhada como impressão: cor deslocada do contorno) ---------- */
+const COR = {anil:'#1E3A8A', girassol:'#F2B630', rosa:'#E2577B', vermelho:'#D2352C', folha:'#5E9B4A', folhaEsc:'#2D6A4F', morim:'#F5ECD9', tinta:'#14110E'};
+function flor(x, y, r, tipo, ang, cores){
+  const n = tipo === 'margarida' ? 12 : tipo === 'rosa' ? 6 : 8;
+  const pet = [];
+  for (let i=0;i<n;i++){
+    const a = ang + i*360/n;
+    if (tipo === 'margarida') pet.push(`<ellipse cx="0" cy="${-r*.55}" rx="${r*.16}" ry="${r*.42}" transform="rotate(${a})"/>`);
+    else if (tipo === 'rosa') pet.push(`<path d="M0 0 C ${-r*.62} ${-r*.35}, ${-r*.5} ${-r*1.02}, 0 ${-r} C ${r*.5} ${-r*1.02}, ${r*.62} ${-r*.35}, 0 0Z" transform="rotate(${a})"/>`);
+    else pet.push(`<circle cx="0" cy="${-r*.58}" r="${r*.36}" transform="rotate(${a})"/>`);
+  }
+  const p = pet.join('');
+  const miolo = tipo==='rosa'
+    ? `<circle r="${r*.4}" fill="${cores[1]}"/><circle r="${r*.4}" fill="none" stroke="${COR.tinta}" stroke-width="${Math.max(1.4,r*.04)}"/>`
+    : `<circle r="${r*.3}" fill="${cores[1]}"/>`;
+  const pontos = Array.from({length:7},(_,i)=>{const a=i/7*Math.PI*2;return `<circle cx="${Math.cos(a)*r*.17}" cy="${Math.sin(a)*r*.17}" r="${r*.035}" fill="${COR.tinta}"/>`}).join('');
+  const sw = Math.max(1.6, r*.045);
+  return `<g class="flor" transform="translate(${x} ${y})"><g class="gira" style="--d:${60+Math.round(r)%40}s">
+    <g fill="${cores[0]}" transform="translate(${r*.05} ${r*.06})">${p}</g>
+    <g fill="none" stroke="${COR.tinta}" stroke-width="${sw}">${p}</g>
+    ${miolo}${pontos}</g></g>`;
+}
+function folha(x,y,s,ang,cor){
+  const d=`M0 0 C ${s*.35} ${-s*.25}, ${s*.75} ${-s*.22}, ${s} 0 C ${s*.75} ${s*.22}, ${s*.35} ${s*.25}, 0 0Z`;
+  return `<g transform="translate(${x} ${y}) rotate(${ang})"><path d="${d}" fill="${cor}" transform="translate(${s*.03} ${s*.04})"/><path d="${d}" fill="none" stroke="${COR.tinta}" stroke-width="${Math.max(1.4,s*.03)}"/><path d="M${s*.08} 0 L${s*.85} 0" stroke="${COR.tinta}" stroke-width="${Math.max(1,s*.02)}"/></g>`;
+}
+function rnd(seed){ return () => (seed = (seed*16807) % 2147483647) / 2147483647; }
+const PALETAS = [[COR.vermelho,COR.girassol],[COR.rosa,COR.girassol],[COR.girassol,COR.vermelho],[COR.morim,COR.rosa],[COR.rosa,COR.morim]];
+const TIPOS = ['rosa','margarida','redonda'];
+
+function tile(w, h, densidade, seed){
+  const r = rnd(seed); let s='';
+  const n = densidade==='festa' ? 7 : 5;
+  for (let i=0;i<n*2;i++) s += folha(r()*w, r()*h, 40+r()*40, r()*360, r()>.5?COR.folha:COR.folhaEsc);
+  for (let i=0;i<n;i++){ const rr = densidade==='festa' ? 26+r()*34 : 18+r()*20; s += flor(r()*w, r()*h, rr, TIPOS[i%3], r()*90, PALETAS[i%PALETAS.length]); }
+  for (let i=0;i<n*3;i++) s += `<circle cx="${r()*w}" cy="${r()*h}" r="${2+r()*2.5}" fill="${COR.morim}"/>`;
+  return s;
+}
+/* ---------- ingredientes no mesmo traço de impressão ---------- */
+const MARROM='#6B3E26';
+function ingrediente(tipo, s){
+  const sw = Math.max(1.6, s*.05), off=`transform="translate(${s*.06} ${s*.07})"`, tn=COR.tinta;
+  switch(tipo){
+    case 'tomate': {
+      const loc=[0,1,2,3].map(i=>`<ellipse cx="0" cy="${-s*.45}" rx="${s*.24}" ry="${s*.3}" transform="rotate(${i*90+45})"/>`).join('');
+      const sem=[0,1,2,3].map(i=>{const a=(i*90+45)*Math.PI/180, x=Math.sin(a)*s*.5, y=-Math.cos(a)*s*.5; return `<ellipse cx="${x}" cy="${y}" rx="${s*.05}" ry="${s*.08}" fill="${COR.girassol}" transform="rotate(${i*90+45} ${x} ${y})"/>`}).join('');
+      return `<circle r="${s}" fill="${COR.vermelho}" ${off}/><g fill="#F07F62">${loc}</g>${sem}<circle r="${s}" fill="none" stroke="${tn}" stroke-width="${sw}"/><g fill="none" stroke="${tn}" stroke-width="${sw*.6}">${loc}</g>`;
+    }
+    case 'limao': {
+      const seg=Array.from({length:8},(_,i)=>`<path d="M0 0 L${Math.sin(i*Math.PI/4)*s*.78} ${-Math.cos(i*Math.PI/4)*s*.78}"/>`).join('');
+      return `<circle r="${s}" fill="${COR.folha}" ${off}/><circle r="${s*.82}" fill="#D9EC9C"/><g stroke="${COR.folha}" stroke-width="${sw*.8}">${seg}</g><circle r="${s}" fill="none" stroke="${tn}" stroke-width="${sw}"/><circle r="${s*.82}" fill="none" stroke="${tn}" stroke-width="${sw*.6}"/>`;
+    }
+    case 'pimentao': {
+      const d=`M0 ${-s} C ${s*.6} ${-s*1.05}, ${s*1.05} ${-s*.5}, ${s*.95} 0 C ${s*1.05} ${s*.6}, ${s*.5} ${s*1.02}, 0 ${s*.95} C ${-s*.55} ${s*1.02}, ${-s*1.05} ${s*.55}, ${-s*.95} 0 C ${-s*1.05} ${-s*.55}, ${-s*.6} ${-s*1.05}, 0 ${-s}Z`;
+      return `<path d="${d}" fill="none" stroke="${COR.girassol}" stroke-width="${s*.3}" ${off}/><path d="${d}" fill="none" stroke="${tn}" stroke-width="${sw/1.15}" transform="scale(1.15)"/><path d="${d}" fill="none" stroke="${tn}" stroke-width="${sw/.85}" transform="scale(.85)"/>`;
+    }
+    case 'ovo': {
+      const d=`M${-s*.9} ${-s*.1} C ${-s} ${-s*.8}, ${-s*.1} ${-s*1.05}, ${s*.35} ${-s*.8} C ${s*.95} ${-s*.6}, ${s*1.05} ${s*.1}, ${s*.7} ${s*.55} C ${s*.35} ${s}, ${-s*.5} ${s*.95}, ${-s*.75} ${s*.55} C ${-s*.95} ${s*.3}, ${-s*.85} ${s*.1}, ${-s*.9} ${-s*.1}Z`;
+      return `<path d="${d}" fill="${COR.morim}" ${off}/><circle cx="${s*.05}" cy="${-s*.05}" r="${s*.36}" fill="${COR.girassol}" ${off}/><path d="${d}" fill="none" stroke="${tn}" stroke-width="${sw}"/><circle cx="${s*.05}" cy="${-s*.05}" r="${s*.36}" fill="none" stroke="${tn}" stroke-width="${sw}"/>`;
+    }
+    case 'cafe':
+      return `<ellipse rx="${s*.62}" ry="${s*.9}" fill="${MARROM}" ${off}/><ellipse rx="${s*.62}" ry="${s*.9}" fill="none" stroke="${tn}" stroke-width="${sw}"/><path d="M0 ${-s*.75} C ${-s*.3} ${-s*.3}, ${s*.3} ${s*.3}, 0 ${s*.75}" fill="none" stroke="${tn}" stroke-width="${sw}"/>`;
+    case 'pimenta': {
+      const d=`M${-s*.2} ${-s*.75} C ${s*.45} ${-s*.6}, ${s*.6} ${s*.1}, ${s*.1} ${s*.95} C ${s*.05} ${s*.35}, ${-s*.35} ${-s*.15}, ${-s*.2} ${-s*.75}Z`;
+      return `<path d="${d}" fill="${COR.vermelho}" ${off}/><path d="${d}" fill="none" stroke="${tn}" stroke-width="${sw}"/><path d="M${-s*.2} ${-s*.75} C ${-s*.25} ${-s*.95}, ${-s*.05} ${-s*1.05}, ${s*.12} ${-s}" fill="none" stroke="${COR.folhaEsc}" stroke-width="${sw*2.2}" stroke-linecap="round"/>`;
+    }
+    default: return folha(-s*.9,0,s*1.8,0,COR.folha);
+  }
+}
+const ING_TIPOS=['tomate','limao','folha','ovo','pimentao','cafe','pimenta','folha'];
+function tileIngredientes(w,h,seed){
+  const r=rnd(seed); let t='';
+  for(let i=0;i<9;i++){ const tp=ING_TIPOS[i%ING_TIPOS.length]; t+=`<g transform="translate(${r()*w} ${r()*h}) rotate(${r()*360})">${ingrediente(tp, 14+r()*14)}</g>`; }
+  for(let i=0;i<12;i++) t+=`<circle cx="${r()*w}" cy="${r()*h}" r="${2+r()*2}" fill="${COR.morim}"/>`;
+  return t;
+}
+function svgVapor(w,h,n,seed){
+  const r=rnd(seed); let t='';
+  for(let i=0;i<n;i++){
+    const x=w*(.08+.88*r()), amp=24+r()*50, sw=6+r()*22;
+    let d=`M${x.toFixed(0)} ${h+40}`; for(let y=h+40;y>-60;y-=140){ d+=` q ${(amp*(r()>.5?1:-1)).toFixed(0)} -70 0 -140`; }
+    const len=Math.round(h*1.6);
+    t+=`<path class="fio" d="${d}" stroke-width="${sw.toFixed(0)}" stroke-opacity="${(.08+r()*.14).toFixed(2)}" stroke-dasharray="${Math.round(len*.35)} ${Math.round(len*.25)}" style="--len:${len}px;--dur:${(9+r()*10).toFixed(1)}s;--sw:${Math.round((r()-.5)*60)}px;animation-delay:-${(r()*8).toFixed(1)}s"/>`;
+  }
+  return t;
+}
+
+/* ladrilhos estáticos (faixas e prévias) */
+function ladrilho(tipo,dens,seed){
+  const w=300,h=300; let base;
+  if(tipo==='chita') base=tile(w,h,dens,seed);
+  else if(tipo==='ingredientes') base=tileIngredientes(w,h,seed);
+  else if(tipo==='vapor') return `<svg xmlns="${NS}" width="600" height="300" viewBox="0 0 600 300"><rect width="600" height="300" fill="${COR.anil}"/>${svgVapor(600,300,7,seed).replace(/class="fio"/g,`fill="none" stroke="${COR.morim}" stroke-linecap="round"`)}</svg>`;
+  else return '';
+  return `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g>${base}</g><g transform="translate(-${w} 0)">${base}</g><g transform="translate(0 -${h})">${base}</g><g transform="translate(-${w} -${h})">${base}</g></svg>`;
+}
+const uri = svg => svg ? `url("data:image/svg+xml,${encodeURIComponent(svg)}")` : 'none';
+/* ---------- animações de entrada do título ---------- */
+const st = document.createElement('style');
+st.textContent = `.flor .gira{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:no-preference){
+ .abertura .flor .gira{animation:florGira var(--d) linear infinite}
+ .abertura .flor{transition:transform .9s cubic-bezier(.16,1,.3,1)}
+ .abertura h1 .lin span{animation:sobe .9s cubic-bezier(.16,1,.3,1) both}
+ .abertura h1 .lin:nth-child(2) span{animation-delay:.08s}
+ .abertura .flor > g{animation:brota 1.1s cubic-bezier(.16,1,.3,1) both}
+}
+@keyframes florGira{to{transform:rotate(360deg)}}
+@keyframes brota{from{transform:scale(.2) rotate(-40deg);opacity:0}}
+@keyframes sobe{from{transform:translateY(105%)}}`;
+document.head.appendChild(st);
+
+/* ---------- fundos de prato vistos de cima ---------- */
+const TN = COR.tinta;
+const fx = (n)=>n.toFixed(1);
+function peca(x,y,inner,r,i,lento){
+  return `<g class="peca-ing" data-x="${fx(x)}" data-y="${fx(y)}" transform="translate(${fx(x)} ${fx(y)})"><g class="brota" style="animation-delay:${(i%20)*45}ms"><g class="boia" style="--dur:${((lento?8:5)+r()*5).toFixed(1)}s;--dx:${Math.round((r()-.5)*30)}px;--dy:${Math.round((r()-.5)*34)}px;--rot:${Math.round((r()-.5)*40)}deg;animation-delay:-${(r()*5).toFixed(1)}s"><g transform="rotate(${Math.round(r()*360)})">${inner}</g></g></g></g>`;
+}
+function impresso(d, cor, s, extra=''){ // cor deslocada + contorno de tinta
+  const sw=Math.max(1.6,s*.06);
+  return `<path d="${d}" fill="${cor}" transform="translate(${fx(s*.06)} ${fx(s*.07)})"/>${extra}<path d="${d}" fill="none" stroke="${TN}" stroke-width="${fx(sw)}" stroke-linejoin="round"/>`;
+}
+function blob(s, r, pts=9, irr=.28){
+  const p=[]; for(let i=0;i<pts;i++){ const a=i/pts*Math.PI*2, rr=s*(1-irr/2+r()*irr); p.push([Math.cos(a)*rr, Math.sin(a)*rr]); }
+  let d=`M${fx((p[0][0]+p[pts-1][0])/2)} ${fx((p[0][1]+p[pts-1][1])/2)}`;
+  for(let i=0;i<pts;i++){ const a=p[i], b=p[(i+1)%pts]; d+=` Q${fx(a[0])} ${fx(a[1])} ${fx((a[0]+b[0])/2)} ${fx((a[1]+b[1])/2)}`; }
+  return d+'Z';
+}
+const circ = s => `M${-s} 0a${s} ${s} 0 1 0 ${2*s} 0a${s} ${s} 0 1 0 ${-2*s} 0Z`;
+function rodela(s, casca, polpa, gomo){ // fatia cítrica
+  const seg=Array.from({length:8},(_,i)=>`<path d="M0 0 L${fx(Math.sin(i*Math.PI/4)*s*.8)} ${fx(-Math.cos(i*Math.PI/4)*s*.8)}"/>`).join('');
+  return impresso(circ(s),casca,s,`<circle r="${fx(s*.84)}" fill="${polpa}"/><g stroke="${gomo}" stroke-width="${fx(s*.05)}">${seg}</g><circle r="${fx(s*.84)}" fill="none" stroke="${TN}" stroke-width="${fx(s*.035)}"/>`);
+}
+function onda(len, wl, amp){ let d=`M0 0 q ${wl/2} ${amp} ${wl} 0`; for(let x=wl;x<len;x+=wl) d+=` t ${wl} 0`; return d; }
+
+const TEMAS = {
+  yakisoba:{ nome:'Yakisoba', chao:'#2A1F19', veu:'rgba(42,31,25,.86)', item:(r,s)=>{
+      const k=r(); if(k<.3) return rodela(s*.7,'#E2702A','#F29A52','#E2702A');
+      if(k<.55) return impresso(blob(s,r,7,.35),'#B9D98C',s);
+      if(k<.8){ let g=''; for(let i=0;i<5;i++){const a=i*1.26; g+=`<g transform="translate(${fx(Math.cos(a)*s*.35)} ${fx(Math.sin(a)*s*.35)})">${impresso(circ(s*.34),'#3E7A3A',s*.34)}</g>`;} return g; }
+      return `<circle r="${fx(s*.32)}" fill="none" stroke="${TN}" stroke-width="${fx(s*.26)}"/><circle r="${fx(s*.32)}" fill="none" stroke="#6FAE4E" stroke-width="${fx(s*.16)}"/>`;
+    },
+    desenha(r){
+      let n=''; const cores=['#EBC98B','#E3BA76','#D7A75F','#F0D59C'];
+      for(let i=0;i<120;i++){
+        const x=-300+r()*2040, y=-250+r()*1320, ang=r()*360, len=260+r()*420, wl=44+r()*26, amp=12+r()*14;
+        const d=onda(len,wl,amp);
+        n+=`<g transform="translate(${fx(x)} ${fx(y)}) rotate(${fx(ang)})"><path d="${d}" fill="none" stroke="${TN}" stroke-width="14" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${cores[i%4]}" stroke-width="9" stroke-linecap="round"/></g>`;
+      }
+      let v=''; for(let i=0;i<22;i++){ const x=520+r()*960, y=r()*820; v+=peca(x,y,TEMAS.yakisoba.item(r,26+r()*20),r,i); }
+      return `<g class="mexe">${n}</g>${v}`;
+    }},
+  suco:{ nome:'Suco de acerola', chao:'#A5172E', veu:'rgba(140,16,38,.55)', item:(r,s)=>{
+      const k=r(); if(k<.4) return impresso(`M${-s} ${-s*.7}q0 -${fx(s*.3)} ${fx(s*.3)} -${fx(s*.3)}h${fx(s*1.4)}q${fx(s*.3)} 0 ${fx(s*.3)} ${fx(s*.3)}v${fx(s*1.4)}q0 ${fx(s*.3)} -${fx(s*.3)} ${fx(s*.3)}h-${fx(s*1.4)}q-${fx(s*.3)} 0 -${fx(s*.3)} -${fx(s*.3)}Z`,'rgba(255,240,244,.28)',s,`<path d="M${fx(-s*.6)} ${fx(-s*.5)}l${fx(s*.5)} -${fx(s*.15)}" stroke="#fff" stroke-opacity=".7" stroke-width="${fx(s*.08)}" stroke-linecap="round"/>`);
+      if(k<.65) return rodela(s*.8,'#E8862A','#F8C25C','#E8862A');
+      if(k<.85) return folha(-s*.8,0,s*1.6,0,'#3E8B4A');
+      return `<circle r="${fx(s*.42)}" fill="none" stroke="${TN}" stroke-width="${fx(s*.28)}"/><circle r="${fx(s*.42)}" fill="none" stroke="${COR.morim}" stroke-width="${fx(s*.18)}"/><circle r="${fx(s*.42)}" fill="none" stroke="${COR.vermelho}" stroke-width="${fx(s*.18)}" stroke-dasharray="${fx(s*.33)} ${fx(s*.33)}"/>`;
+    },
+    desenha(r){
+      let t=''; for(let i=0;i<140;i++) t+=`<ellipse cx="${fx(r()*1440)}" cy="${fx(r()*820)}" rx="${fx(3+r()*9)}" ry="${fx(1+r()*2)}" fill="#C8354E" opacity=".55" transform="rotate(${fx(r()*180)} 0 0)"/>`;
+      let b=''; for(let i=0;i<70;i++) b+=`<circle class="bolha" cx="${fx(r()*1440)}" cy="${fx(120+r()*760)}" r="${fx(3+r()*8)}" fill="none" stroke="#FFD9DF" stroke-width="2" style="--dur:${(4+r()*6).toFixed(1)}s;--sx:${Math.round((r()-.5)*40)}px;animation-delay:-${(r()*8).toFixed(1)}s"/>`;
+      const pos=[[1160,150,82,0],[1360,420,70,0],[920,250,62,0],[1240,700,64,1],[860,640,50,1],[1060,470,48,2],[60,740,60,0],[420,800,44,1],[620,70,38,2],[1420,90,46,3],[980,60,40,2],[180,120,40,0]];
+      let p=''; pos.forEach(([x,y,s,k],i)=>{ const rr=()=>[.1,.5,.75,.95][k]; p+=peca(x,y,TEMAS.suco.item(rr,s),r,i,true); });
+      return `${t}<circle cx="1020" cy="420" r="980" fill="none" stroke="#FFE3E8" stroke-opacity=".22" stroke-width="22"/>${b}${p}`;
+    }},
+  acai:{ nome:'Açaí na tigela', chao:'#3A1338', veu:'rgba(40,10,38,.45)', item:(r,s)=>{
+      const k=r(); if(k<.35) return impresso(circ(s*.8),'#F3E3A0',s,`<circle r="${fx(s*.5)}" fill="#FBF0C4"/>${[0,1,2,3,4].map(i=>`<circle cx="${fx(Math.cos(i*1.26)*s*.18)}" cy="${fx(Math.sin(i*1.26)*s*.18)}" r="${fx(s*.05)}" fill="#7A5A2A"/>`).join('')}`);
+      if(k<.6){ const d=`M0 ${fx(s*.85)} C ${fx(-s*1.1)} ${fx(s*.1)}, ${fx(-s*.7)} ${fx(-s*.9)}, 0 ${fx(-s*.45)} C ${fx(s*.7)} ${fx(-s*.9)}, ${fx(s*1.1)} ${fx(s*.1)}, 0 ${fx(s*.85)}Z`;
+        return impresso(d,'#D2352C',s,`<path d="${d}" fill="#E8695E" transform="scale(.6)"/>${[0,1,2,3,4,5].map(i=>`<ellipse cx="${fx((r()-.5)*s)}" cy="${fx((r()-.4)*s*.9)}" rx="${fx(s*.04)}" ry="${fx(s*.07)}" fill="${COR.girassol}"/>`).join('')}`); }
+      if(k<.85) return impresso(blob(s*.55,r,6,.5),'#B9783A',s*.55);
+      return `<path d="M${fx(-s*.5)} 0 L${fx(s*.5)} 0" stroke="${COR.morim}" stroke-width="${fx(s*.16)}" stroke-linecap="round"/>`;
+    },
+    desenha(r){
+      let t=''; for(let i=0;i<220;i++) t+=`<circle cx="${fx(r()*1440)}" cy="${fx(r()*820)}" r="${fx(1.5+r()*4)}" fill="${r()>.5?'#4E1C4B':'#2C0E2B'}"/>`;
+      let p=''; for(let i=0;i<34;i++){ const x=560+r()*920, y=r()*820; p+=peca(x,y,TEMAS.acai.item(r,22+r()*22),r,i); }
+      for(let i=0;i<8;i++){ p+=peca(r()*500,(r()>.5?r()*120:700+r()*120),TEMAS.acai.item(r,18+r()*14),r,i+34); }
+      const calda='M600 -40 C 820 160, 1120 60, 1040 260 S 760 420, 1000 520 S 1380 480, 1300 700 S 1000 860, 1180 900';
+      return `${t}<path d="${calda}" fill="none" stroke="${TN}" stroke-width="17" stroke-linecap="round" class="calda" style="--len:2200"/><path d="${calda}" fill="none" stroke="#FFF4DF" stroke-width="11" stroke-linecap="round" class="calda" style="--len:2200"/>${p}`;
+    }},
+  feijoada:{ nome:'Feijoada', chao:'#24140F', veu:'rgba(36,20,15,.5)', item:(r,s)=>{
+      const k=r(); if(k<.3) return rodela(s*.8,'#E8862A','#F6B24E','#E8862A');
+      if(k<.55) return impresso(circ(s*.7),'#B5533C',s*.7,[0,1,2,3,4,5].map(()=>`<circle cx="${fx((r()-.5)*s*.9)}" cy="${fx((r()-.5)*s*.9)}" r="${fx(s*(.06+r()*.07))}" fill="#EFC2B3"/>`).join(''));
+      if(k<.8){ const d=onda(s*3,s*.8,s*.35); return `<g transform="translate(${fx(-s*1.5)} 0)"><path d="${d}" fill="none" stroke="${TN}" stroke-width="${fx(s*.42)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#3F7D3A" stroke-width="${fx(s*.3)}" stroke-linecap="round"/></g>`; }
+      return folha(-s*.8,0,s*1.6,0,'#6E7F3A');
+    },
+    desenha(r){
+      let f=''; for(let i=0;i<260;i++){ const x=r()*1440,y=r()*820,a=r()*180,rx=13+r()*8,ry=8+r()*5;
+        f+=`<g transform="translate(${fx(x)} ${fx(y)}) rotate(${fx(a)})"><ellipse rx="${fx(rx)}" ry="${fx(ry)}" fill="#4A2117" stroke="#120A07" stroke-width="2"/><ellipse cx="${fx(-rx*.3)}" cy="${fx(-ry*.3)}" rx="${fx(rx*.35)}" ry="${fx(ry*.25)}" fill="#7A3E2C"/></g>`; }
+      let b=''; for(let i=0;i<26;i++) b+=`<circle class="ferve" cx="${fx(r()*1440)}" cy="${fx(r()*820)}" r="${fx(10+r()*22)}" fill="none" stroke="#9C6A52" stroke-width="2.5" style="--dur:${(2.5+r()*3).toFixed(1)}s;animation-delay:-${(r()*5).toFixed(1)}s"/>`;
+      let p=''; for(let i=0;i<16;i++){ const x=600+r()*880, y=r()*820; p+=peca(x,y,TEMAS.feijoada.item(r,28+r()*20),r,i,true); }
+      return `${f}${b}${p}`;
+    }},
+  letrinhas:{ nome:'Sopa de letrinhas', chao:'#B4621A', veu:'rgba(110,52,8,.72)', item:(r,s)=>{
+      const k=r(); if(k<.88){ const L='ABCDEFGHIJLMNOPRSTUVZ'[Math.floor(r()*21)]; return letra(L,s); }
+      return `<path d="M${fx(-s*.3)} 0 l${fx(s*.15)} ${fx(-s*.12)} l${fx(s*.15)} ${fx(s*.1)} l${fx(s*.15)} ${fx(-s*.08)}" fill="none" stroke="#4E8A3A" stroke-width="${fx(s*.12)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    },
+    desenha(r){
+      let t=''; for(let i=0;i<70;i++) t+=`<ellipse cx="${fx(r()*1440)}" cy="${fx(r()*820)}" rx="${fx(10+r()*34)}" ry="${fx(8+r()*22)}" fill="#C9792A" opacity=".55"/>`;
+      for(let i=0;i<40;i++) t+=`<ellipse cx="${fx(r()*1440)}" cy="${fx(r()*820)}" rx="${fx(3+r()*7)}" ry="${fx(2+r()*5)}" fill="#E7A24A" opacity=".8"/>`;
+      let p=''; let n=0;
+      for(let i=0;i<150;i++){
+        let x=(i<115?520+r()*960:r()*540), y=(i<115?r()*820:(r()>.5?r()*120:715+r()*110));
+        if(x>870&&x<1330&&y>95&&y<225) continue;
+        p+=peca(x,y,TEMAS.letrinhas.item(r,18+r()*14),r,n++);
+      }
+      'SEMANA'.split('').forEach((L,i)=>{ const x=950+i*54, y=160+Math.sin(i*1.3)*9, rot=((i*37)%13)-6;
+        p+=`<g class="peca-ing" data-x="${x}" data-y="${y}" transform="translate(${x} ${y})"><g class="brota" style="animation-delay:${600+i*90}ms"><g class="boia" style="--dur:${6+i%3}s;--dx:${(i%2?4:-4)}px;--dy:${(i%2?-6:6)}px;--rot:${(i%2?5:-5)}deg"><g transform="rotate(${rot})">${letra(L,50)}</g></g></g></g>`; });
+      return `${t}${p}`;
+    }}
+};
+/* letra de macarrão: massa clara, cantos arredondados, sombra suave no caldo, sem contorno */
+function letra(L,s){
+  const base=`x="0" y="${fx(s*.36)}" text-anchor="middle" font-family="Bricolage Grotesque, sans-serif" font-weight="700" font-size="${fx(s)}" stroke-linejoin="round" paint-order="stroke"`;
+  return `<text ${base} fill="#9A4E12" stroke="#9A4E12" stroke-width="${fx(s*.1)}" opacity=".35" transform="translate(${fx(s*.05)} ${fx(s*.07)})">${L}</text><text ${base} fill="#F7E8C4" stroke="#F7E8C4" stroke-width="${fx(s*.09)}">${L}</text><text ${base} fill="#FFF8E6" opacity=".6" transform="translate(${fx(-s*.02)} ${fx(-s*.03)}) scale(.96)">${L}</text>`;
+}
+const alvos = {};
+Object.entries(TEMAS).forEach(([k,T],i)=>{
+  const el = document.getElementById('f-'+k); if(!el) return;
+  el.setAttribute('viewBox','0 0 1440 820');
+  el.innerHTML = `<rect width="1440" height="820" fill="${T.chao}"/>` + T.desenha(rnd(101+i*13));
+  alvos[k] = [...el.querySelectorAll('.peca-ing')].map(g=>({el:g, x:+g.dataset.x, y:+g.dataset.y}));
+});
+function tilePrato(t,seed){
+  const T=TEMAS[t], r=rnd(seed), w=300, h=300; let base='';
+  for(let i=0;i<8;i++) base+=`<g transform="translate(${fx(r()*w)} ${fx(r()*h)}) rotate(${Math.round(r()*360)})">${T.item(r,16+r()*12)}</g>`;
+  return `<svg xmlns="${NS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g>${base}</g><g transform="translate(-${w} 0)">${base}</g><g transform="translate(0 -${h})">${base}</g><g transform="translate(-${w} -${h})">${base}</g></svg>`;
+}
+document.querySelectorAll('[data-prato]').forEach((el,i)=>{ const t=el.dataset.prato; el.style.backgroundColor=TEMAS[t].chao; el.style.backgroundImage=uri(tilePrato(t,7+i)); el.style.backgroundSize='200px'; });
+
+/* ---------- interação com o cursor e a rolagem ---------- */
+const secAb = $('.abertura');
+if (!reduz && matchMedia('(pointer:fine)').matches){
+  let raf=0;
+  secAb.addEventListener('pointermove', e => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(()=>{
+      const modo = secAb.dataset.fundo;
+      const b = secAb.getBoundingClientRect();
+      const sc = Math.max(1440/b.width, 820/b.height);
+      const ox = (1440 - b.width*sc)/2, oy=(820-b.height*sc)/2;
+      const px = (e.clientX-b.left)*sc+ox, py=(e.clientY-b.top)*sc+oy;
+      const lista = alvos[modo]||[];
+      lista.forEach(f=>{ const dx=f.x-px, dy=f.y-py, d=Math.hypot(dx,dy)||1, k=Math.max(0,1-d/360)*44;
+        f.el.setAttribute('transform',`translate(${f.x+dx/d*k} ${f.y+dy/d*k})`); });
+    });
+  });
+}
+/* ---------- troca de fundo ---------- */
+function usarFundo(t){
+  secAb.dataset.fundo=t;
+  const T=TEMAS[t];
+  secAb.style.setProperty('--veu', T.veu);
+  document.querySelectorAll('.semana,.fim').forEach(sec=>sec.style.backgroundColor = T.chao);
+  document.querySelectorAll('button[data-fundo]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.fundo===t));
+  document.querySelectorAll('.fundo-card').forEach(c=>c.classList.toggle('ativo', c.dataset.card===t));
+  document.querySelectorAll('[data-faixa]').forEach(el=>{
+    el.style.backgroundImage=uri(tilePrato(t, el.dataset.faixa==='pano'?61:83)); el.style.backgroundRepeat='repeat'; el.style.backgroundSize='300px';
+  });
+  try{ localStorage.setItem('rat-fundo-2',t); }catch(e){}
+}
+document.addEventListener('click', e=>{ const b=e.target.closest('button[data-fundo]'); if(b) usarFundo(b.dataset.fundo); });
+let inicial='yakisoba'; try{ const v=localStorage.getItem('rat-fundo-2'); if(v && document.querySelector(`.troca-fundo [data-fundo="${v}"]`)) inicial=v; }catch(e){}
+usarFundo(inicial);
+
+/* ---------- regiões e dados de exemplo ---------- */
+const REG = {
+  'Nordeste':{ex:'Cuscuz, macaxeira, feijão verde',
+    cafe:[['Cuscuz com ovo','Flocão de milho, ovo, manteiga'],['Tapioca com queijo coalho','Goma de tapioca, queijo coalho'],['Macaxeira cozida','Macaxeira, manteiga da terra, café'],['Bolo de milho','Milho verde, leite de coco, café']],
+    almoco:[['Baião de dois com abóbora','Arroz, feijão-de-corda, queijo coalho, abóbora'],['Peixe ao leite de coco','Peixe branco, coco, pimentão, arroz'],['Carne de sol com macaxeira','Carne de sol, macaxeira, cebola roxa'],['Feijão verde com arroz','Feijão verde, arroz, maxixe, coentro']],
+    jantar:[['Caldo de feijão verde','Feijão verde, abóbora, coentro'],['Escondidinho de macaxeira','Macaxeira, frango desfiado, queijo'],['Cuscuz com legumes','Flocão, cenoura, abobrinha, ovo'],['Caldo de peixe','Peixe, tomate, cebolinha, pirão']]},
+  'Sudeste':{ex:'Feijão com couve, pão de queijo',
+    cafe:[['Pão de queijo e café','Polvilho, queijo minas, café'],['Mingau de aveia com banana','Aveia, banana, canela'],['Pão na chapa e mamão','Pão francês, manteiga, mamão']],
+    almoco:[['Arroz, feijão e frango com couve','Arroz, feijão carioca, frango, couve'],['Tutu de feijão','Feijão, farinha de mandioca, couve, ovo'],['Moqueca capixaba','Peixe, tomate, urucum, coentro'],['Frango com quiabo','Frango, quiabo, angu']],
+    jantar:[['Sopa de legumes','Batata, cenoura, chuchu, macarrão'],['Omelete com salada','Ovos, tomate, alface, cebola'],['Caldo verde','Batata, couve, cebola']]},
+  'Sul':{ex:'Carreteiro, polenta, pinhão',
+    cafe:[['Pão com chimia','Pão caseiro, doce de fruta, café'],['Cuca de banana','Banana, farinha, canela'],['Mingau de aveia','Aveia, leite, maçã']],
+    almoco:[['Arroz carreteiro','Arroz, carne, cebola, tomate'],['Galinhada','Arroz, frango, açafrão, milho'],['Feijão com pinhão','Feijão preto, pinhão, couve']],
+    jantar:[['Sopa de capeletti','Capeletti, caldo de frango, salsinha'],['Polenta com molho','Polenta, molho de tomate, queijo'],['Caldo de abóbora','Abóbora, gengibre, cebola']]},
+  'Norte':{ex:'Peixe de rio, tucupi, castanha',
+    cafe:[['Tapioca com castanha','Goma, castanha-do-pará, coco'],['Cuscuz de milho com ovo','Flocão, ovo, café'],['Banana com açaí','Açaí sem açúcar, banana, farinha de tapioca']],
+    almoco:[['Tambaqui assado','Tambaqui, farofa, vinagrete'],['Peixe com tucupi','Peixe, tucupi, jambu, arroz'],['Vatapá com arroz','Pão, camarão seco, castanha, dendê']],
+    jantar:[['Caldo de tucunaré','Tucunaré, tomate, chicória'],['Tacacá','Tucupi, goma, jambu'],['Arroz com jambu','Arroz, jambu, alho']]},
+  'Centro-Oeste':{ex:'Pequi, galinhada, mandioca',
+    cafe:[['Chipa e café','Polvilho, queijo, café'],['Pão de queijo','Polvilho, queijo, ovo'],['Bolo de mandioca','Mandioca, coco, ovos']],
+    almoco:[['Arroz com pequi','Arroz, pequi, frango'],['Maria Isabel','Arroz, carne seca, cebola'],['Galinhada goiana','Arroz, frango, açafrão, guariroba']],
+    jantar:[['Caldo de mandioca','Mandioca, carne moída, cheiro-verde'],['Sopa paraguaia','Milho, queijo, cebola'],['Omelete com guariroba','Ovos, guariroba, tomate']]}
+};
+const NOMES = Object.keys(REG);
+let regiao = 'Nordeste';
+const chipsReg = $('#chips-regiao');
+chipsReg.innerHTML = NOMES.map(n=>`<label class="chip"><input type="radio" name="regiao" value="${n}" ${n===regiao?'checked':''}><svg class="icon"><use href="#i-check"/></svg>${n}</label>`).join('');
+chipsReg.addEventListener('change', e => regiao = e.target.value);
+$('#regioes-demo').innerHTML = NOMES.map((n,i)=>`<label class="regiao"><input type="radio" name="reg-demo" ${i===0?'checked':''}><span class="marcador" aria-hidden="true"></span><b>${n}</b><span>${REG[n].ex}</span></label>`).join('');
+
+/* ---------- semana ---------- */
+const DIAS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const CURTO = ['seg','ter','qua','qui','sex','sáb','dom'];
+const PER = [['cafe','Café da manhã'],['almoco','Almoço'],['jantar','Jantar']];
+const inicio = new Date(2026,11,7);
+let plano=null, aprovado=false, visao = matchMedia('(max-width:767px)').matches ? 'dia':'semana', diaSel=0;
+const area = $('#area-semana');
+
+function montar(reg){
+  const R = REG[reg];
+  return DIAS.map((_,d)=>Object.fromEntries(PER.map(([k],j)=>[k, {i:(d+j*2)%R[k].length}])));
+}
+function dataDe(d){ const x=new Date(inicio); x.setDate(x.getDate()+d); return x; }
+function renderVazio(){
+  area.innerHTML = `<div class="vazio"><img src="../apps/web/public/illustrations/auth-chef-still.webp" alt=""><div><h3>Ainda não há semana na mesa</h3><p>Escolha uma região lá em cima e monte uma proposta. Nada é salvo até você aprovar.</p><a class="btn btn-primario" href="#inicio">Criar meu cardápio</a></div></div>`;
+}
+function renderCarregando(){
+  area.innerHTML = `<p class="contexto" role="status" style="margin-bottom:16px"><span class="giro" style="width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gira .8s linear infinite"></span>Preparando sugestões para sua semana…</p><div class="grade-semana carregando">${[0,1,2].map(()=>`<div class="dia-card"><div class="esq" style="width:40%;height:20px"></div>${[0,1,2].map(()=>`<div class="esq" style="width:30%;margin-top:22px"></div><div class="esq" style="width:80%;height:18px"></div><div class="esq" style="width:65%"></div>`).join('')}</div>`).join('')}</div>`;
+}
+function cardRefeicao(d,k,rot){
+  const it = REG[regiao][k][plano[d][k].i];
+  return `<div class="refeicao" data-d="${d}" data-k="${k}"><span class="periodo"><svg class="icon s18"><use href="#i-folha"/></svg>${rot}</span><h4>${it[0]}</h4><p class="ingr">${it[1]}</p><div class="rodape"><button class="link-acao" type="button" data-trocar><svg class="icon s18"><use href="#i-troca"/></svg>Trocar refeição</button></div></div>`;
+}
+function renderSemana(){
+  const fmt = d => dataDe(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+  const dias = visao==='dia' ? [diaSel] : DIAS.map((_,i)=>i);
+  area.innerHTML = `
+  <div class="barra-semana">
+    <div class="contexto"><span class="estado-proposta ${aprovado?'aprovado':''}">${aprovado?'Plano aprovado':'Proposta'}</span><span class="tab-nums"><strong>${fmt(0)} a ${fmt(6)}</strong> · ${regiao}</span></div>
+    <div class="segmento" role="group" aria-label="Visualização"><button type="button" data-visao="dia" aria-pressed="${visao==='dia'}">Dia</button><button type="button" data-visao="semana" aria-pressed="${visao==='semana'}">Semana</button></div>
+  </div>
+  ${visao==='dia'?`<div class="dias" role="tablist" aria-label="Dias da semana">${DIAS.map((n,i)=>`<button class="dia-btn" role="tab" type="button" aria-selected="${i===diaSel}" tabindex="${i===diaSel?0:-1}" data-dia="${i}" aria-label="${n}, ${fmt(i)}">${CURTO[i]}<span class="tab-nums">${dataDe(i).getDate()}</span></button>`).join('')}</div>`:''}
+  <div class="grade-semana ${visao}">
+    ${dias.map(d=>`<article class="dia-card" aria-labelledby="dia-${d}"><h3 id="dia-${d}">${DIAS[d]} <small class="tab-nums">${fmt(d)}</small></h3><div class="refeicoes">${PER.map(([k,r])=>cardRefeicao(d,k,r)).join('')}</div></article>`).join('')}
+  ${!aprovado?`<div class="dia-card aprovar-semana" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between"><div><b style="font:650 20px/1.2 var(--display);display:block">Aprovar esta semana?</b><p style="font-size:14px;color:var(--tinta-2)">Cancelar mantém suas escolhas como rascunho e não salva o plano.</p></div><div class="par"><button class="btn btn-secundario" type="button" data-semana="cancelar"><svg class="icon s18"><use href="#i-x"/></svg>Cancelar</button><button class="btn btn-primario" type="button" data-semana="aprovar"><svg class="icon s18"><use href="#i-check"/></svg>Aprovar</button></div></div>`:''}
+  </div>`;
+}
+area.addEventListener('click', e => {
+  const v = e.target.closest('[data-visao]'); if (v){ visao=v.dataset.visao; renderSemana(); return; }
+  const dd = e.target.closest('[data-dia]'); if (dd){ diaSel=+dd.dataset.dia; renderSemana(); $(`[data-dia="${diaSel}"]`,area).focus(); return; }
+  const t = e.target.closest('[data-trocar]'); if (t){ iniciarTroca(t); return; }
+  const s = e.target.closest('[data-semana]');
+  if (s){ if (s.dataset.semana==='aprovar'){ s.disabled=true; s.innerHTML='<span class="giro"></span>Aprovar'; s.previousElementSibling.disabled=true; setTimeout(()=>{aprovado=true;renderSemana();aviso('Semana aprovada. Seu cardápio está salvo nesta demonstração.');},900);} else { plano=null; renderVazio(); aviso('Proposta descartada. Suas escolhas continuam como rascunho.'); } }
+});
+area.addEventListener('keydown', e => {
+  const tab = e.target.closest('[role="tab"]'); if (!tab) return;
+  const k = {ArrowRight:1,ArrowLeft:-1}[e.key]; if (!k) return;
+  e.preventDefault(); diaSel=(diaSel+k+7)%7; renderSemana(); $(`[data-dia="${diaSel}"]`,area).focus();
+});
+$('#form-pedido').addEventListener('submit', e => {
+  e.preventDefault(); aprovado=false; diaSel=0;
+  renderCarregando();
+  $('#semana').scrollIntoView({behavior: reduz?'auto':'smooth'});
+  setTimeout(()=>{ plano=montar(regiao); renderSemana(); }, reduz?200:1200);
+});
+
+/* ---------- troca com revisão ---------- */
+const dlg = $('#dlg'); let troca=null, salvando=false;
+function iniciarTroca(btn){
+  const card = btn.closest('.refeicao'); const d=+card.dataset.d, k=card.dataset.k;
+  const lista = REG[regiao][k], atual = plano[d][k].i;
+  card.classList.add('buscando'); btn.disabled=true; btn.innerHTML='<span class="giro" style="width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gira .8s linear infinite"></span>Procurando…';
+  setTimeout(()=>{
+    card.classList.remove('buscando'); btn.disabled=false; btn.innerHTML='<svg class="icon s18"><use href="#i-troca"/></svg>Trocar refeição';
+    troca = {d,k,novo:(atual+1)%lista.length, btn};
+    const rot = PER.find(p=>p[0]===k)[1].toLowerCase();
+    $('#dlg-tit').textContent = `Revisar ${rot} de ${DIAS[d].toLowerCase()}`;
+    $('#dlg-atual').textContent = lista[atual][0]; $('#dlg-atual-i').textContent = lista[atual][1];
+    $('#dlg-novo').textContent = lista[troca.novo][0]; $('#dlg-novo-i').textContent = lista[troca.novo][1];
+    $('#dlg-status').textContent='';
+    dlg.showModal(); $('#dlg-tit').focus();
+  }, reduz?100:700);
+}
+function fechar(){ const b=troca?.btn; dlg.close(); if (b && document.contains(b)) b.focus(); troca=null; }
+$('#dlg-cancelar').addEventListener('click', ()=>{ if(!salvando) fechar(); });
+dlg.addEventListener('cancel', e => { if (salvando) e.preventDefault(); else { e.preventDefault(); fechar(); } });
+$('#dlg-aprovar').addEventListener('click', () => {
+  if (!troca || salvando) return;
+  if (troca.demo){ fechar(); aviso('Exemplo do diálogo: nada foi alterado.'); return; }
+  salvando=true; const ap=$('#dlg-aprovar'), ca=$('#dlg-cancelar');
+  ap.setAttribute('aria-disabled','true'); ca.disabled=true; ap.innerHTML='<span class="giro"></span>Aprovar';
+  $('#dlg-status').innerHTML='<span class="giro" style="width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gira .8s linear infinite"></span>Salvando alterações…';
+  setTimeout(()=>{
+    const {d,k} = troca; plano[d][k].i = troca.novo;
+    salvando=false; ap.removeAttribute('aria-disabled'); ca.disabled=false; ap.innerHTML='<svg class="icon s18"><use href="#i-check"/></svg>Aprovar';
+    const rot = PER.find(p=>p[0]===k)[1];
+    dlg.close(); troca=null; renderSemana();
+    const novo = $(`.refeicao[data-d="${d}"][data-k="${k}"]`, area);
+    if (novo){ novo.classList.add('trocando'); $('[data-trocar]',novo).focus({preventScroll:true}); }
+    aviso(`Troca aprovada. ${rot} de ${DIAS[d].toLowerCase()} atualizado.`);
+  }, 1000);
+});
+$('#abrir-demo').addEventListener('click', e => {
+  troca={demo:true, btn:e.currentTarget};
+  $('#dlg-tit').textContent='Revisar almoço de terça-feira';
+  $('#dlg-atual').textContent='Baião de dois com abóbora'; $('#dlg-atual-i').textContent='Arroz, feijão-de-corda, queijo coalho, abóbora';
+  $('#dlg-novo').textContent='Peixe ao leite de coco'; $('#dlg-novo-i').textContent='Peixe branco, coco, pimentão, arroz';
+  $('#dlg-status').textContent=''; dlg.showModal(); $('#dlg-tit').focus();
+});
+
+let tt; function aviso(msg){ const t=$('#toast'); t.innerHTML=`<svg class="icon"><use href="#i-check"/></svg>${msg}`; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),3600); }
+
+/* ---------- guia: cores, régua, movimento ---------- */
+function lum(h){ const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4); return .2126*c[0]+.7152*c[1]+.0722*c[2]; }
+function ctr(a,b){ const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m); return ((x+.05)/(y+.05)).toFixed(1).replace('.',','); }
+const CORES = [
+  ['Anil','#1E3A8A','#FFFFFF','Cor de apoio da marca e foco no escuro'],
+  ['Morim','#F5ECD9','#1F1B16','Fundo geral, algodão cru'],
+  ['Papel','#FFFCF6','#1F1B16','Cards, campos e diálogos'],
+  ['Barro','#B9472B','#FFFFFF','Ação principal e Aprovar'],
+  ['Folha','#2D6A4F','#FFFFFF','Selecionado e sucesso'],
+  ['Tinta','#1F1B16','#FFFCF6','Texto e contorno da estampa'],
+  ['Tinta 2','#5A5045','#F5ECD9','Texto secundário'],
+  ['Aviso','#FFF0C2','#795600','Avisos persistentes'],
+  ['Erro','#FCE8E4','#B42318','Erros de campo e falhas'],
+  ['Girassol','#F2B630','#1F1B16','Só estampa e foco no escuro']
+];
+$('#cores').innerHTML = CORES.map(([n,bg,fg,uso])=>`<div class="cor"><div class="am" style="background:${bg};color:${fg};${bg==='#FFFCF6'||bg==='#F5ECD9'?'box-shadow:inset 0 -1px 0 var(--linha)':''}">Aa</div><div class="info"><b>${n}</b><code>${bg}</code> · ${uso}<br><span class="contraste">${ctr(bg,fg)}:1 com o texto</span></div></div>`).join('');
+$('#regua').innerHTML = [4,8,12,16,24,32,48,64].map(v=>`<span><div style="width:${Math.max(v,6)}px;height:${v}px"></div><small>${v}</small></span>`).join('');
+document.querySelectorAll('[data-mov]').forEach(b=>b.addEventListener('click',()=>{
+  const tr=b.nextElementSibling; tr.classList.remove('anda'); void tr.offsetWidth;
+  tr.style.setProperty('--dur',b.dataset.mov); tr.style.setProperty('--curva',b.dataset.curva); tr.classList.add('anda');
+}));
+
+/* nav ativa */
+const links=[...document.querySelectorAll('.nav a')];
+const io=new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting) links.forEach(l=>l.setAttribute('aria-current', l.getAttribute('href')==='#'+en.target.id)); }),{rootMargin:'-45% 0px -50% 0px'});
+['semana','sistema','componentes','referencias'].forEach(id=>io.observe(document.getElementById(id)));
+
+renderVazio();
+})();
+</script>
+</body>
+</html>
