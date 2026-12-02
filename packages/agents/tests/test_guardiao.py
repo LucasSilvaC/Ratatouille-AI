@@ -6,11 +6,17 @@ from pydantic import ValidationError
 
 from ratatouille_agents.agents.guardiao import (
     CadastroGuardiao,
+    EstadoPendenciaGuardiao,
+    FaixaIMC,
     FaixaPAL,
+    JustificativaGuardiao,
+    PendenciaGuardiao,
     PoliticaAtendimento,
+    ResultadoGuardiao,
     RespostaFichaRAG,
     ResultadoConsultaRAG,
     StatusAtendimento,
+    TipoPendenciaGuardiao,
     consolidar_status,
     faixa_pal,
     validar_cadastro,
@@ -37,22 +43,38 @@ def cadastro(**alteracoes):
     return dados
 
 
+def resultado_guardiao(status, pendencias):
+    perfil = validar_cadastro(cadastro(), data_referencia=DATA_REFERENCIA)
+    return ResultadoGuardiao(
+        perfil_validado=perfil,
+        pendencias=pendencias,
+        status_atendimento=status,
+        justificativa=JustificativaGuardiao(resumo="Resultado de teste."),
+    )
+
+
 def test_validar_cadastro_aceita_limites_confirmados():
     perfil = validar_cadastro(
-        cadastro(altura_cm=50, peso_kg=160, atividade_pal="2.40"),
+        cadastro(altura_cm=100, peso_kg=250, atividade_pal="2.40"),
         data_referencia=DATA_REFERENCIA,
     )
-    assert perfil.altura_cm == Decimal("50")
-    assert perfil.peso_kg == Decimal("160")
+    assert perfil.altura_cm == Decimal("100")
+    assert perfil.peso_kg == Decimal("250")
+
+    perfil_peso_minimo = validar_cadastro(
+        cadastro(peso_kg=30),
+        data_referencia=DATA_REFERENCIA,
+    )
+    assert perfil_peso_minimo.peso_kg == Decimal("30")
 
 
 @pytest.mark.parametrize(
     "alteracoes",
     [
-        {"altura_cm": 49},
+        {"altura_cm": 99},
         {"altura_cm": 251},
-        {"peso_kg": 49},
-        {"peso_kg": 161},
+        {"peso_kg": "29.99"},
+        {"peso_kg": "250.01"},
         {"atividade_pal": "1.401"},
         {"atividade_pal": "2.41"},
     ],
@@ -60,6 +82,36 @@ def test_validar_cadastro_aceita_limites_confirmados():
 def test_validar_cadastro_rejeita_medidas_e_pal_fora_dos_limites(alteracoes):
     with pytest.raises(ValidationError):
         validar_cadastro(cadastro(**alteracoes), data_referencia=DATA_REFERENCIA)
+
+
+@pytest.mark.parametrize(
+    "peso_kg, faixa",
+    [
+        ("73.96", FaixaIMC.ABAIXO_DO_PESO_NORMAL),
+        ("74", FaixaIMC.PESO_NORMAL),
+        ("99.96", FaixaIMC.PESO_NORMAL),
+        ("100", FaixaIMC.SOBREPESO),
+        ("119.96", FaixaIMC.SOBREPESO),
+        ("120", FaixaIMC.OBESIDADE_GRAU_I),
+        ("139.96", FaixaIMC.OBESIDADE_GRAU_I),
+        ("140", FaixaIMC.OBESIDADE_GRAU_II_OU_MAIS),
+    ],
+)
+def test_imc_classifica_faixas_com_limites_precisos(peso_kg, faixa):
+    perfil = validar_cadastro(
+        cadastro(altura_cm=200, peso_kg=peso_kg),
+        data_referencia=DATA_REFERENCIA,
+    )
+
+    assert perfil.faixa_imc == faixa
+    assert perfil.imc_atendido == (
+        faixa
+        in {
+            FaixaIMC.PESO_NORMAL,
+            FaixaIMC.SOBREPESO,
+            FaixaIMC.OBESIDADE_GRAU_I,
+        }
+    )
 
 
 def test_validar_cadastro_exige_18_anos_completos():
@@ -123,6 +175,69 @@ def test_politica_de_ficha_sem_proveniencia_e_rejeitada():
             resultado_consulta=ResultadoConsultaRAG.ENCONTRADA,
             ficha_id="doenca_de_crohn",
             politica_atendimento=PoliticaAtendimento.NAO_ATENDE,
+        )
+
+
+@pytest.mark.parametrize(
+    "status, estado, valido",
+    [
+        (StatusAtendimento.PENDENTE, EstadoPendenciaGuardiao.ABERTA, True),
+        (StatusAtendimento.PENDENTE, EstadoPendenciaGuardiao.RESOLVIDA, False),
+        (StatusAtendimento.PERMITIDO, EstadoPendenciaGuardiao.ABERTA, False),
+        (StatusAtendimento.PERMITIDO, EstadoPendenciaGuardiao.RESOLVIDA, True),
+        (StatusAtendimento.COM_CUIDADOS, EstadoPendenciaGuardiao.ABERTA, False),
+        (StatusAtendimento.COM_CUIDADOS, EstadoPendenciaGuardiao.RESOLVIDA, True),
+        (StatusAtendimento.NAO_PERMITIDO, EstadoPendenciaGuardiao.ABERTA, False),
+        (StatusAtendimento.NAO_PERMITIDO, EstadoPendenciaGuardiao.RESOLVIDA, True),
+    ],
+)
+def test_resultado_exige_coerencia_entre_status_e_pendencias(status, estado, valido):
+    pendencia = PendenciaGuardiao(
+        tipo=TipoPendenciaGuardiao.CONSULTA_RAG,
+        estado=estado,
+        campo="condicoes_saude",
+        descricao="Consulta necessária para concluir a análise.",
+    )
+
+    if valido:
+        resultado = resultado_guardiao(status, [pendencia])
+        assert resultado.pendencias[0].estado == estado
+    else:
+        with pytest.raises(ValidationError, match="impedimento"):
+            resultado_guardiao(status, [pendencia])
+
+
+def test_pendente_exige_impedimento_aberto():
+    with pytest.raises(ValidationError, match="PENDENTE exige"):
+        resultado_guardiao(StatusAtendimento.PENDENTE, [])
+
+
+def test_resposta_nao_resolve_automaticamente_pergunta_do_usuario():
+    pendencia = PendenciaGuardiao(
+        tipo=TipoPendenciaGuardiao.ESCLARECIMENTO_USUARIO,
+        estado=EstadoPendenciaGuardiao.ABERTA,
+        descricao="Identidade do alimento ainda não foi esclarecida.",
+        campo="alergias",
+        pergunta="Qual alimento causou a reação?",
+        rodada=1,
+        resposta="Não sei.",
+    )
+
+    resultado = resultado_guardiao(StatusAtendimento.PENDENTE, [pendencia])
+
+    assert resultado.pendencias[0].resposta == "Não sei."
+    assert resultado.pendencias[0].estado == EstadoPendenciaGuardiao.ABERTA
+
+
+def test_pergunta_resolvida_precisa_ter_resposta_registrada():
+    with pytest.raises(ValidationError, match="resposta registrada"):
+        PendenciaGuardiao(
+            tipo=TipoPendenciaGuardiao.ESCLARECIMENTO_USUARIO,
+            estado=EstadoPendenciaGuardiao.RESOLVIDA,
+            descricao="A informação foi esclarecida.",
+            campo="alergias",
+            pergunta="Qual alimento causou a reação?",
+            rodada=1,
         )
 
 

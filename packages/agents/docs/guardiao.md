@@ -126,6 +126,10 @@ automaticamente o atendimento; o resultado fica `PENDENTE`, com o motivo registr
 deve apresentar a justificativa e as evidências/fontes disponíveis, sem inventar evidências.
 Uma declaração do usuário, por si só, não valida uma condição clínica nem remove um alerta.
 
+O resultado `PENDENTE` deve conter pelo menos um impedimento em aberto. Os demais status não
+podem conter impedimentos em aberto; perguntas e respostas já resolvidas podem permanecer no
+histórico.
+
 - O Guardião será implementado em Python dentro de `packages/agents`.
 - A Nutripédia será compartilhada no mesmo backend; não será necessário criar um serviço
   separado nesta etapa.
@@ -168,6 +172,11 @@ Regras do processamento:
   Não pedir que a pessoa faça um diagnóstico ou decida se uma condição clínica é segura.
 - Revalidar o cadastro completo e reavaliar as regras após cada resposta. Uma resposta pode
   esclarecer um dado, mas não confirma diagnóstico nem remove sozinha um alerta clínico.
+- Cada impedimento deve registrar seu tipo e estado (`ABERTA` ou `RESOLVIDA`). Ter uma resposta
+  registrada não resolve automaticamente o impedimento; por exemplo, “não sei” pode manter a
+  pendência aberta. Consultas ao RAG e análises de segurança também podem ser impedimentos sem
+  uma pergunta ao usuário. Tipos previstos: `ESCLARECIMENTO_USUARIO`, `ANALISE_SEGURANCA`,
+  `CONSULTA_RAG` e `AVALIACAO_EXTERNA`.
 - Limitar o fluxo a **três rodadas de esclarecimento**. Uma rodada é um lote de perguntas
   enviadas e a resposta correspondente.
 - Se a pessoa não souber responder, não responder após o limite ou a incerteza clínica
@@ -190,7 +199,7 @@ normalização; não significa diagnóstico ou informação clínica confirmada.
 | `ingredientes_excluidos` | Identificadores canônicos do ingrediente alergênico declarado e dos derivados confirmados. Cada exclusão deve indicar se veio da declaração direta ou de uma relação verificada, com a fonte/versão correspondente. |
 | `orientacoes_seguranca` | Cuidados e recomendações informativas fundamentados, com referência às fontes disponíveis. Resultado do RAG pode apoiar este campo, mas não cria sozinho uma restrição rígida. |
 | `alertas` | Riscos, incertezas, conflitos ou limitações relevantes, com impacto no fluxo e referências disponíveis. |
-| `pendencias` | Informações faltantes, perguntas enviadas, respostas recebidas e motivo pelo qual o caso continua pendente. Deve permitir registrar as rodadas de esclarecimento. |
+| `pendencias` | Impedimentos que podem suspender o planejamento, com tipo e estado aberto/resolvido. Esclarecimentos ao usuário registram campo, pergunta, resposta e rodada; uma resposta não encerra automaticamente o impedimento. |
 | `status_atendimento` | Um dos quatro estados definidos na seção 6. |
 | `justificativa` | Resumo da decisão, distinguindo política de produto, regras determinísticas e evidências clínicas. Deve apontar fontes quando disponíveis e não inventar fundamentação. |
 
@@ -224,7 +233,7 @@ somente pelo cliente.
 | Grupo | Campos do formulário |
 |---|---|
 | Identificação | Nome, pronome, data de nascimento e região. |
-| Dados físicos | Altura de 50 a 250 cm, peso de 50 a 160 kg, sexo biológico e nível de atividade em slider de 1,40 a 2,40, com incremento de 0,01. A interface mostra apenas os rótulos: sedentário (1,40–1,54), pouco ativo (1,55–1,69), ativo (1,70–1,99) e muito ativo (2,00–2,40). |
+| Dados físicos | Altura de 100 a 250 cm, peso de 30 a 250 kg, sexo biológico e nível de atividade em slider de 1,40 a 2,40, com incremento de 0,01. O Guardião calcula e classifica o IMC; atende de peso normal até obesidade grau I. A interface mostra apenas os rótulos de atividade: sedentário (1,40–1,54), pouco ativo (1,55–1,69), ativo (1,70–1,99) e muito ativo (2,00–2,40). |
 | Estilo alimentar | Onívora, semivegetariana, ovolactovegetariana, lactovegetariana, vegana, pescetariana ou mediterrânea. |
 | Alergias | Ovo, leite (APLV), amendoim, soja, peixes, crustáceos, gergelim, trigo, centeio, cevada, aveia, amêndoa, avelã, castanha-de-caju, castanha-do-Brasil, macadâmia, noz, pecã, pistache e pinoli; mais “outra alergia” em texto livre. |
 | Intolerâncias | Lactose, glúten, frutose, sacarose, frutos do mar, corantes alimentícios e carne de porco; mais “outra intolerância” em texto livre. |
@@ -235,12 +244,17 @@ somente pelo cliente.
 
 - Nome e pronome servem à interação com a pessoa, não à decisão alimentar. Consultas ao RAG
   ou ao LLM devem usar somente os dados estritamente necessários.
-- Altura será recebida em centímetros, limitada a 50–250 cm, e peso em quilogramas, alinhados
-  aos campos `altura_cm` e `peso_kg` do Planejador. O intervalo de peso é 50–160 kg. Data de
+- Altura será recebida em centímetros, limitada a 100–250 cm, e peso em quilogramas, limitado
+  a 30–250 kg, alinhados aos campos `altura_cm` e `peso_kg` do Planejador. Data de
   nascimento, dados físicos e sexo biológico são dados sensíveis; ainda faltam regras de
   obrigatoriedade e limites para outros campos.
+- O IMC é calculado como peso em kg dividido pela altura em metros ao quadrado. Para adultos,
+  IMC abaixo de 18,5 ou a partir de 35,0 resulta em `NAO_PERMITIDO`; de 18,5 até abaixo de
+  35,0 (peso normal, sobrepeso e obesidade grau I) pode ser atendido. A classificação é uma
+  regra de elegibilidade do produto, não um diagnóstico clínico.
 - Altura ou peso fora dos intervalos cadastrados gera erro de validação e solicitação de
-  correção; isso não define, por si só, o status `NAO_PERMITIDO`.
+  correção. Medidas válidas cujo IMC esteja fora da faixa atendida retornam `NAO_PERMITIDO`
+  com o IMC e a classificação no resultado.
 - A idade mínima de atendimento é 18 anos completos, calculada a partir da data de nascimento
   no momento da análise. A decisão é que o Planejador deve aceitar essa idade; o código
   consultado neste workspace ainda rejeita perfis abaixo de 19 e precisa receber a atualização

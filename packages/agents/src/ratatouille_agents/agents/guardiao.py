@@ -10,10 +10,21 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    computed_field,
+    model_validator,
+)
 
 
 IDADE_MINIMA = 18
+IMC_LIMITE_PESO_NORMAL = Decimal("18.5")
+IMC_LIMITE_SOBREPESO = Decimal("25")
+IMC_LIMITE_OBESIDADE_I = Decimal("30")
+IMC_LIMITE_OBESIDADE_II = Decimal("35")
 PAL_MINIMO = Decimal("1.40")
 PAL_MAXIMO = Decimal("2.40")
 PASSO_PAL = Decimal("0.01")
@@ -65,6 +76,14 @@ class FaixaPAL(StrEnum):
     MUITO_ATIVO = "muito_ativo"
 
 
+class FaixaIMC(StrEnum):
+    ABAIXO_DO_PESO_NORMAL = "ABAIXO_DO_PESO_NORMAL"
+    PESO_NORMAL = "PESO_NORMAL"
+    SOBREPESO = "SOBREPESO"
+    OBESIDADE_GRAU_I = "OBESIDADE_GRAU_I"
+    OBESIDADE_GRAU_II_OU_MAIS = "OBESIDADE_GRAU_II_OU_MAIS"
+
+
 class TipoOrigemRestricao(StrEnum):
     DECLARACAO_USUARIO = "declaracao_usuario"
     REGRA_DETERMINISTICA = "regra_deterministica"
@@ -75,6 +94,18 @@ class TipoOrigemRestricao(StrEnum):
 class TipoRelacaoIngrediente(StrEnum):
     DECLARADO_DIRETAMENTE = "declarado_diretamente"
     DERIVADO_VERIFICADO = "derivado_verificado"
+
+
+class TipoPendenciaGuardiao(StrEnum):
+    ESCLARECIMENTO_USUARIO = "ESCLARECIMENTO_USUARIO"
+    ANALISE_SEGURANCA = "ANALISE_SEGURANCA"
+    CONSULTA_RAG = "CONSULTA_RAG"
+    AVALIACAO_EXTERNA = "AVALIACAO_EXTERNA"
+
+
+class EstadoPendenciaGuardiao(StrEnum):
+    ABERTA = "ABERTA"
+    RESOLVIDA = "RESOLVIDA"
 
 
 class ModeloEstrito(BaseModel):
@@ -88,8 +119,8 @@ class CadastroGuardiao(ModeloEstrito):
     pronome: str | None = None
     data_nascimento: date
     regiao: str = Field(min_length=1)
-    altura_cm: Decimal = Field(ge=Decimal("50"), le=Decimal("250"))
-    peso_kg: Decimal = Field(ge=Decimal("50"), le=Decimal("160"))
+    altura_cm: Decimal = Field(ge=Decimal("100"), le=Decimal("250"))
+    peso_kg: Decimal = Field(ge=Decimal("30"), le=Decimal("250"))
     sexo_biologico: str = Field(min_length=1)
     atividade_pal: Decimal = Field(
         ge=PAL_MINIMO,
@@ -102,6 +133,37 @@ class CadastroGuardiao(ModeloEstrito):
     condicoes_saude: list[str]
     refeicoes: list[Refeicao] = Field(min_length=3, max_length=6)
     nao_gosta: str = ""
+
+    def _calcular_imc_preciso(self) -> Decimal:
+        altura_m = self.altura_cm / Decimal("100")
+        return self.peso_kg / (altura_m * altura_m)
+
+    @computed_field
+    @property
+    def imc(self) -> Decimal:
+        return self._calcular_imc_preciso().quantize(Decimal("0.01"))
+
+    @computed_field
+    @property
+    def faixa_imc(self) -> FaixaIMC:
+        imc = self._calcular_imc_preciso()
+        if imc < IMC_LIMITE_PESO_NORMAL:
+            return FaixaIMC.ABAIXO_DO_PESO_NORMAL
+        if imc < IMC_LIMITE_SOBREPESO:
+            return FaixaIMC.PESO_NORMAL
+        if imc < IMC_LIMITE_OBESIDADE_I:
+            return FaixaIMC.SOBREPESO
+        if imc < IMC_LIMITE_OBESIDADE_II:
+            return FaixaIMC.OBESIDADE_GRAU_I
+        return FaixaIMC.OBESIDADE_GRAU_II_OU_MAIS
+
+    @property
+    def imc_atendido(self) -> bool:
+        return self.faixa_imc in {
+            FaixaIMC.PESO_NORMAL,
+            FaixaIMC.SOBREPESO,
+            FaixaIMC.OBESIDADE_GRAU_I,
+        }
 
     @model_validator(mode="after")
     def validar_cadastro(self, info: ValidationInfo) -> CadastroGuardiao:
@@ -161,10 +223,28 @@ class AlertaGuardiao(ModeloEstrito):
 
 
 class PendenciaGuardiao(ModeloEstrito):
-    campo: str = Field(min_length=1)
-    pergunta: str = Field(min_length=1)
-    rodada: int = Field(ge=1, le=3)
-    resposta: str | None = None
+    tipo: TipoPendenciaGuardiao
+    estado: EstadoPendenciaGuardiao = EstadoPendenciaGuardiao.ABERTA
+    descricao: str = Field(min_length=1)
+    campo: str | None = Field(default=None, min_length=1)
+    pergunta: str | None = Field(default=None, min_length=1)
+    rodada: int | None = Field(default=None, ge=1, le=3)
+    resposta: str | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def validar_dados_interativos(self) -> PendenciaGuardiao:
+        if self.tipo == TipoPendenciaGuardiao.ESCLARECIMENTO_USUARIO:
+            if not self.campo or not self.pergunta or self.rodada is None:
+                raise ValueError(
+                    "esclarecimento ao usuário exige campo, pergunta e rodada"
+                )
+            if self.estado == EstadoPendenciaGuardiao.RESOLVIDA and not self.resposta:
+                raise ValueError("esclarecimento resolvido exige uma resposta registrada")
+        elif self.pergunta is not None or self.rodada is not None or self.resposta is not None:
+            raise ValueError(
+                "pergunta, rodada e resposta só se aplicam a esclarecimentos ao usuário"
+            )
+        return self
 
 
 class JustificativaGuardiao(ModeloEstrito):
@@ -181,6 +261,21 @@ class ResultadoGuardiao(ModeloEstrito):
     pendencias: list[PendenciaGuardiao] = Field(default_factory=list)
     status_atendimento: StatusAtendimento
     justificativa: JustificativaGuardiao
+
+    @model_validator(mode="after")
+    def validar_coerencia_status(self) -> ResultadoGuardiao:
+        tem_pendencias_abertas = any(
+            pendencia.estado == EstadoPendenciaGuardiao.ABERTA
+            for pendencia in self.pendencias
+        )
+        status_pendente = self.status_atendimento == StatusAtendimento.PENDENTE
+        if status_pendente and not tem_pendencias_abertas:
+            raise ValueError("status PENDENTE exige pelo menos um impedimento em aberto")
+        if not status_pendente and tem_pendencias_abertas:
+            raise ValueError(
+                "status diferente de PENDENTE não pode ter impedimentos em aberto"
+            )
+        return self
 
 
 class RespostaFichaRAG(ModeloEstrito):
@@ -283,6 +378,8 @@ __all__ = [
     "AlertaGuardiao",
     "CadastroGuardiao",
     "EstiloAlimentar",
+    "EstadoPendenciaGuardiao",
+    "FaixaIMC",
     "FaixaPAL",
     "IngredienteExcluido",
     "JustificativaGuardiao",
@@ -298,6 +395,7 @@ __all__ = [
     "RestricaoGuardiao",
     "StatusAtendimento",
     "TipoOrigemRestricao",
+    "TipoPendenciaGuardiao",
     "TipoRelacaoIngrediente",
     "consolidar_status",
     "faixa_pal",
