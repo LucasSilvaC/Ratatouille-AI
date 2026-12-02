@@ -6,9 +6,11 @@ e respostas estruturadas. Restrições obrigatórias são aplicadas em código n
 recommendation; um parecer do LLM não substitui essa validação.
 
 Status: **a Nutripédia (RAG sobre a bibliografia) está implementada** em
-`src/ratatouille_agents/tools/nutripedia`, com testes e avaliação. Agentes, workflows e a
-integração com a API ainda são planejados. Um protótipo do Guardião em HTML, fora do pacote
-Python, está em [`prototipos/nutriguard`](prototipos/nutriguard/README.md).
+`src/ratatouille_agents/tools/nutripedia`, com testes e avaliação. O núcleo inicial do
+Guardião foi adicionado, mas suas integrações com LLM, Nutripédia e Planejador ainda estão
+pendentes. A visão do Guardião está documentada em
+[`docs/guardiao.md`](docs/guardiao.md); os protótipos em HTML e Python ficam em
+[`prototipos/guardiao`](prototipos/guardiao/README.md).
 
 ## Nutripédia
 
