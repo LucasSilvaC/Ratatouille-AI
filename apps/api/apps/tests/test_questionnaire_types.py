@@ -1,4 +1,4 @@
-﻿from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
 
@@ -112,4 +112,3 @@ class TypedQuestionnaireTests(APITestCase):
             "pergunta": "Pergunta", "tipo": "booleano", "regra_arbitraria": {},
         }, format="json")
         self.assertEqual(response.status_code, 400)
-
