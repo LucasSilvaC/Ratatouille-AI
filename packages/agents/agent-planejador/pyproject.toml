@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ratatouille-agents"
+version = "0.2.0"
+description = "Agente Planejador e ferramentas determinísticas do RatatouilleAI"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "pandas>=2.1", "jsonschema>=4.21"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+som = ["minisom>=2.3"]
+
+[project.scripts]
+planejador = "ratatouille_agents.agents.planejador.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"ratatouille_agents.agents.planejador" = ["data/*.csv", "data/*.npz", "data/*.json", "prompts/*.md", "models/*.md", "api/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["catalogo: requer data/despensa.csv completo, ausente no repositório atual"]

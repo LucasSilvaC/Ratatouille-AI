@@ -1,12 +1,11 @@
 [project]
 name = "ratatouille-recommendation"
 version = "0.1.0"
-description = "Planejador do dia por ingredientes (Montador + Avaliador) do RatatouilleAI"
+description = "Compatibilidade com os imports anteriores à migração do Planejador para agents"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "numpy>=1.26",
-    "pandas>=2.1",
+    "ratatouille-agents>=0.2.0",
 ]
 
 [dependency-groups]
@@ -28,3 +27,6 @@ packages = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.uv.sources]
+ratatouille-agents = { path = "../agents/agent-planejador", editable = true }
