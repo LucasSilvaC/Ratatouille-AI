@@ -22,8 +22,9 @@ e `indice/`. O índice é recriado sozinho quando entra ou sai um PDF ou uma fic
 4. Eliane Aparecida da Silva Francisconi: trabalho sobre doença celíaca e glúten.
 5. _Em Foco_ 02.17: substituição da farinha de trigo na dieta sem glúten.
 6. _Importância dos alimentos no controle glicêmico dos indivíduos com diabetes mellitus tipo 2: uma revisão da literatura_ (2018).
-7. _Benefícios dos alimentos funcionais na prevenção do diabetes mellitus_: PDF escaneado,
-   sem texto extraível; fica de fora do índice até passar por OCR.
+7. _Benefícios dos alimentos funcionais na prevenção do diabetes mellitus_ (Rev Caribeña de
+   Ciencias Sociales, 2025): o PDF original é escaneado. Na pasta fica a versão com OCR, salva
+   como `Benefícios dos alimentos funcionais na prevenção do diabetes mellitus (OCR).pdf`.
 
 Os números da avaliação no README do pacote foram medidos com esses PDFs.
 
@@ -85,7 +86,7 @@ Ministério da Saúde. A posição da Academy of Nutrition and Dietetics é paga
 
 Os PDFs do guia da ASBAI e dos 4 artigos sobre vegetarianismo vieram da pasta "Bibliografia
 para RAG" do Drive do grupo. A monografia de graduação sobre vegetarianismo que está lá ficou
-de fora, por não ser publicação revisada. A versão com OCR do PDF de alimentos funcionais
-passa de 10 MB e precisa ser baixada à mão do Drive para substituir a versão escaneada.
+de fora, por não ser publicação revisada. O PDF escaneado de alimentos funcionais
+passou por OCR (EasyOCR, em português) e entra no índice pela versão com texto.
 
-Com 48 PDFs (47 com texto) e 50 fichas, o índice tem 5.166 trechos, 229 deles das fichas.
+Com 48 PDFs e 50 fichas, o índice tem 5.276 trechos, 229 deles das fichas.
