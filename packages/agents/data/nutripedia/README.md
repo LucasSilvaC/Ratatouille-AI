@@ -71,6 +71,11 @@ completo continua citado na ficha.
 | `SBP ASBAI - Consenso Brasileiro Alergia Alimentar 2018 parte 2 (recorte tratamento).pdf`              | Alergias, frutos do mar                     |
 | `WGO - Diretriz mundial DRGE 2015 (recorte alimentacao).pdf`                                           | Refluxo                                     |
 | `WGO - Diretriz mundial Dieta e intestino 2018.pdf`                                                    | Intestino irritável, diverticulose, lactose |
+| `ASBAI - Guia alergia alimentar 2023.pdf`                                                              | Alergias                                    |
+| `Diagn Tratamento FMUSP - Dieta vegetariana riscos e beneficios.pdf`                                   | Estilos vegetarianos                        |
+| `Revista ELO UFV - Educacao alimentar em vegetarianos.pdf`                                             | Estilos vegetarianos                        |
+| `Simbio-Logias - Revisao sistematica padrao alimentar vegetariano 2022.pdf`                            | Estilos vegetarianos                        |
+| `Univille - Beneficios e riscos da dieta vegetariana (capitulo).pdf`                                   | Estilos vegetarianos                        |
 
 Fontes citadas nas fichas que não têm PDF oficial disponível e por isso não estão na pasta:
 capítulo de terapia nutricional no diabetes tipo 1 da SBD (só existe como página), páginas
@@ -78,4 +83,9 @@ do NIDDK sobre pancreatite, Manual MSD (frutose hereditária), NHS Leeds e Medli
 (sacarose), recomendação NG69 do NICE (transtornos alimentares) e linhas de cuidado do
 Ministério da Saúde. A posição da Academy of Nutrition and Dietetics é paga.
 
-Com 43 PDFs (42 com texto) e 50 fichas, o índice tem 4.655 trechos, 229 deles das fichas.
+Os PDFs do guia da ASBAI e dos 4 artigos sobre vegetarianismo vieram da pasta "Bibliografia
+para RAG" do Drive do grupo. A monografia de graduação sobre vegetarianismo que está lá ficou
+de fora, por não ser publicação revisada. A versão com OCR do PDF de alimentos funcionais
+passa de 10 MB e precisa ser baixada à mão do Drive para substituir a versão escaneada.
+
+Com 48 PDFs (47 com texto) e 50 fichas, o índice tem 5.166 trechos, 229 deles das fichas.

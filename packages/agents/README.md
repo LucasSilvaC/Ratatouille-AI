@@ -90,7 +90,7 @@ Resultado da última execução completa, antes das fichas e do PDF da Anvisa:
 | Perguntas de fora recusadas            | 6 de 6   | 6 de 6   |
 
 Com as 50 fichas e os PDFs oficiais das fontes (dos documentos longos, só as páginas sobre
-alimentação), a busca híbrida acerta 60% no top 5 (vetorial 73%). A maior parte dos erros
+alimentação), a busca híbrida acerta 53% no top 5 (vetorial 73%). A maior parte dos erros
 restantes é legítima: a resposta vem de uma ficha ou de um PDF novo do mesmo assunto, ou do
 PDF certo num trecho sem o termo esperado, e a avaliação só aceita o arquivo e o termo
 originais. Nas 100 perguntas de teste das fichas, a ficha certa vem entre os 5 primeiros

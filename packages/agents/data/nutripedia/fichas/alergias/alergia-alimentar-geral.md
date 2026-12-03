@@ -83,3 +83,5 @@ conferir.
 - SBP e ASBAI. Consenso Brasileiro sobre Alergia Alimentar: 2018, parte 2, diagnóstico,
   tratamento e prevenção. Arq Asma Alerg Imunol, 2018.
   https://www.sbp.com.br/fileadmin/user_upload/aaai_vol_2_n_01_a05__7_.pdf
+- ASBAI, Departamento Científico de Alergia Alimentar. Guia de alergia alimentar, 2023.
+  https://asbai.org.br/wp-content/uploads/2023/05/ALERGIA-ALIMENTAR-ASBAI-2023.pdf

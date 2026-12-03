@@ -44,3 +44,6 @@ precisa conferir se sobra pelo menos um prato seguro por refeição.
   https://www.cfn.org.br/wp-content/uploads/2022/10/parecer_tecnico_vegetarianismo.pdf
 - Melina V, Craig W, Levin S. Position of the Academy of Nutrition and Dietetics: vegetarian
   diets. J Acad Nutr Diet, 2016. https://pubmed.ncbi.nlm.nih.gov/27886704/
+- Baena RC. Dieta vegetariana: riscos e benefícios. Diagnóstico e Tratamento (FMUSP).
+- Acosta-Navarro J et al. The scientific production on vegetarian dietary pattern: a systematic
+  review. Rev Simbio-Logias, 2022.
