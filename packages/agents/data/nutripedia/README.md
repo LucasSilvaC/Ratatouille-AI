@@ -1,16 +1,18 @@
 # Dados da Nutripédia
 
-Os PDFs da bibliografia e o índice gerado a partir deles **não vão para o Git**: alguns
-artigos têm direitos autorais e o índice é recriado a partir dos PDFs. Esta pasta guarda
-só esta lista.
+Os PDFs e o índice gerado a partir deles **não vão para o Git**: alguns artigos têm direitos
+autorais e o índice é recriado a partir dos PDFs e das fichas. As fichas e as listas vão.
 
-| Pasta     | Conteúdo                                                     | No Git? |
-| --------- | ------------------------------------------------------------ | ------- |
-| `pdfs/`   | Os PDFs da bibliografia (copie da pasta do Drive do grupo)   | Não     |
-| `indice/` | `trechos.json` e `vetores.npy`, gerados na primeira execução | Não     |
+| Pasta     | Conteúdo                                                        | No Git? |
+| --------- | --------------------------------------------------------------- | ------- |
+| `pdfs/`   | PDFs da bibliografia e das fontes das fichas (copie do Drive)   | Não     |
+| `fichas/` | [Fichas](fichas/README.md) escritas pelo grupo                  | Sim     |
+| `indice/` | `trechos.json`, `vetores.npy` e `origem.json`, gerados sozinhos | Não     |
 
-Para usar outra pasta, defina `NUTRIPEDIA_DADOS` com o caminho que contém `pdfs/` e `indice/`.
-Ao adicionar ou trocar PDFs, apague `indice/` para que o índice seja recriado.
+PDFs e fichas entram na busca.
+
+Para usar outra pasta, defina `NUTRIPEDIA_DADOS` com o caminho que contém `pdfs/`, `fichas/`
+e `indice/`. O índice é recriado sozinho quando entra ou sai um PDF ou uma ficha muda.
 
 ## Bibliografia usada na avaliação atual
 
@@ -23,4 +25,67 @@ Ao adicionar ou trocar PDFs, apague `indice/` para que o índice seja recriado.
 7. _Benefícios dos alimentos funcionais na prevenção do diabetes mellitus_: PDF escaneado,
    sem texto extraível; fica de fora do índice até passar por OCR.
 
-O índice atual tem 1.067 trechos dos 6 PDFs com texto.
+Os números da avaliação no README do pacote foram medidos com esses PDFs.
+
+## Acrescentados depois: fontes das fichas
+
+Todos são documentos publicados pelos próprios órgãos, sociedades ou revistas, de acesso
+aberto. Dos documentos longos, ficaram só as páginas sobre alimentação ("recorte"); o documento
+completo continua citado na ficha.
+
+| Arquivo                                                                                                | Fichas                                      |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `AASLD - Desnutricao fragilidade e sarcopenia na cirrose Hepatology 2021 (recorte nutricao).pdf`       | Cirrose                                     |
+| `ACR - Diretriz gota 2020 Arthritis Rheumatol (recorte estilo de vida).pdf`                            | Gota                                        |
+| `Anvisa - Documento base rotulagem de corantes 2026 (recorte tartrazina).pdf`                          | Corantes                                    |
+| `Anvisa - Rotulagem de alimentos alergenicos 6a ed 2024.pdf`                                           | Alergias                                    |
+| `Anvisa - Voto tartrazina ROP 2-2024.pdf`                                                              | Corantes                                    |
+| `Arq Gastroenterol - Ma absorcao de frutose em adolescentes (SciELO).pdf`                              | Frutose                                     |
+| `Arq Gastroenterol - Ma absorcao de frutose em criancas 2013 (SciELO).pdf`                             | Frutose                                     |
+| `CFN - Nota tecnica disfagia 2026.pdf`                                                                 | Disfagia                                    |
+| `CFN - Parecer tecnico 9-2022 alimentacao vegetariana.pdf`                                             | Estilos vegetarianos                        |
+| `Centro Islamico - Manual halal 2024.pdf`                                                              | Carne de porco                              |
+| `Ebserh HC-UFMG - Protocolo nefrolitiase.pdf`                                                          | Cálculo renal                               |
+| `Ebserh HU-UFGD - Manual de dietas hospitalares 2026.pdf`                                              | Pós-bariátrica                              |
+| `Ebserh HU-UFGD - Manual de orientacao nutricional.pdf`                                                | Hipertensão, doença renal e outras          |
+| `Ebserh HUAB - Condutas nutricionais gestantes diabeticas.pdf`                                         | Diabetes gestacional                        |
+| `FDA EPA - Tabela de escolha de peixes por mercurio.pdf`                                               | Pescetariana                                |
+| `Frontiers in Nutrition - Dietas flexitarianas 2017.pdf`                                               | Semivegetariana, pescetariana               |
+| `GEDIIB - Consenso manejo nutricional DII 2026 (recomendacoes).pdf`                                    | Crohn, retocolite                           |
+| `InCor HCFMUSP - Orientacoes de alta insuficiencia cardiaca.pdf`                                       | Insuficiência cardíaca                      |
+| `Jornal de Pediatria - Ma absorcao de frutose na dor abdominal funcional 2018 (SciELO).pdf`            | Frutose                                     |
+| `MS - Alimentacao cardioprotetora 2018 (recorte alimentacao).pdf`                                      | Hipertensão, mediterrânea                   |
+| `MS - Orientacoes nutricionais diabetes.pdf`                                                           | Diabetes tipo 2                             |
+| `MS - PCDT Anemia por deficiencia de ferro.pdf`                                                        | Anemia ferropriva                           |
+| `MS - PCDT Dislipidemias.pdf`                                                                          | Dislipidemia                                |
+| `MS - PCDT Doenca celiaca 2025.pdf`                                                                    | Doença celíaca                              |
+| `MS - PCDT Doenca de Crohn 2017 (recorte alimentacao).pdf`                                             | Doença de Crohn                             |
+| `MS - PCDT Fenilcetonuria.pdf`                                                                         | Fenilcetonúria                              |
+| `MS - PCDT Fibrose cistica (recorte alimentacao).pdf`                                                  | Fibrose cística                             |
+| `NHS West Suffolk - Shellfish allergy.pdf`                                                             | Frutos do mar                               |
+| `Nutrients - Criterios de Salerno sensibilidade ao gluten nao celiaca 2015.pdf`                        | Glúten                                      |
+| `OPAS MS FEBRASGO SBD - Cuidados obstetricos DMG 2021 (recorte alimentacao).pdf`                       | Diabetes gestacional                        |
+| `Rev Assoc Med Bras - Manejo da intolerancia a lactose 2019.pdf`                                       | Lactose                                     |
+| `SBC - Diretriz insuficiencia cardiaca 2018 (recorte alimentacao).pdf`                                 | Insuficiência cardíaca                      |
+| `SBEM SBH ABESO - Consenso DHEM Arch Endocrinol Metab 2023 (recorte tratamento nao farmacologico).pdf` | Esteatose                                   |
+| `SBP ASBAI - Consenso Brasileiro Alergia Alimentar 2018 parte 2 (recorte tratamento).pdf`              | Alergias, frutos do mar                     |
+| `WGO - Diretriz mundial DRGE 2015 (recorte alimentacao).pdf`                                           | Refluxo                                     |
+| `WGO - Diretriz mundial Dieta e intestino 2018.pdf`                                                    | Intestino irritável, diverticulose, lactose |
+| `ASBAI - Guia alergia alimentar 2023.pdf`                                                              | Alergias                                    |
+| `Diagn Tratamento FMUSP - Dieta vegetariana riscos e beneficios.pdf`                                   | Estilos vegetarianos                        |
+| `Revista ELO UFV - Educacao alimentar em vegetarianos.pdf`                                             | Estilos vegetarianos                        |
+| `Simbio-Logias - Revisao sistematica padrao alimentar vegetariano 2022.pdf`                            | Estilos vegetarianos                        |
+| `Univille - Beneficios e riscos da dieta vegetariana (capitulo).pdf`                                   | Estilos vegetarianos                        |
+
+Fontes citadas nas fichas que não têm PDF oficial disponível e por isso não estão na pasta:
+capítulo de terapia nutricional no diabetes tipo 1 da SBD (só existe como página), páginas
+do NIDDK sobre pancreatite, Manual MSD (frutose hereditária), NHS Leeds e MedlinePlus
+(sacarose), recomendação NG69 do NICE (transtornos alimentares) e linhas de cuidado do
+Ministério da Saúde. A posição da Academy of Nutrition and Dietetics é paga.
+
+Os PDFs do guia da ASBAI e dos 4 artigos sobre vegetarianismo vieram da pasta "Bibliografia
+para RAG" do Drive do grupo. A monografia de graduação sobre vegetarianismo que está lá ficou
+de fora, por não ser publicação revisada. A versão com OCR do PDF de alimentos funcionais
+passa de 10 MB e precisa ser baixada à mão do Drive para substituir a versão escaneada.
+
+Com 48 PDFs (47 com texto) e 50 fichas, o índice tem 5.166 trechos, 229 deles das fichas.

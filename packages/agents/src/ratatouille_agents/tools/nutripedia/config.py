@@ -1,6 +1,7 @@
 """Caminhos e configuração da Nutripédia.
 
-Os PDFs e o índice ficam fora do Git, em packages/agents/data/nutripedia/.
+Os PDFs e o índice ficam fora do Git, em packages/agents/data/nutripedia/; as fichas em
+Markdown, escritas pelo grupo, ficam no Git, em data/nutripedia/fichas/.
 A chave do Gemini vem da variável de ambiente GEMINI_API_KEY ou de infra/.env,
 o arquivo de ambiente único do monorepo.
 """
@@ -15,6 +16,8 @@ _RAIZ = _PACOTE.parents[1]
 PASTA_DADOS = Path(os.environ.get("NUTRIPEDIA_DADOS", _PACOTE / "data" / "nutripedia"))
 PASTA_PDFS = PASTA_DADOS / "pdfs"
 PASTA_INDICE = PASTA_DADOS / "indice"
+# fichas escritas pelo grupo (uma por alergia, doença, intolerância ou estilo); ficam no Git
+PASTA_FICHAS = PASTA_DADOS / "fichas"
 ARQUIVO_ENV = _RAIZ / "infra" / ".env"
 
 MODELO_EMBEDDING = "paraphrase-multilingual-MiniLM-L12-v2"

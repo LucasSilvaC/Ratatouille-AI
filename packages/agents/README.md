@@ -19,7 +19,8 @@ Busca trechos dos PDFs da bibliografia de nutrição e pede ao Gemini uma respos
 assunto, o modelo recusa responder. A saída traz o texto, o modelo usado e as fontes
 (arquivo, página e similaridade com a pergunta).
 
-1. Os PDFs são divididos em trechos de 500 caracteres, com 100 de sobreposição.
+1. Os PDFs são divididos em trechos de 500 caracteres, com 100 de sobreposição. As
+   [fichas](data/nutripedia/fichas/README.md) do grupo, em Markdown, viram um trecho por seção.
 2. Os embeddings vêm de `paraphrase-multilingual-MiniLM-L12-v2` e ficam salvos em disco.
 3. A busca é **híbrida**: vetorial + palavra-chave (BM25), combinadas por _Reciprocal Rank
    Fusion_. Os 5 melhores trechos vão para o modelo.
@@ -49,8 +50,9 @@ precisam só de `.[dev]`. Ainda não há lockfile do uv (ver `docs/architecture.
 2. Coloque a chave do Google AI Studio em `infra/.env`, como `GEMINI_API_KEY=...` (o exemplo
    está em `infra/.env.example`). A variável de ambiente `GEMINI_API_KEY` tem prioridade.
 
-Na primeira execução o índice é criado em `data/nutripedia/indice/` (cerca de 1 minuto).
-Ao trocar os PDFs, apague essa pasta.
+Na primeira execução o índice é criado em `data/nutripedia/indice/` (cerca de 2 minutos).
+Ele é recriado sozinho quando entra ou sai um PDF ou quando uma ficha muda; ao trocar o
+conteúdo de um PDF mantendo o nome, apague essa pasta.
 
 ### Usar
 
@@ -80,7 +82,7 @@ A pergunta e os trechos vão para o Google. Não coloque dados pessoais na pergu
 
 A avaliação usa as 36 perguntas de `evals/nutripedia/perguntas.json` (30 cobertas pela
 bibliografia e 6 de fora) e gera relatório HTML, CSV e JSON em `evals/nutripedia/resultados/`.
-Resultado da última execução completa:
+Resultado da última execução completa, antes das fichas e do PDF da Anvisa:
 
 | Verificação                            | Vetorial | Híbrida  |
 | -------------------------------------- | -------- | -------- |
@@ -88,6 +90,13 @@ Resultado da última execução completa:
 | Perguntas cobertas respondidas         | 23 de 30 | 26 de 30 |
 | Respostas fiéis aos trechos (juiz LLM) | 22       | 23       |
 | Perguntas de fora recusadas            | 6 de 6   | 6 de 6   |
+
+Com as 50 fichas e os PDFs oficiais das fontes (dos documentos longos, só as páginas sobre
+alimentação), a busca híbrida acerta 53% no top 5 (vetorial 73%). A maior parte dos erros
+restantes é legítima: a resposta vem de uma ficha ou de um PDF novo do mesmo assunto, ou do
+PDF certo num trecho sem o termo esperado, e a avaliação só aceita o arquivo e o termo
+originais. Nas 100 perguntas de teste das fichas, a ficha certa vem entre os 5 primeiros
+trechos em 93%.
 
 Limitações conhecidas: o PDF de alimentos funcionais é escaneado e fica fora do índice; o
 início de um trecho pode cair no meio de uma palavra (o fim nunca); e a bibliografia não cobre

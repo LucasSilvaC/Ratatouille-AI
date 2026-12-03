@@ -40,8 +40,9 @@ def carregar_modelo_embedding(nome: str = config.MODELO_EMBEDDING):
     return SentenceTransformer(nome)
 
 
-def criar_nutripedia(pasta_pdfs: Path = config.PASTA_PDFS, pasta_indice: Path = config.PASTA_INDICE) -> Nutripedia:
-    """Carrega o modelo de embeddings e o índice (criando-o a partir dos PDFs se preciso)."""
+def criar_nutripedia(pasta_pdfs: Path = config.PASTA_PDFS, pasta_indice: Path = config.PASTA_INDICE,
+                     pasta_fichas: Path | None = config.PASTA_FICHAS) -> Nutripedia:
+    """Carrega o modelo de embeddings e o índice (criando-o a partir dos PDFs e das fichas se preciso)."""
     modelo = carregar_modelo_embedding()
-    trechos, vetores = carregar_ou_criar_indice(pasta_pdfs, pasta_indice, modelo)
+    trechos, vetores = carregar_ou_criar_indice(pasta_pdfs, pasta_indice, modelo, pasta_fichas)
     return Nutripedia(trechos, vetores, modelo)

@@ -22,7 +22,9 @@ from ratatouille_agents.tools.nutripedia.resposta import (
 from ratatouille_agents.tools.nutripedia.trechos import (
     Trecho,
     carregar_indice,
+    carregar_ou_criar_indice,
     dividir_em_trechos,
+    ler_fichas,
     salvar_indice,
 )
 
@@ -87,6 +89,63 @@ def test_indice_salvo_e_carregado(tmp_path):
 
 def test_indice_ausente_devolve_none(tmp_path):
     assert carregar_indice(tmp_path / "nao-existe") is None
+
+
+FICHA = """# Alergia a ovo
+
+Tipo: alergia. Revisão por nutricionista: pendente.
+
+## O que excluir
+
+O **ovo** e todos os derivados: clara, gema, albumina, ovalbumina, lisozima e lecitina de ovo.
+
+## Vazia
+
+curta
+
+## Fontes
+
+- Anvisa. Perguntas e respostas sobre rotulagem de alimentos alergênicos, 6ª ed., 2024.
+"""
+
+
+def test_ficha_vira_um_trecho_por_secao_com_o_titulo(tmp_path):
+    pasta = tmp_path / "fichas" / "alergias"
+    pasta.mkdir(parents=True)
+    (pasta / "ovo.md").write_text(FICHA, encoding="utf-8")
+    (pasta / "README.md").write_text("# Leia-me\n\nNão é ficha, não entra no índice de jeito nenhum.", encoding="utf-8")
+    trechos = ler_fichas(tmp_path / "fichas")
+    assert [(t.arquivo, t.pagina) for t in trechos] == [("fichas/alergias/ovo.md", 1)]
+    assert trechos[0].texto.startswith("Alergia a ovo. O que excluir: O ovo e todos")
+    assert "**" not in trechos[0].texto
+
+
+class ModeloEmLote:
+    def __init__(self):
+        self.chamadas = 0
+
+    def encode(self, textos, normalize_embeddings=True, show_progress_bar=False):
+        self.chamadas += 1
+        return np.ones((len(textos), 2))
+
+
+def test_indice_e_recriado_quando_entra_uma_ficha(tmp_path):
+    pdfs, indice, fichas = tmp_path / "pdfs", tmp_path / "indice", tmp_path / "fichas"
+    pdfs.mkdir()
+    fichas.mkdir()
+    (fichas / "ovo.md").write_text(FICHA, encoding="utf-8")
+    modelo = ModeloEmLote()
+    carregar_ou_criar_indice(pdfs, indice, modelo, fichas)
+    carregar_ou_criar_indice(pdfs, indice, modelo, fichas)
+    assert modelo.chamadas == 1  # nada mudou: usa o índice salvo
+    (fichas / "leite.md").write_text(FICHA.replace("ovo", "leite"), encoding="utf-8")
+    trechos, _ = carregar_ou_criar_indice(pdfs, indice, modelo, fichas)
+    assert modelo.chamadas == 2
+    assert {t.arquivo for t in trechos} == {"fichas/ovo.md", "fichas/leite.md"}
+    (fichas / "ovo.md").write_text(FICHA + "\n## Nova seção\n\nTexto novo, longo o bastante para virar um trecho do índice.\n",
+                                   encoding="utf-8")
+    carregar_ou_criar_indice(pdfs, indice, modelo, fichas)
+    assert modelo.chamadas == 3  # ficha editada também recria
 
 
 # ---------- busca ----------

@@ -63,6 +63,47 @@ def ler_pdfs(pasta: Path) -> list[Trecho]:
     return trechos
 
 
+def _limpar_markdown(texto: str) -> str:
+    return " ".join(texto.replace("**", "").replace("`", "").split())
+
+
+def ler_fichas(pasta: Path) -> list[Trecho]:
+    """Lê as fichas em Markdown (subpastas incluídas): um trecho por seção `## `.
+
+    Cada trecho começa com o título da ficha e o da seção, para a busca saber de que alergia
+    ou doença ele fala. `pagina` guarda o número da seção. Seções longas são divididas. O
+    cabeçalho antes da primeira seção (tipo, status) e a seção "Fontes" ficam de fora do
+    índice; continuam na ficha para quem lê.
+    """
+    trechos = []
+    for caminho in sorted(pasta.rglob("*.md")):
+        if caminho.name.lower() == "readme.md":
+            continue
+        nome = caminho.relative_to(pasta.parent).as_posix()
+        titulo, secoes, atual = caminho.stem, [], None
+        for linha in caminho.read_text(encoding="utf-8").splitlines():
+            if linha.startswith("# "):
+                titulo = linha[2:].strip()
+            elif linha.startswith("## "):
+                atual = [linha[3:].strip(), []]
+                secoes.append(atual)
+            elif atual is None:
+                continue  # cabeçalho da ficha (tipo, status, revisão): metadado, não entra na busca
+            else:
+                atual[1].append(linha)
+        for numero, (secao, linhas) in enumerate(secoes, start=1):
+            corpo = _limpar_markdown("\n".join(linhas))
+            if len(corpo) < MINIMO or secao.lower() == "fontes":  # a lista de fontes só atrapalha a busca
+                continue
+            prefixo = f"{titulo}. {secao}: "
+            trechos.extend(
+                Trecho(nome, numero, prefixo + pedaco)
+                for pedaco in dividir_em_trechos(corpo, TAMANHO - len(prefixo))
+            )
+        print(f"  {len(secoes):4d} seções  | {nome}")
+    return trechos
+
+
 def salvar_indice(pasta: Path, trechos: list[Trecho], vetores: np.ndarray) -> None:
     pasta.mkdir(parents=True, exist_ok=True)
     np.save(pasta / "vetores.npy", vetores)
@@ -79,16 +120,39 @@ def carregar_indice(pasta: Path) -> tuple[list[Trecho], np.ndarray] | None:
     return trechos, np.load(arq_vetores)
 
 
-def carregar_ou_criar_indice(pasta_pdfs: Path, pasta_indice: Path, modelo) -> tuple[list[Trecho], np.ndarray]:
-    """Usa o índice salvo; se não existir, lê os PDFs, calcula os embeddings e salva.
+def _arquivos_de_origem(pasta_pdfs: Path, pasta_fichas: Path | None) -> set[str]:
+    """PDFs pelo nome; fichas pelo nome e tamanho, para que editar uma ficha recrie o índice."""
+    nomes = {p.name for p in pasta_pdfs.glob("*.pdf")}
+    if pasta_fichas is not None and pasta_fichas.exists():
+        nomes |= {f"{p.relative_to(pasta_fichas.parent).as_posix()}:{p.stat().st_size}"
+                  for p in pasta_fichas.rglob("*.md") if p.name.lower() != "readme.md"}
+    return nomes
 
-    Ao trocar os PDFs, apague a pasta do índice para que ele seja recriado.
+
+def carregar_ou_criar_indice(pasta_pdfs: Path, pasta_indice: Path, modelo,
+                             pasta_fichas: Path | None = None) -> tuple[list[Trecho], np.ndarray]:
+    """Usa o índice salvo; se não existir, lê PDFs e fichas, calcula os embeddings e salva.
+
+    O índice é recriado sozinho quando entra ou sai um arquivo, ou quando uma ficha muda de
+    tamanho. Ao trocar o conteúdo de um PDF mantendo o nome, apague a pasta do índice.
     """
+    origem = _arquivos_de_origem(pasta_pdfs, pasta_fichas)
+    arq_origem = pasta_indice / "origem.json"
     salvo = carregar_indice(pasta_indice)
     if salvo is not None:
-        return salvo
-    print("Primeira execução: lendo os PDFs e criando o índice (leva cerca de 1 minuto)...")
-    trechos = ler_pdfs(pasta_pdfs)
+        # índice antigo, sem origem.json: só PDFs; vale enquanto não houver fichas
+        anterior = (set(json.loads(arq_origem.read_text(encoding="utf-8"))) if arq_origem.exists()
+                    else {p.name for p in pasta_pdfs.glob("*.pdf")})
+        if anterior == origem:
+            return salvo
+    print("Criando o índice a partir dos PDFs e das fichas (leva cerca de 1 minuto)...")
+    tem_fichas = pasta_fichas is not None and pasta_fichas.exists()
+    trechos = ler_pdfs(pasta_pdfs) if any(pasta_pdfs.glob("*.pdf")) or not tem_fichas else []
+    if tem_fichas:
+        trechos += ler_fichas(pasta_fichas)
+    if not trechos:
+        raise FileNotFoundError(f"Nenhum PDF ou ficha com texto em {pasta_pdfs} e {pasta_fichas}")
     vetores = modelo.encode([t.texto for t in trechos], normalize_embeddings=True, show_progress_bar=True)
     salvar_indice(pasta_indice, trechos, vetores)
+    arq_origem.write_text(json.dumps(sorted(origem), ensure_ascii=False), encoding="utf-8")
     return trechos, vetores
