@@ -7,9 +7,46 @@ ingredientes e pratos são fictícios.
 | Arquivo             | O que é                                                                |
 | ------------------- | ---------------------------------------------------------------------- |
 | `guardiao.ipynb`    | Guardião em Python, passo a passo, com o exemplo da Ana e outros casos |
-| `cadastro.html`     | A versão original em página única: formulário + simulação do fluxo     |
+| `cadastro.html`     | Formulário frontend que envia o cadastro à API Python local             |
+| `servidor_local.py` | Servidor local para o formulário e a API do Guardião                    |
+| `cadastro_prototipo_legado.html` | Versão anterior, com simulação própria em JavaScript |
+| `testar_backend_guardiao.ipynb` | Testes manuais do núcleo Python atual com entrada e saída JSON |
+| `testar_backend_guardiao.py` | Entrada interativa pelo terminal para testar o núcleo Python atual |
 | `fluxo_guardiao.md` | Fluxo revisado do Guardião (Mermaid) e o que mudou em relação à lousa  |
 | `lousa_guardiao.md` | Transcrição da lousa 1 do Guardião (Mermaid), com leituras incertas    |
+
+## Formulário integrado ao backend Python
+
+Na raiz do repositório, execute:
+
+```powershell
+.\.venv\Scripts\python.exe .\packages\agents\prototipos\guardiao\servidor_local.py
+```
+
+Depois abra `http://127.0.0.1:8765` no navegador. Mantenha o terminal aberto enquanto
+testa; `Ctrl+C` encerra o servidor. Não abra `cadastro.html` diretamente como arquivo: o
+formulário precisa do servidor local para enviar os dados ao Python.
+
+O formulário só coleta e exibe dados. A validação estrutural e a consolidação são feitas
+no backend. Alergias, intolerâncias e condições ficam `PENDENTE` enquanto suas análises reais
+não estiverem integradas; este protótipo não gera cardápio nem oferece liberação clínica.
+Gestação e amamentação ainda não fazem parte do contrato deste teste.
+
+O notebook `testar_backend_guardiao.ipynb` é separado do protótipo antigo: importa o núcleo
+atual de `packages/agents/src/ratatouille_agents/agents/guardiao.py`, permite editar um
+cadastro fictício e mostra o JSON produzido. Ele não chama LLM, Nutripédia ou Planejador.
+
+## Testar pelo terminal
+
+Na pasta `packages/agents`, execute:
+
+```powershell
+.venv\Scripts\python.exe prototipos\guardiao\testar_backend_guardiao.py
+```
+
+O script pergunta os dados no terminal e imprime o resultado JSON. A resposta do RAG e os
+sinais de bloqueio, risco e cuidados são cenários inseridos manualmente para testar a
+consolidação; não são análises clínicas nem chamadas aos serviços reais. Use dados fictícios.
 
 ## Notebook
 
@@ -27,14 +64,16 @@ para as listas fechadas: com `GEMINI_API_KEY` em `infra/.env`, usa o Gemini (os 
 modelos da Nutripédia); sem chave ou com `USAR_LLM = False`, usa um dicionário local. O texto
 livre vai para o Google, então não use dados reais de pessoas.
 
-## Abrir o HTML
+## Protótipo HTML legado
 
-Abra `cadastro.html` no navegador. O diagrama usa o Mermaid por CDN, então precisa de
-internet; sem ela, a linha do tempo da simulação continua funcionando. A chave de LLM (Azure
-OpenAI ou OpenAI) é opcional, fica na memória da aba e é enviada direto do navegador ao
-provedor. Não use uma chave de produção.
+`cadastro_prototipo_legado.html` mantém a demonstração original e suas regras JavaScript; ela
+não chama o backend Python atual. A chave de LLM configurada nessa página é enviada do
+navegador diretamente ao provedor. Não use uma chave real ou dados pessoais nela.
 
-## O que o protótipo já decide em código
+## Regras mantidas apenas no protótipo legado
+
+Os pontos abaixo descrevem `cadastro_prototipo_legado.html` e `guardiao.ipynb`. Eles não são
+executados pelo formulário `cadastro.html` integrado ao backend Python.
 
 - Bloqueios iniciais: menor de 19 anos, gestante, amamentando.
 - Status das 25 condições conforme a planilha de mapeamento (pior status vence).
