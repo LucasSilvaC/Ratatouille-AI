@@ -64,12 +64,16 @@ export function PlannerApp() {
           title="Seus gostos têm lugar à mesa."
           description="Revise seu perfil, suas restrições e suas preferências antes de aprovar."
         />
-        <div className="profile-layout">
-          <aside className="profile-aside">
+        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-[280px_minmax(0,1fr)] md:gap-8">
+          <aside className="bg-herb-soft text-herb flex flex-col gap-5 [align-self:start] rounded-3xl p-5 md:p-7">
             <Leaf size={34} />
             <h2>Seu perfil</h2>
-            <p>Região, preferências e restrições merecem seu próprio espaço.</p>
-            <p className="demo-badge">Rascunho em edição</p>
+            <p className="text-sm/[1.55]">
+              Região, preferências e restrições merecem seu próprio espaço.
+            </p>
+            <p className="bg-herb-soft text-herb inline-flex items-center gap-1.5 rounded-[999px] px-3 py-1.5 text-sm/[1.55] font-semibold">
+              Rascunho em edição
+            </p>
             <Button variant="outline" onClick={() => session.setScreen("calendar")}>
               Ver cardápio e manter rascunho
             </Button>
@@ -93,7 +97,7 @@ export function PlannerApp() {
               <Card className="p-6">
                 <RegionSelector profile={draft} catalog={catalog} onChange={setDraft} />
                 {editor.errors.region && (
-                  <p role="alert" className="field-error">
+                  <p role="alert" className="text-destructive mt-2 text-sm/[1.55]">
                     {editor.errors.region}
                   </p>
                 )}
@@ -178,7 +182,7 @@ export function PlannerApp() {
           description={descriptions[step]}
         />
         {step < 3 && (
-          <Card className="onboarding-panel p-5 sm:p-8">
+          <Card className="bg-muted mx-auto max-w-[760px] p-5 shadow-[0_8px_24px_rgb(31_36_33_/_4%)] sm:p-8">
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -201,7 +205,7 @@ export function PlannerApp() {
                     {Object.entries(onboarding.errors)
                       .filter(([key]) => key === "country" || key === "region")
                       .map(([key, message]) => (
-                        <p className="field-error" role="alert" key={key}>
+                        <p className="text-destructive mt-2 text-sm/[1.55]" role="alert" key={key}>
                           {message}
                         </p>
                       ))}
@@ -215,7 +219,7 @@ export function PlannerApp() {
                       onChange={setDraft}
                       blockedReasons={onboarding.blockedReasons}
                     />
-                    <div className="profile-summary">
+                    <div className="bg-herb-soft text-herb mt-6 flex items-start gap-3 rounded-2xl p-5 text-sm/[1.55]">
                       <MapPin size={20} />
                       <div>
                         <strong>

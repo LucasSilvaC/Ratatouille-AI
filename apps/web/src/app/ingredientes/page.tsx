@@ -16,7 +16,7 @@ export default async function IngredientsPage() {
   return (
     <>
       <AppHeader />
-      <main className="app-main">
+      <main className="min-h-[70vh] px-4 pt-7 pb-10 outline-none md:px-8 md:pt-10 md:pb-16">
         <IngredientCatalogView initialCatalog={initialCatalog} />
       </main>
     </>

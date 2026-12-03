@@ -1,6 +1,7 @@
 import { ArrowUpRight, ClipboardList, Leaf, Search } from "lucide-react";
 import Link from "next/link";
 
+import { FoodBackgroundSwitcher } from "@/components/molecules/food-background-switcher";
 import { AppHeader } from "@/components/organisms/app-header";
 
 const destinations = [
@@ -28,8 +29,8 @@ export default function Home() {
   return (
     <>
       <AppHeader />
-      <main className="app-main space-y-6">
-        <section className="bg-herb-soft text-herb rounded-3xl px-6 py-10 sm:px-12 sm:py-16">
+      <main className="min-h-[70vh] space-y-6 px-4 pt-7 pb-10 outline-none md:px-8 md:pt-10 md:pb-16">
+        <FoodBackgroundSwitcher>
           <h1 className="max-w-xl text-4xl leading-tight font-semibold tracking-tight sm:text-6xl">
             Sua alimentação, do seu jeito.
           </h1>
@@ -37,7 +38,7 @@ export default function Home() {
             Planeje as refeições da semana e consulte informações sobre os produtos que você
             consome.
           </p>
-        </section>
+        </FoodBackgroundSwitcher>
         <nav aria-label="Opções do aplicativo">
           <ul className="grid gap-4 md:grid-cols-3">
             {destinations.map(({ href, title, description, icon: Icon }) => (

@@ -8,11 +8,15 @@ import { logoutAction } from "@/server/presentation/auth/account.action";
 
 export function AppHeader({ children }: { children?: ReactNode }) {
   return (
-    <header className="app-topbar">
-      <div className="app-topbar-inner">
-        <Link className="brand" href="/" aria-label="RatatouilleAI, início">
+    <header className="border-border bg-background border-b">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 md:gap-6 md:px-8 md:py-[22px]">
+        <Link
+          className='font-heading flex items-center gap-3 text-2xl leading-[1.25] font-semibold tracking-[-1px] text-balance no-underline [font-variation-settings:"wdth"_88] md:text-[28px]'
+          href="/"
+          aria-label="RatatouilleAI, início"
+        >
           <Image
-            className="brand-symbol"
+            className="size-12 shrink-0"
             src="/brand/ratatouille-ai.svg"
             alt=""
             width={48}

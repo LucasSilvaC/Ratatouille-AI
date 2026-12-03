@@ -9,3 +9,63 @@ Para inicialização local, use os comandos da raiz e consulte o
 [guia central de infraestrutura](../../infra/README.md), o [README principal](../../README.md)
 e [a arquitetura geral](../../docs/architecture.md). Variáveis locais ficam em
 `infra/.env`; não crie um segundo arquivo de ambiente dentro do app.
+
+## Componentes e fundos
+
+Os componentes em `src/components/atoms` usam os tokens semânticos de
+`src/app/globals.css`. A referência visual é `design/proposta.html`: títulos em
+Bricolage Grotesque, texto em Plus Jakarta Sans, superfícies morim/papel e ações
+em barro. As fontes são servidas localmente pelo Fontsource.
+
+`FoodBackground` é uma camada decorativa reutilizável com as variantes
+`yakisoba`, `suco`, `acai`, `feijoada` e `letrinhas`. O pai precisa ter altura,
+posicionamento relativo e isolamento:
+
+```tsx
+import { FoodBackground } from "@/components/atoms/food-background";
+
+<section className="text-primary-foreground relative isolate overflow-hidden rounded-3xl px-6 py-16">
+  <FoodBackground variant="acai" />
+  <h1>Sua semana, do seu jeito.</h1>
+</section>;
+```
+
+Os desenhos estáticos em `food-background/artwork.ts` preservam os SVGs e as
+sementes do HTML de referência. O CSS ao lado preserva os movimentos de mexer,
+borbulhar, ferver, desenhar a calda e boiar. A reação ao cursor fica restrita a
+dispositivos com ponteiro preciso. `prefers-reduced-motion` desativa os movimentos;
+`animated={false}` desativa toda animação, `interactive={false}` desativa a reação
+ao cursor e `veil={false}` remove o véu de leitura. O componente é decorativo e
+não recebe foco nem intercepta cliques.
+
+`FoodBackgroundSwitcher`, em `components/molecules`, compõe o fundo e os controles
+de seleção/animação. A abertura da página inicial usa essa composição para
+apresentar os cinco fundos sem alterar a navegação do app.
+
+## Loadings do ratinho
+
+`LoadingIndicator` compõe o átomo decorativo `MouseLoader` com mensagem acessível.
+As variantes de `design/proposta-loading.html` são `parade` (desfile), `single`
+(travessia individual) e `scene` (cena no prato, padrão). As nove atividades e
+seus SVGs ficam em `components/atoms/mouse-loader/artwork.ts`; os movimentos
+ficam no CSS ao lado. `compact` usa apenas a cabeça animada.
+
+```tsx
+<LoadingIndicator variant="parade" message="Montando sua semana…" />
+<LoadingIndicator variant="single" />
+<LoadingIndicator variant="scene" animated={false} />
+<LoadingIndicator compact message="Salvando alterações…" />
+<Button variant="mouse" loading={busy} loadingLabel="Salvando…" onClick={save}>
+  Salvar
+</Button>
+```
+
+O chamador controla `loading` durante a operação real (por exemplo, com
+`useTransition` ou `useActionState`). O botão fica desabilitado e expõe
+`aria-busy` enquanto carrega; `loadingLabel` é opcional. As variantes existentes
+também aceitam essas propriedades. Não há atraso artificial no componente.
+
+Os loadings respeitam `prefers-reduced-motion` e `animated={false}`; as cenas
+pausam quando saem da tela ou a aba é ocultada. Mensagens informadas pelo
+chamador são preservadas durante a troca de atividade. A galeria em
+`/componentes` apresenta as três variantes e uma ação demonstrativa de botão.

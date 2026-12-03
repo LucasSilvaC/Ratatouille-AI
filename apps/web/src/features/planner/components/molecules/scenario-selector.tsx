@@ -19,8 +19,8 @@ export function ScenarioSelector({
   disabled?: boolean;
 }) {
   return (
-    <details className="scenario-panel">
-      <summary>Cenários da demonstração</summary>
+    <details className="border-border text-muted-foreground mt-6 border-t border-dashed pt-4 text-sm/[1.55]">
+      <summary className="list-item min-h-11 cursor-pointer py-2">Cenários da demonstração</summary>
       <div className="mt-3 max-w-sm space-y-2">
         <Label htmlFor="cenario">Resultado da próxima operação</Label>
         <Select

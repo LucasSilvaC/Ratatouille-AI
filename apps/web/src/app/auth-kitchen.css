@@ -1,13 +1,5 @@
 /* The animated kitchen has a fixed camera and a static reduced-motion fallback. */
 .kitchen-entry {
-  --primary: #b6421e;
-  --primary-hover: #993615;
-  --primary-foreground: white;
-  --foreground: #212823;
-  --muted-foreground: #62564b;
-  --border-control: #cdb79f;
-  --ring: #2d6a4f;
-  --card: #fff9f1;
   color-scheme: light;
   color: var(--foreground);
   background: #d4a371;
@@ -106,9 +98,7 @@
   width: fit-content;
   align-items: center;
   margin: 0 auto clamp(12px, 2vh, 20px);
-  font:
-    650 clamp(20px, 1.9vw, 28px)/1 "Outfit Variable",
-    sans-serif;
+  font: 650 clamp(20px, 1.9vw, 28px)/1 var(--font-display);
   letter-spacing: -0.04em;
 }
 .kitchen-entry__brand img {
@@ -129,13 +119,13 @@
 .kitchen-entry input {
   min-height: clamp(44px, 5.5vh, 52px);
   border-width: 2px;
-  background: #fffaf24d;
-  border-radius: 14px;
+  background: var(--card);
+  border-radius: 12px;
 }
 .kitchen-entry button[type="submit"] {
   min-height: clamp(44px, 5.8vh, 54px);
-  background-color: #b94722;
-  border-radius: 999px;
+  background-color: var(--primary);
+  border-radius: 12px;
   font-size: clamp(16px, 1.45vw, 20px);
 }
 .kitchen-entry button[type="submit"]:hover {

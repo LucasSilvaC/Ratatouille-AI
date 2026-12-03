@@ -24,19 +24,53 @@ de iniciar. O arquivo `.env` é local e ignorado pelo Git.
 
 Comandos disponíveis pela raiz:
 
-| Comando                     | Ação                                                     |
-| --------------------------- | -------------------------------------------------------- |
-| `pnpm infra:up`             | Sobe o stack implementado e constrói as imagens.         |
-| `pnpm infra:db`             | Sobe somente o PostgreSQL para desenvolvimento local.    |
-| `pnpm infra:db api-db-init` | Sobe o PostgreSQL e provisiona a base local da API.      |
-| `pnpm infra:ps`             | Mostra o estado dos serviços.                            |
-| `pnpm infra:logs`           | Acompanha os logs do Compose.                            |
-| `pnpm infra:down`           | Para os serviços e mantém os dados do volume.            |
-| `pnpm infra:down:volumes`   | Para os serviços e apaga os dados persistidos do volume. |
+| Comando                     | Ação                                                         |
+| --------------------------- | ------------------------------------------------------------ |
+| `pnpm infra:up`             | Sobe o stack implementado e constrói as imagens.             |
+| `pnpm infra:api`            | Sobe a API Django, o PostgreSQL e o provisionamento da base. |
+| `pnpm infra:web`            | Sobe o Next.js, o PostgreSQL e as migrações do Drizzle.      |
+| `pnpm infra:db`             | Sobe somente o PostgreSQL para desenvolvimento local.        |
+| `pnpm infra:db api-db-init` | Sobe o PostgreSQL e provisiona a base local da API.          |
+| `pnpm infra:ps`             | Mostra o estado dos serviços.                                |
+| `pnpm infra:logs`           | Acompanha os logs do Compose.                                |
+| `pnpm infra:down`           | Para os serviços e mantém os dados do volume.                |
+| `pnpm infra:down:volumes`   | Para os serviços e apaga os dados persistidos do volume.     |
 
 Para desenvolver o app na máquina, use `pnpm infra:db`, `pnpm db:migrate` e
 `pnpm dev`. Os comandos locais carregam o mesmo `infra/.env`; sem esse arquivo,
 usam os padrões descritos em `infra/.env.example`.
+
+### Inicialização por serviço
+
+Os atalhos `infra:api` e `infra:web` usam o mesmo Compose e constroem as imagens.
+O Compose inicia as dependências declaradas em `depends_on`. Para escolher
+explicitamente os serviços ou combinar app e API, execute pela raiz:
+
+```powershell
+pnpm infra:up api
+pnpm infra:up app
+pnpm infra:up app api
+```
+
+O serviço `app` contém a interface e o backend Next.js e usa a imagem de produção.
+Seu atalho não inicia a API Django; os fluxos de autenticação precisam dela em
+execução e de `WEB_AUTH_API_URL` apontando para sua origem. Para desenvolver com
+atualização automática, use `pnpm dev` na máquina.
+
+Selecionar serviços não para os que já estão em execução. `pnpm infra:down` para
+o stack inteiro e preserva os volumes.
+
+O Planejador foi migrado para `packages/agents/agent-planejador`, com biblioteca Python e CLI local
+(`planejador`), sem servidor HTTP ou processo contínuo. `packages/recommendation`
+mantém os imports antigos. Instalação, ferramentas e limitação do catálogo estão no
+[guia dos agentes](../packages/agents/README.md). Não precisa de serviço Compose;
+sua integração ao produto ainda está planejada. O treinamento SOM é uma tarefa
+pontual. A Nutripédia anterior está isolada em `packages/agents/example` e continua
+usando `infra/.env`.
+
+Novos serviços opcionais podem ser agrupados com Compose Profiles quando houver
+implementações que justifiquem esses grupos. Até lá, a seleção por serviço mantém
+a configuração centralizada e evita pontos de inicialização duplicados.
 
 Nos comandos locais, `DATABASE_URL` é montada a partir das variáveis `POSTGRES_*`.
 Se precisar usar outro banco fora do Compose, defina `DATABASE_URL` em `infra/.env`.
@@ -47,7 +81,7 @@ Dentro dos containers, o Compose monta a URL com o host interno `postgres`.
 Para construir e iniciar somente a API, execute pela raiz:
 
 ```powershell
-pnpm infra:up api
+pnpm infra:api
 ```
 
 A API atende na porta `API_PORT` (8000 por padrão) e oferece o Swagger em
