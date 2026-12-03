@@ -26,6 +26,8 @@
     "db:studio": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web db:studio",
     "db:seed": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web db:seed",
     "infra:up": "node infra/scripts/compose.mjs up",
+    "infra:api": "node infra/scripts/compose.mjs up api",
+    "infra:web": "node infra/scripts/compose.mjs up app",
     "infra:db": "node infra/scripts/compose.mjs db",
     "infra:down": "node infra/scripts/compose.mjs down",
     "infra:down:volumes": "node infra/scripts/compose.mjs down:volumes",
