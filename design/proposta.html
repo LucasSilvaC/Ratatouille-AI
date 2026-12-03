@@ -968,7 +968,10 @@ const NOMES = Object.keys(REG);
 let regiao = 'Nordeste';
 const chipsReg = $('#chips-regiao');
 chipsReg.innerHTML = NOMES.map(n=>`<label class="chip"><input type="radio" name="regiao" value="${n}" ${n===regiao?'checked':''}><svg class="icon"><use href="#i-check"/></svg>${n}</label>`).join('');
-chipsReg.addEventListener('change', e => regiao = e.target.value);
+chipsReg.addEventListener('change', e => {
+  const valor = e.target.value;
+  if (NOMES.includes(valor)) regiao = valor;
+});
 $('#regioes-demo').innerHTML = NOMES.map((n,i)=>`<label class="regiao"><input type="radio" name="reg-demo" ${i===0?'checked':''}><span class="marcador" aria-hidden="true"></span><b>${n}</b><span>${REG[n].ex}</span></label>`).join('');
 
 /* ---------- semana ---------- */
