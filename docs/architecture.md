@@ -2,7 +2,7 @@
 
 ## Estado atual e destino
 
-O monorepo contém o web-app Next.js funcional em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo e questionários. `packages/agents` inclui a Nutripédia RAG para uso por linha de comando, e `packages/recommendation` contém módulos iniciais de restrições, planejamento e avaliação. Esses módulos Python ainda não estão integrados ao web-app. A API FastAPI, o worker, a rede neural e a integração de IA ao produto permanecem planejados; não há validação clínica.
+O monorepo contém o web-app Next.js funcional em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo e questionários. `packages/agents/agent-planejador` implementa o Planejador determinístico, suas ferramentas nutricionais e ML clássico, migrados de `packages/recommendation`. O conteúdo anterior (Nutripédia RAG, protótipos e estrutura planejada) está isolado em `packages/agents/example`, como distribuição e namespace próprios. `recommendation` é uma camada de compatibilidade. Esses módulos Python ainda não estão integrados ao web-app; o catálogo despensa.csv está ausente. A API FastAPI, o worker e a integração de IA ao produto permanecem planejados; não há validação clínica.
 
 ```text
 apps/
@@ -11,8 +11,10 @@ apps/
   ai-api/       Futuro FastAPI
   ai-worker/    Futuros jobs assíncronos
 packages/
-  agents/       Guardião, Chef Regional, workflows, ferramentas e LLM
-  recommendation/  Filtros, políticas, ranking e validação alimentar
+  agents/
+    agent-planejador/  Planejador, ferramentas, estado, memória e CLI
+    example/           Nutripédia e conteúdo anterior isolado
+  recommendation/  Imports legados que delegam ao Planejador de agents
   neural/       Features, treinamento, inferência e avaliação
   ai-client/    Futuro cliente TypeScript gerado
 contracts/      Futuro OpenAPI exportado e contratos de eventos
@@ -46,8 +48,9 @@ flowchart TD
     Web -. HTTP autenticado .-> API[Futura API Python]
     API -. importa .-> Agents[agents]
     API -. importa .-> Recommendation[recommendation]
-    Agents -. ferramentas .-> Recommendation
-    Recommendation -. porta de afinidade .-> Neural[neural]
+    Recommendation --> Agents
+    Agents --> Tools[Ferramentas nutricionais e ML local]
+    Tools -. futura porta de afinidade .-> Neural[neural]
     API -. publica jobs .-> Queue[Futura fila]
     Queue -. consome .-> Worker[Futuro worker]
     Worker -. importa .-> Agents
@@ -56,7 +59,16 @@ flowchart TD
     Worker -.-> AIDB
 ```
 
-Linhas pontilhadas representam integrações ainda não implementadas. Aplicações se
+Linhas contínuas entre pacotes representam dependências implementadas; linhas
+pontilhadas representam integrações futuras. A implementação canônica fica em
+`ratatouille_agents.agents.planejador`: `agent.py` coordena ferramentas;
+`executor.py` valida chamadas por um registro fechado de JSON Schemas; `state.py`
+mantém cache/opções da sessão e `memory.py` exporta/restaura preferências LinUCB.
+`models/`, `prompts/` e `api/` documentam extensões futuras, sem LLM ou servidor.
+Uma instância pertence a uma pessoa/sessão e não oferece execução concorrente.
+O namespace `ratatouille_agents_example` não é importado pelo agente principal.
+
+Aplicações se
 comunicam por HTTP ou fila. Pacotes Python são dependências instaláveis explícitas;
 TypeScript não importa arquivos Python. API e worker conectam as implementações às
 interfaces dos pacotes. `neural` não depende de `agents`, FastAPI ou Next.js.
@@ -103,9 +115,11 @@ Minimizar dados pessoais enviados aos modelos e evitar registrá-los em logs.
 
 ## Ferramentas e contratos futuros
 
-pnpm administra o workspace TypeScript. Quando houver código Python, criar projetos
-com `pyproject.toml` e configurar uv com lockfile; não há configuração Python fictícia
-nesta etapa. O modelo pode ter ambiente próprio se as dependências forem incompatíveis.
+pnpm administra o workspace TypeScript. `packages/agents/agent-planejador` e a compatibilidade
+`packages/recommendation` possuem `pyproject.toml` e `uv.lock`; o pacote isolado
+`packages/agents/example` possui seu próprio `pyproject.toml`. A dependência local
+de recommendation para agents é explícita. O modelo pode ter ambiente próprio se
+as dependências forem incompatíveis.
 
 Os schemas da API serão a origem do OpenAPI em `contracts/`, do qual será gerado o
 cliente em `packages/ai-client`. A CI deverá detectar divergências. Fila e worker

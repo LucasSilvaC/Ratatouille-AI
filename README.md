@@ -7,18 +7,18 @@ módulos iniciais de recomendação alimentar, além de estruturas para capacida
 
 ## Estrutura
 
-| Pasta                            | Responsabilidade                                                              | Estado                          |
-| -------------------------------- | ----------------------------------------------------------------------------- | ------------------------------- |
-| `apps/web`                       | Interface e backend Next.js, Drizzle e testes                                 | Implementado                    |
-| [`apps/api`](apps/api/README.md) | API Django REST Framework para autenticação, alimentos, perguntas e respostas | Implementado                    |
-| `apps/ai-api`                    | API Python/FastAPI                                                            | Somente documentação            |
-| `apps/ai-worker`                 | Execução assíncrona e jobs                                                    | Somente documentação            |
-| `packages/agents`                | Nutripédia RAG para CLI; demais agentes ainda planejados                      | Parcial                         |
-| `packages/recommendation`        | Módulos Python de restrições, planejamento e avaliação de planos              | Inicial, sem integração ao app  |
-| `packages/neural`                | Treinamento e inferência de afinidade                                         | Somente documentação            |
-| `packages/ai-client`             | Cliente TypeScript gerado da API                                              | Somente documentação            |
-| `contracts`                      | Contratos OpenAPI e eventos                                                   | Somente documentação            |
-| `infra`                          | Inicialização, Docker, Compose e configuração operacional                     | Implementado para o stack atual |
+| Pasta                            | Responsabilidade                                                              | Estado                                |
+| -------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------- |
+| `apps/web`                       | Interface e backend Next.js, Drizzle e testes                                 | Implementado                          |
+| [`apps/api`](apps/api/README.md) | API Django REST Framework para autenticação, alimentos, perguntas e respostas | Implementado                          |
+| `apps/ai-api`                    | API Python/FastAPI                                                            | Somente documentação                  |
+| `apps/ai-worker`                 | Execução assíncrona e jobs                                                    | Somente documentação                  |
+| `packages/agents`                | Planejador determinístico; conteúdo anterior isolado em `example/`            | Sem integração ao app; falta despensa |
+| `packages/recommendation`        | Compatibilidade de imports com o Planejador migrado para `agents`             | Camada de transição                   |
+| `packages/neural`                | Treinamento e inferência de afinidade                                         | Somente documentação                  |
+| `packages/ai-client`             | Cliente TypeScript gerado da API                                              | Somente documentação                  |
+| `contracts`                      | Contratos OpenAPI e eventos                                                   | Somente documentação                  |
+| `infra`                          | Inicialização, Docker, Compose e configuração operacional                     | Implementado para o stack atual       |
 
 Consulte [a arquitetura](docs/architecture.md), o [guia de infraestrutura](infra/README.md)
 e os README.md de cada pasta. Toda inicialização de serviços deve ser centralizada em
@@ -79,6 +79,10 @@ Execute pela raiz:
 
 - Infraestrutura: `pnpm infra:up`, `pnpm infra:db`, `pnpm infra:down`,
   `pnpm infra:down:volumes`, `pnpm infra:ps` e `pnpm infra:logs`.
+- Inicialização seletiva: `pnpm infra:api` (Django e dependências),
+  `pnpm infra:web` (Next.js e dependências) ou `pnpm infra:up app api` (ambos).
+  O atalho web não inicia a API necessária à autenticação. Veja o
+  [guia de infraestrutura](infra/README.md#inicialização-por-serviço).
 - App: `pnpm dev`, `pnpm build` e `pnpm start`.
 - Qualidade: `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`,
   `pnpm test:coverage`, `pnpm test:e2e`, `pnpm format` e `pnpm check`.
