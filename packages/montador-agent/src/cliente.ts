@@ -1,0 +1,55 @@
+/**
+ * Cliente HTTP das tarefas do Montador (apps/ai-api). As ferramentas do agente só falam com esta
+ * interface, então os testes trocam o HTTP por um cliente falso.
+ */
+
+export type Refeicao = "cafe_da_manha" | "almoco" | "lanche" | "jantar";
+export type Grupo = "proteina" | "carboidrato" | "leguminosa" | "legumes" | "fruta";
+
+export interface ClienteMontador {
+  criarSessao(pedido: {
+    entrada: Record<string, unknown>;
+    data?: string;
+    chave_pessoa?: string;
+    estado_bandit?: Record<string, unknown>;
+  }): Promise<{ sessao_id: string; data: string; refeicoes: Refeicao[] }>;
+  /** Chama a tarefa `tarefa` da sessão (POST /montador/sessoes/{id}/{tarefa}). */
+  tarefa(sessaoId: string, tarefa: string, corpo?: object): Promise<unknown>;
+}
+
+/** Erro devolvido pela API de IA: a mensagem é a do Planejador (ex.: "refeição desconhecida: ceia"). */
+export class ErroMontador extends Error {
+  constructor(
+    readonly status: number,
+    mensagem: string,
+  ) {
+    super(mensagem);
+  }
+}
+
+export function clienteHttp(
+  base = process.env.AI_API_URL ?? "http://localhost:8100",
+): ClienteMontador {
+  async function post(caminho: string, corpo?: object) {
+    const resposta = await fetch(new URL(caminho, base), {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(corpo ?? {}),
+      redirect: "error",
+      signal: AbortSignal.timeout(30_000),
+    });
+    const json = (await resposta.json().catch(() => ({}))) as { detail?: unknown };
+    if (!resposta.ok) {
+      const detalhe =
+        typeof json.detail === "string" ? json.detail : JSON.stringify(json.detail ?? "");
+      throw new ErroMontador(resposta.status, detalhe || `HTTP ${resposta.status}`);
+    }
+    return json;
+  }
+  return {
+    criarSessao: (pedido) =>
+      post("/montador/sessoes", pedido) as ReturnType<ClienteMontador["criarSessao"]>,
+    tarefa: (sessaoId, tarefa, corpo) =>
+      post(`/montador/sessoes/${encodeURIComponent(sessaoId)}/${tarefa}`, corpo),
+  };
+}
