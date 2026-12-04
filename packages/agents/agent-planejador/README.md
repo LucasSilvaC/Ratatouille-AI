@@ -10,21 +10,24 @@ A Nutripédia e todo o conteúdo anterior estão isolados em
 ```text
 packages/agents/agent-planejador/
   pyproject.toml
-  src/ratatouille_agents/agents/planejador/
-    agent.py       # coordena metas, montagem, avaliação e trocas
-    executor.py    # executa somente ferramentas registradas, com JSON Schema
-    state.py       # combinações em cache e opções exibidas por sessão
-    memory.py      # exportação/restauração das preferências LinUCB
-    tools/         # regras nutricionais, geração de cardápio, personalização ML
-    models/        # ponto documentado para futuro cliente LLM
-    prompts/       # política de instruções para a futura integração
-    api/           # contrato de integração; servidor ainda não implementado
-    data/          # schema de entrada e artefatos TBCA/SOM
-    __main__.py    # CLI JSON
-  tests/           # testes do executor e regressão migrada
-  exemplos/        # demonstração do Planejador
-  scripts/         # treinamento pontual do SOM
+  agent.py       # coordena metas, montagem, avaliação e trocas
+  executor.py    # executa somente ferramentas registradas, com JSON Schema
+  state.py       # combinações em cache e opções exibidas por sessão
+  memory.py      # exportação/restauração das preferências LinUCB
+  tools/         # regras nutricionais, geração de cardápio, personalização ML
+  models/        # ponto documentado para futuro cliente LLM
+  prompts/       # política de instruções para a futura integração
+  api/           # contrato de integração; servidor ainda não implementado
+  data/          # schema de entrada e artefatos TBCA/SOM
+  __main__.py    # CLI JSON
+  tests/         # testes do executor e regressão migrada
+  scripts/       # treinamento pontual do SOM
 ```
+
+O código e os recursos ficam diretamente na raiz deste pacote. O setuptools
+mapeia essa raiz para `ratatouille_agents.agents.planejador`, preservando os
+imports Python e a CLI sem diretórios intermediários. Instale o pacote em modo
+editável antes de executar os testes; não é necessário configurar `PYTHONPATH`.
 
 A referência visual foi adaptada ao monorepo: `pyproject.toml` declara as
 dependências; ambiente e serviços continuam em `infra/`. `utils/` e `logs/`
@@ -41,10 +44,10 @@ python -m ratatouille_agents.agents.planejador --listar-ferramentas
 python -m ratatouille_agents.agents.planejador entrada.json --despensa caminho/despensa.csv
 ```
 
-`entrada.json` segue [`entrada_planejador.schema.json`](src/ratatouille_agents/agents/planejador/data/entrada_planejador.schema.json).
+`entrada.json` segue [`entrada_planejador.schema.json`](data/entrada_planejador.schema.json).
 O **catálogo `despensa.csv` está ausente**, desde antes da migração. Forneça uma
 despensa compatível por `--despensa`/`despensa=DataFrame`, ou recoloque o catálogo
-em `src/ratatouille_agents/agents/planejador/data/despensa.csv`.
+em `data/despensa.csv`.
 Os artefatos SOM não substituem a despensa POF. Não há catálogo fictício de produção.
 
 ```python

@@ -61,7 +61,9 @@ flowchart TD
 
 Linhas contínuas entre pacotes representam dependências implementadas; linhas
 pontilhadas representam integrações futuras. A implementação canônica fica em
-`ratatouille_agents.agents.planejador`: `agent.py` coordena ferramentas;
+`ratatouille_agents.agents.planejador`, mapeado pelo setuptools diretamente para
+`packages/agents/agent-planejador/`, sem a árvore intermediária `src/`.
+Nessa raiz, `agent.py` coordena ferramentas;
 `executor.py` valida chamadas por um registro fechado de JSON Schemas; `state.py`
 mantém cache/opções da sessão e `memory.py` exporta/restaura preferências LinUCB.
 `models/`, `prompts/` e `api/` documentam extensões futuras, sem LLM ou servidor.
