@@ -13,6 +13,18 @@ entrada_planejador.schema.json). As rotas são as tarefas que o agente pode puxa
   POST /montador/sessoes/{id}/novo-dia         passa para o dia seguinte (novos alimentos sorteados)
   GET  /montador/sessoes/{id}/estado           o estado do bandit (A e b) para guardar por usuário
 
+Contrato Guardião → Planejador (packages/agents/docs/contrato-guardiao-planejador.md):
+  * a entrada só aceita os campos do schema (nome, dados_dri, regiao, restricoes, nao_misturar, nao_gosta,
+    avisos); restrições são IDs fixos e um ID desconhecido dá 422 (nada é ignorado em silêncio);
+  * dados_dri aceita o PAL contínuo do Guardião (`pal`, 1,40 a 2,40) e idade a partir de 18 anos;
+  * os `avisos` do Guardião (ex.: contaminação cruzada) não filtram alimentos: voltam em TODA resposta de
+    opções (`avisos`), separados dos avisos da calculadora (`avisos_metas`), para o agente sempre mostrar;
+  * se uma refeição não tem opção que respeite as restrições, a resposta é explícita
+    (sem_opcoes_seguras=true, opcoes=[]): nenhuma restrição é relaxada;
+  * as trocas (substitutos/trocar) reaplicam as mesmas restrições.
+  O Guardião só cria a sessão quando o status permite o planejamento (não chamar com política bloqueada,
+  risco pendente ou alergênico não resolvido).
+
 Nenhuma rota decide alimento por conta própria: tudo vem do Planejador. As sessões ficam em memória
 (um processo, sem persistência); em produção, guardar o estado do bandit (rota /estado) por usuário e
 recriar a sessão com estado_bandit.
@@ -27,6 +39,7 @@ from typing import Literal
 import numpy as np
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
+from ratatouille_recommendation.dri import ForaDoEscopo
 from ratatouille_recommendation.planejador import Planejador
 from ratatouille_recommendation.restricoes import EntradaInvalida
 
@@ -40,7 +53,8 @@ MAX_SESSOES = int(os.getenv("AI_API_MAX_SESSOES", "500"))
 
 
 class NovaSessao(BaseModel):
-    entrada: dict = Field(description="JSON de entrada do Planejador (dados_dri, regiao, restricoes...)")
+    entrada: dict = Field(description="JSON de entrada do Planejador, como o Guardião envia (contrato "
+                                      "Guardião → Planejador): dados_dri, regiao, restricoes, avisos...")
     data: date | None = None
     chave_pessoa: str | None = Field(None, description="ID estável do usuário (semente do sorteio)")
     estado_bandit: dict | None = Field(None, description="o que /estado devolveu numa sessão anterior")
@@ -93,11 +107,17 @@ def _sessao(sessao_id: str) -> Planejador:
 
 
 def _executar(f):
-    """Erros de entrada do Planejador viram 422 com a mensagem dele (o agente lê e corrige o pedido)."""
+    """Erros de entrada do Planejador viram 422 com a mensagem dele (o agente lê e corrige o pedido).
+    ForaDoEscopo (menor de 18 anos, gestante, lactante) também é 422, com o encaminhamento na mensagem."""
     try:
         return _json(f())
-    except (ValueError, KeyError, IndexError, EntradaInvalida) as e:
+    except (ForaDoEscopo, ValueError, KeyError, IndexError, EntradaInvalida) as e:
         raise HTTPException(422, str(e).strip("'\"")) from e
+
+
+def _avisos(p: Planejador) -> dict:
+    """Os avisos que acompanham toda resposta de opções: os do Guardião e os da calculadora, separados."""
+    return {"avisos": p.avisos, "avisos_metas": p.metas.get("avisos", [])}
 
 
 @app.get("/health")
@@ -115,20 +135,21 @@ def criar_sessao(pedido: NovaSessao):
         sessao_id = uuid.uuid4().hex
         SESSOES[sessao_id] = p
         return {"sessao_id": sessao_id, "data": p.data, "refeicoes": p.refeicoes,
-                "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "avisos": p.avisos}
+                "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "metodo_energia": p.metas["metodo"],
+                "restricoes": sorted(p.avaliador.restricoes), **_avisos(p)}
     return _executar(criar)
 
 
 @app.post("/montador/sessoes/{sessao_id}/opcoes")
 def opcoes(sessao_id: str, pedido: PedidoRefeicao):
     p = _sessao(sessao_id)
-    return _executar(lambda: p.opcoes(pedido.refeicao))
+    return _executar(lambda: {**p.opcoes(pedido.refeicao), **_avisos(p)})
 
 
 @app.post("/montador/sessoes/{sessao_id}/dia")
 def dia(sessao_id: str):
     p = _sessao(sessao_id)
-    return _executar(p.dia)
+    return _executar(lambda: {**p.dia(), **_avisos(p)})
 
 
 @app.post("/montador/sessoes/{sessao_id}/substitutos")
@@ -137,7 +158,9 @@ def substitutos(sessao_id: str, pedido: PedidoSubstitutos):
 
     def buscar():
         if pedido.refeicao not in p.mostradas:
-            p.opcoes(pedido.refeicao)                       # as opções ainda não tinham sido mostradas
+            ops = p.opcoes(pedido.refeicao)                 # as opções ainda não tinham sido mostradas
+            if ops["sem_opcoes_seguras"]:
+                return {**ops, **_avisos(p)}
         return p.substitutos(pedido.refeicao, pedido.posicao, pedido.grupo, n=pedido.n)
     return _executar(buscar)
 

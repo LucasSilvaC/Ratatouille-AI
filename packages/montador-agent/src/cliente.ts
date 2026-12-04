@@ -6,13 +6,25 @@
 export type Refeicao = "cafe_da_manha" | "almoco" | "lanche" | "jantar";
 export type Grupo = "proteina" | "carboidrato" | "leguminosa" | "legumes" | "fruta";
 
+/** O que POST /montador/sessoes devolve. `avisos` são os do Guardião (ex.: contaminação cruzada). */
+export interface SessaoCriada {
+  sessao_id: string;
+  data: string;
+  refeicoes: Refeicao[];
+  energia_dia_kcal: number;
+  metodo_energia: string;
+  restricoes: string[];
+  avisos: string[];
+  avisos_metas: string[];
+}
+
 export interface ClienteMontador {
   criarSessao(pedido: {
     entrada: Record<string, unknown>;
     data?: string;
     chave_pessoa?: string;
     estado_bandit?: Record<string, unknown>;
-  }): Promise<{ sessao_id: string; data: string; refeicoes: Refeicao[] }>;
+  }): Promise<SessaoCriada>;
   /** Chama a tarefa `tarefa` da sessão (POST /montador/sessoes/{id}/{tarefa}). */
   tarefa(sessaoId: string, tarefa: string, corpo?: object): Promise<unknown>;
 }

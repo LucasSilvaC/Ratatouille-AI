@@ -23,14 +23,22 @@ as Dietary Reference Intakes das National Academies.
   * Gordura saturada e açúcar de adição abaixo de 10% da energia: vêm das Dietary Guidelines for Americans
     e do Guia Alimentar, não das DRI (a calculadora do USDA não traz esses limites).
 
+Atividade física: categoria (`atividade`) ou PAL contínuo (`pal`, de 1,40 a 2,40, como o Guardião envia).
+  * Com PAL, o método padrão é Anjos: energia = TMB × PAL, sem arredondar o PAL para uma categoria.
+  * A EER 2023 só tem coeficientes por categoria: com PAL e metodo="eer2023", o PAL é enquadrado na categoria
+    da DRI (pouco ativo 1,40–1,59; ativo 1,60–1,89; muito ativo 1,90–2,40) e isso sai nos avisos.
+  * "sedentario" (rótulo do Guardião) é aceito como sinônimo de "inativo".
+
 Fora do escopo (devolve ForaDoEscopo, e o app deve encaminhar para um profissional):
-  menores de 19 anos, gestantes e lactantes. Pessoas abaixo do peso ou com obesidade recebem as metas,
-  mas com um aviso, porque as equações estimam a energia para MANTER o peso atual.
+  menores de 18 anos, gestantes e lactantes. Aos 18 anos (decisão do produto, contrato com o Guardião) usamos
+  as equações e as RDA de adultos, com um aviso: a DRI ainda trata essa idade como adolescência.
+  Pessoas abaixo do peso ou com obesidade recebem as metas, mas com um aviso, porque as equações estimam a energia para MANTER o peso atual.
 
 Uso:
     from ratatouille_recommendation.dri import calcular_dri
     calcular_dri(sexo="F", idade=30, altura_cm=165, peso_kg=62, atividade="pouco_ativo")
     calcular_dri(sexo="F", idade=30, altura_cm=165, peso_kg=62, atividade="pouco_ativo", metodo="anjos")
+    calcular_dri(sexo="F", idade=30, altura_cm=165, peso_kg=62, pal=1.62)      # PAL contínuo (Guardião)
 """
 from __future__ import annotations
 
@@ -57,6 +65,12 @@ TMB_ANJOS = {
 # NAF (quantas vezes a TMB a pessoa gasta no dia). Escolha nossa dentro das faixas do relatório
 # FAO/OMS/UNU de 2004: sedentário 1,40-1,69; ativo 1,70-1,99; vigoroso 2,00-2,40.
 NAF = {"inativo": 1.40, "pouco_ativo": 1.55, "ativo": 1.75, "muito_ativo": 2.00}
+# PAL contínuo (Guardião): de 1,40 a 2,40, em passos de 0,01
+PAL_MIN, PAL_MAX = 1.40, 2.40
+# categorias de PAL da DRI (IOM 2005; NASEM 2023), para enquadrar um PAL contínuo na EER 2023
+PAL_CATEGORIA_EER = ((1.40, "inativo"), (1.60, "pouco_ativo"), (1.90, "ativo"), (float("inf"), "muito_ativo"))
+ALIASES_ATIVIDADE = {"sedentario": "inativo"}       # rótulo usado pelo Guardião
+IDADE_MINIMA = 18
 METODOS = ("eer2023", "anjos")
 
 # como a energia do dia se divide entre as refeições do cronograma (soma 1)
@@ -80,7 +94,7 @@ REFERENCIAS_ANJOS = [
 
 
 class ForaDoEscopo(ValueError):
-    """Perfil para o qual a calculadora não dá metas (menor de 19 anos, gestante, lactante)."""
+    """Perfil para o qual a calculadora não dá metas (menor de 18 anos, gestante, lactante)."""
 
 
 def eer_2023(sexo, idade, altura_cm, peso_kg, atividade):
@@ -103,8 +117,8 @@ def _validar(sexo, idade, altura_cm, peso_kg, atividade, gestante, amamentando):
         raise ValueError("sexo deve ser 'M' ou 'F'")
     if atividade not in ATIVIDADES:
         raise ValueError(f"atividade deve ser uma de: {', '.join(ATIVIDADES)}")
-    if idade < 19:
-        raise ForaDoEscopo("As metas para menores de 19 anos incluem a energia do crescimento e não são "
+    if idade < IDADE_MINIMA:
+        raise ForaDoEscopo("As metas para menores de 18 anos incluem a energia do crescimento e não são "
                            "calculadas aqui: procure um nutricionista ou pediatra.")
     if idade > 120 or not 100 <= altura_cm <= 250 or not 30 <= peso_kg <= 300:
         raise ValueError("idade, altura ou peso fora de uma faixa plausível")
@@ -120,19 +134,42 @@ def classificar_imc(imc):
     return "obesidade"
 
 
-def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, atividade: str,
+def categoria_eer_do_pal(pal: float) -> str:
+    """A categoria de atividade da DRI em que um PAL contínuo cai (para a EER 2023, que só tem categorias)."""
+    return next(categoria for limite, categoria in PAL_CATEGORIA_EER if pal < limite)
+
+
+def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, atividade: str | None = None,
                  gestante: bool = False, amamentando: bool = False, reparticao: dict | None = None,
-                 metodo: str = "eer2023") -> dict:
+                 metodo: str | None = None, pal: float | None = None) -> dict:
     """Metas do dia e por refeição. Levanta ForaDoEscopo ou ValueError se o perfil não serve.
-    metodo: "eer2023" (DRI, padrão) ou "anjos" (TMB de Anjos x NAF, ajustado para brasileiros)."""
+    metodo: "eer2023" (DRI, padrão) ou "anjos" (TMB de Anjos x NAF, ajustado para brasileiros).
+    pal: nível de atividade contínuo (1,40 a 2,40). Com ele, o método padrão é "anjos" (TMB × PAL)."""
     sexo = str(sexo).upper()[:1]
+    avisos = []
+    if pal is not None:
+        pal = float(pal)
+        if not PAL_MIN <= pal <= PAL_MAX:
+            raise ValueError("pal deve estar entre 1,40 e 2,40")
+        metodo = metodo or "anjos"
+        atividade = categoria_eer_do_pal(pal)
+        if metodo == "eer2023":
+            avisos.append(f"A EER 2023 só tem coeficientes por categoria: o PAL {pal:.2f} foi enquadrado em "
+                          f"'{atividade}'. Com metodo 'anjos', a energia usa o PAL exato.")
     metodo = metodo or "eer2023"
+    atividade = ALIASES_ATIVIDADE.get(atividade, atividade)
     if metodo not in METODOS:
         raise ValueError(f"metodo deve ser um de: {', '.join(METODOS)}")
+    if atividade is None:
+        raise ValueError("informe atividade (categoria) ou pal (1,40 a 2,40)")
     _validar(sexo, idade, altura_cm, peso_kg, atividade, gestante, amamentando)
+    if idade < 19:
+        avisos.append("Aos 18 anos a DRI ainda usa as equações de adolescentes (com energia de crescimento); "
+                      "aqui usamos as de adultos.")
     kcal_eer = eer_2023(sexo, idade, altura_cm, peso_kg, atividade)
     tmb = tmb_anjos(sexo, idade, altura_cm, peso_kg)
-    kcal_anjos = tmb * NAF[atividade]
+    fator_atividade = pal if pal is not None else NAF[atividade]
+    kcal_anjos = tmb * fator_atividade
     kcal = kcal_anjos if metodo == "anjos" else kcal_eer
     imc = peso_kg / (altura_cm / 100) ** 2
 
@@ -169,14 +206,13 @@ def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, ativ
             "sodio_mg_max": round(fracao * dia["sodio_mg_max"]),
         }
 
-    avisos = []
     classe = classificar_imc(imc)
     if classe in ("baixo peso", "obesidade"):
         avisos.append(f"IMC na faixa de {classe}: as equações estimam a energia para manter o peso atual. "
                       "Para ganhar ou perder peso, procure um nutricionista.")
     if metodo == "anjos":
         dia["tmb_kcal"] = round(tmb)
-        dia["naf"] = NAF[atividade]
+        dia["naf"] = round(fator_atividade, 2)
         fonte = "calculadora DRI (energia: TMB de Anjos x NAF, ajustada para brasileiros)"
         referencias = REFERENCIAS_ANJOS + REFERENCIAS
     else:
@@ -186,7 +222,7 @@ def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, ativ
         "fonte": fonte,
         "metodo": metodo,
         "entrada": {"sexo": sexo, "idade": idade, "altura_cm": altura_cm, "peso_kg": peso_kg,
-                    "atividade": atividade, "metodo": metodo},
+                    "atividade": atividade, "pal": pal, "metodo": metodo},
         "imc": round(imc, 1),
         "classificacao_imc": classe,
         "dia": dia,

@@ -17,7 +17,11 @@ Trocar um alimento de uma opção pelo mapa SOM (som.py):
 
 A entrada é o JSON descrito em dados/entrada_planejador.schema.json (o que o roteador/chatbot preenche).
 Só "dados_dri" é obrigatório. Nomes de restrição fora das listas levantam EntradaInvalida; perfis fora do escopo
-da calculadora (menores de 19 anos, gestantes, lactantes) levantam ForaDoEscopo.
+da calculadora (menores de 18 anos, gestantes, lactantes) levantam ForaDoEscopo. A atividade vem como categoria
+(`atividade`) ou como PAL contínuo (`pal`, 1,40 a 2,40), como o Guardião envia (contrato Guardião → Planejador).
+
+Se nenhuma combinação respeita as restrições de segurança numa refeição, o resultado dela é explícito
+(sem_opcoes_seguras=True, opcoes=[]): as restrições nunca são relaxadas para completar o cardápio.
 
 Fluxo de cada refeição:
     calculadora DRI (metas da refeição) -> Montador (combinações seguras, gramas ajustadas às metas)
@@ -37,8 +41,8 @@ import pandas as pd
 
 from .avaliador import AvaliadorIngredientes
 from .dri import calcular_dri
-from .montador import (ARQ_DESPENSA, GRUPOS_REFEICAO, NOMES_REFEICAO, MontadorIngredientes, sem_acento,
-                       serve_no_prato, subtipo)
+from .montador import (ARQ_DESPENSA, GRUPOS_REFEICAO, NOMES_REFEICAO, MontadorIngredientes, SemOpcoesSeguras,
+                       sem_acento, serve_no_prato, subtipo)
 
 ROTULO_GRUPO = {"proteina": "Proteína", "carboidrato": "Carboidrato", "leguminosa": "Leguminosa", "legumes": "Legumes",
                 "fruta": "Fruta"}
@@ -47,11 +51,12 @@ CAMPOS_ENTRADA = {"nome", "dados_dri", "regiao", "restricoes", "nao_misturar", "
 
 
 def metas_do_perfil(dados_dri: dict) -> dict:
-    """Metas do dia e de cada refeição pela calculadora DRI (EER 2023 ou Anjos)."""
+    """Metas do dia e de cada refeição pela calculadora DRI (EER 2023 ou Anjos). Atividade por categoria
+    (`atividade`) ou PAL contínuo (`pal`, como o Guardião envia)."""
     return calcular_dri(dados_dri["sexo"], float(dados_dri["idade"]), float(dados_dri["altura_cm"]),
-                        float(dados_dri["peso_kg"]), dados_dri["atividade"],
+                        float(dados_dri["peso_kg"]), dados_dri.get("atividade"),
                         gestante=bool(dados_dri.get("gestante")), amamentando=bool(dados_dri.get("amamentando")),
-                        metodo=dados_dri.get("metodo") or "eer2023")
+                        metodo=dados_dri.get("metodo"), pal=dados_dri.get("pal"))
 
 
 class Planejador:
@@ -111,16 +116,30 @@ class Planejador:
             raise ValueError(f"refeição desconhecida: {refeicao}; use uma de: {', '.join(self.refeicoes)}")
         metas = self.metas["refeicoes"][refeicao]
         if refeicao not in self._combinacoes:
-            self._combinacoes[refeicao] = self.montador.combinacoes(
-                refeicao, metas, vetar_item=self.avaliador._veto_item, nao_misturar=self.avaliador.nao_misturar,
-                semente=self.semente(refeicao))
+            try:
+                self._combinacoes[refeicao] = self.montador.combinacoes(
+                    refeicao, metas, vetar_item=self.avaliador._veto_item,
+                    nao_misturar=self.avaliador.nao_misturar, semente=self.semente(refeicao))
+            except SemOpcoesSeguras as erro:
+                self.mostradas.pop(refeicao, None)
+                return self._sem_opcoes(refeicao, metas, str(erro), {})
         ops, resumo = self.avaliador.tres_opcoes(self._combinacoes[refeicao], refeicao, metas, politica)
-        self.mostradas[refeicao] = ops
         comb = self._combinacoes[refeicao]
         resumo = {**resumo, "nivel_restricoes": comb.attrs.get("nivel_restricoes"),
                   "descartadas": comb.attrs.get("descartadas", {})}
+        if ops.empty:
+            self.mostradas.pop(refeicao, None)
+            return self._sem_opcoes(refeicao, metas, "todas as combinações foram barradas pelas travas de "
+                                    "segurança do Avaliador", resumo)
+        self.mostradas[refeicao] = ops
         return {"refeicao": NOMES_REFEICAO[refeicao], "metas": metas, "avaliacao": resumo,
-                "opcoes": [self._formatar(r, metas) for _, r in ops.iterrows()]}
+                "sem_opcoes_seguras": False, "opcoes": [self._formatar(r, metas) for _, r in ops.iterrows()]}
+
+    @staticmethod
+    def _sem_opcoes(refeicao, metas, motivo, resumo) -> dict:
+        """Resultado explícito quando nada respeita as restrições: nenhuma restrição é relaxada."""
+        return {"refeicao": NOMES_REFEICAO[refeicao], "metas": metas, "avaliacao": resumo,
+                "sem_opcoes_seguras": True, "motivo": motivo, "opcoes": []}
 
     def dia(self, politica: str = "bandit") -> dict:
         return {"data": self.data.isoformat(), "energia_dia_kcal": self.metas["dia"]["energia_kcal"],
@@ -129,9 +148,16 @@ class Planejador:
 
     def escolher(self, refeicao: str, posicao: int):
         """posicao: 0, 1 ou 2 (opção escolhida entre as últimas mostradas para essa refeição)."""
+        self._mostrada(refeicao, posicao)
+        self.avaliador.registrar_escolha(refeicao, self.mostradas[refeicao], posicao)
+
+    def _mostrada(self, refeicao: str, posicao: int):
+        """A opção `posicao` entre as últimas mostradas da refeição (ValueError se não existe)."""
         if refeicao not in self.mostradas:
             raise ValueError(f"nenhuma opção mostrada ainda para {refeicao}")
-        self.avaliador.registrar_escolha(refeicao, self.mostradas[refeicao], posicao)
+        if not 0 <= posicao < len(self.mostradas[refeicao]):
+            raise ValueError(f"posição {posicao} inválida: há {len(self.mostradas[refeicao])} opções em {refeicao}")
+        return self.mostradas[refeicao].iloc[posicao]
 
     def estado(self) -> dict:
         """O que o Avaliador aprendeu (A e b por refeição), em listas, para guardar por usuário."""
@@ -181,7 +207,9 @@ class Planejador:
           * um por alimento: cortes e preparos do mesmo alimento contam como um só, e o próprio sai;
           * primeiro os alimentos que as pessoas comem nessa refeição (POF, qualquer região), na ordem do
             mapa; se faltar, completa com os outros. 'comum' diz de qual dos dois veio."""
-        item = next(i for i in self.mostradas[refeicao].iloc[posicao].itens if i["grupo"] == grupo)
+        item = next((i for i in self._mostrada(refeicao, posicao).itens if i["grupo"] == grupo), None)
+        if item is None:
+            raise ValueError(f"a opção {posicao} de {refeicao} não tem item do grupo {grupo}")
         res = self.som.substituir(item["alimento"], n=15 * n, restricoes=self.avaliador.restricoes,
                                   evitar=self.avaliador.nao_gosta, codigo=item["codigo"])
         comuns = self._comuns(refeicao, grupo)
@@ -216,7 +244,7 @@ class Planejador:
         original, de 5 em 5)."""
         tab = self._tabela
         metas = self.metas["refeicoes"][refeicao]
-        antiga = self.mostradas[refeicao].iloc[posicao]
+        antiga = self._mostrada(refeicao, posicao)
         itens = [dict(i) for i in antiga.itens]
         k = next(j for j, i in enumerate(itens) if i["grupo"] == grupo)
         velho, novo = itens[k], tab.loc[codigo_novo]
@@ -241,6 +269,10 @@ class Planejador:
         A opção trocada substitui a antiga entre as mostradas, então escolher() registra a troca e o bandit
         aprende com a opção como ela ficou. Levanta ValueError se a troca não passar na trava."""
         self.som                                            # garante o mapa e a tabela carregados
+        if not any(i["grupo"] == grupo for i in self._mostrada(refeicao, posicao).itens):
+            raise ValueError(f"a opção {posicao} de {refeicao} não tem item do grupo {grupo}")
+        if codigo_novo not in self._tabela.index:
+            raise ValueError(f"código desconhecido: {codigo_novo}")
         linha = self._linha_trocada(refeicao, posicao, grupo, codigo_novo)
         if linha.motivo_veto.iloc[0]:
             raise ValueError(f"essa troca não passa na trava: {linha.motivo_veto.iloc[0]}")

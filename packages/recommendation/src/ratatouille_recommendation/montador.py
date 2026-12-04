@@ -139,6 +139,12 @@ def subtipo(grupo, descricao):
     return "outro"
 
 
+class SemOpcoesSeguras(ValueError):
+    """Nenhuma combinação respeita as restrições de segurança da pessoa nesta refeição. As restrições nunca
+    são relaxadas para completar o cardápio (contrato Guardião → Planejador): o Planejador devolve um
+    resultado explícito (sem_opcoes_seguras=True)."""
+
+
 class MontadorIngredientes:
     def __init__(self, despensa: pd.DataFrame | None = None, regiao: str = "Brasil", top_por_grupo: int = 8):
         d = despensa if despensa is not None else pd.read_csv(
@@ -221,7 +227,8 @@ class MontadorIngredientes:
         rng = np.random.default_rng(semente) if semente is not None else None
         tabelas = [self.itens(refeicao, g, vetar_item, rng) for g in grupos]
         if any(t.empty for t in tabelas):
-            raise ValueError(f"despensa sem itens para {refeicao} em {self.regiao}")
+            raise SemOpcoesSeguras(f"nenhum alimento permitido para algum grupo de {refeicao} em {self.regiao} "
+                                   "com as restrições da pessoa")
         idx = np.array(list(itertools.product(*[range(len(t)) for t in tabelas])))      # (n, grupos)
         codigos = np.column_stack([t.codigo.to_numpy()[idx[:, k]] for k, t in enumerate(tabelas)])
         distintos = np.array([len(set(c)) == len(c) for c in codigos])   # o mesmo alimento em 2 grupos: fora
@@ -238,7 +245,7 @@ class MontadorIngredientes:
                 junta |= tem[u] & tem[w]
             n_misturar, idx = int(junta.sum()), idx[~junta]
             if not len(idx):
-                raise ValueError(f"nenhuma combinação para {refeicao} sem juntar {list(nao_misturar)}")
+                raise SemOpcoesSeguras(f"nenhuma combinação para {refeicao} sem juntar {list(nao_misturar)}")
         escala = float(np.clip(metas["energia_kcal"] / (metas.get("fracao", 0.3) * KCAL_REFERENCIA),
                                ESCALA_MIN, ESCALA_MAX))
         porcao = escala * np.column_stack([t.porcao_g.to_numpy()[idx[:, k]] for k, t in enumerate(tabelas)])

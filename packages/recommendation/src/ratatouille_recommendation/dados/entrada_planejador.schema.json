@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ratatouille-recommendation/entrada_planejador.schema.json",
   "title": "Entrada do planejador (Montador + Avaliador)",
-  "description": "O que o roteador/chatbot entrega ao planejador para montar o cardápio do dia. OBRIGATÓRIO: só dados_dri. Regras alimentares: restricoes + nao_misturar (+ nao_gosta). Nomes fora das listas são recusados (EntradaInvalida): o roteador traduz o que a pessoa escreveu (ex.: 'sigo kosher') para nomes destas listas; o planejador não interpreta texto livre, exceto em nao_gosta e avisos. Exemplos, em ordem: mínimo; pessoa que segue kosher; pessoa que come halal; vegetariana com alergia a amendoim que não gosta de jiló.",
+  "description": "O que o roteador/chatbot entrega ao planejador para montar o cardápio do dia. OBRIGATÓRIO: só dados_dri. Regras alimentares: restricoes + nao_misturar (+ nao_gosta). Nomes fora das listas são recusados (EntradaInvalida): o roteador traduz o que a pessoa escreveu (ex.: 'sigo kosher') para nomes destas listas; o planejador não interpreta texto livre, exceto em nao_gosta e avisos. Exemplos, em ordem: mínimo; pessoa que segue kosher; pessoa que come halal; vegetariana com alergia a amendoim que não gosta de jiló; entrada como o Guardião envia (PAL contínuo, 18 anos, alergia com o aviso de contaminação cruzada).",
   "type": "object",
   "required": ["dados_dri"],
   "additionalProperties": false,
@@ -14,7 +14,8 @@
     "dados_dri": {
       "type": "object",
       "description": "Dados para a calculadora de metas (energia, proteína, fibra, sódio).",
-      "required": ["sexo", "idade", "altura_cm", "peso_kg", "atividade"],
+      "required": ["sexo", "idade", "altura_cm", "peso_kg"],
+      "anyOf": [{ "required": ["atividade"] }, { "required": ["pal"] }],
       "additionalProperties": false,
       "properties": {
         "sexo": {
@@ -22,9 +23,9 @@
         },
         "idade": {
           "type": "integer",
-          "minimum": 19,
+          "minimum": 18,
           "maximum": 120,
-          "description": "Anos. Menores de 19 anos são recusados (encaminhar a nutricionista ou pediatra)."
+          "description": "Anos completos. Menores de 18 anos são recusados (encaminhar a nutricionista ou pediatra). Aos 18, usa as equações de adultos, com aviso."
         },
         "altura_cm": {
           "type": "number",
@@ -37,12 +38,20 @@
           "maximum": 300
         },
         "atividade": {
-          "enum": ["inativo", "pouco_ativo", "ativo", "muito_ativo"]
+          "enum": ["inativo", "sedentario", "pouco_ativo", "ativo", "muito_ativo"],
+          "description": "Categoria de atividade (sedentario = inativo). Informe atividade ou pal."
+        },
+        "pal": {
+          "type": "number",
+          "minimum": 1.4,
+          "maximum": 2.4,
+          "multipleOf": 0.01,
+          "description": "Nível de atividade física contínuo (1,40 a 2,40, passo 0,01), como o Guardião envia. Com pal, o método padrão é anjos (TMB × PAL exato); com eer2023, o PAL é enquadrado na categoria da DRI e isso sai nos avisos."
         },
         "metodo": {
           "enum": ["eer2023", "anjos"],
           "default": "eer2023",
-          "description": "eer2023 = DRI (americanos e canadenses); anjos = equação para adultos brasileiros."
+          "description": "eer2023 = DRI (americanos e canadenses); anjos = equação para adultos brasileiros. Padrão: eer2023 com atividade; anjos com pal."
         },
         "gestante": {
           "type": "boolean",
@@ -174,6 +183,20 @@
       },
       "restricoes": ["vegetariano", "alergia_amendoim"],
       "nao_gosta": ["jiló"]
+    },
+    {
+      "dados_dri": {
+        "sexo": "F",
+        "idade": 18,
+        "altura_cm": 160,
+        "peso_kg": 55,
+        "pal": 1.62
+      },
+      "regiao": "Sul",
+      "restricoes": ["alergia_amendoim"],
+      "avisos": [
+        "Alergia a amendoim: o Planejador tira o amendoim do cardápio, mas não garante a ausência de contaminação cruzada no preparo."
+      ]
     }
   ]
 }

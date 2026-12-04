@@ -1,0 +1,156 @@
+import { MockLanguageModelV4 } from "ai/test";
+import { describe, expect, it } from "vitest";
+
+import { type ClienteMontador, criarAgenteMontador, ErroMontador } from "../src";
+
+const uso = {
+  inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
+  outputTokens: { total: 1, text: 1, reasoning: undefined },
+};
+
+/** Uma LLM de mentira que devolve, em ordem, as respostas dadas (chamadas de ferramenta ou texto). */
+function llmRoteirizada(
+  roteiro: Array<{ ferramenta: string; entrada: object } | { texto: string }>,
+) {
+  const prompts: unknown[] = [];
+  let passo = 0;
+  const modelo = new MockLanguageModelV4({
+    doGenerate: async (opcoes) => {
+      prompts.push(opcoes.prompt);
+      const r = roteiro[Math.min(passo++, roteiro.length - 1)]!;
+      if ("texto" in r)
+        return {
+          content: [{ type: "text", text: r.texto }],
+          finishReason: { unified: "stop", raw: undefined },
+          usage: uso,
+          warnings: [],
+        };
+      return {
+        content: [
+          {
+            type: "tool-call",
+            toolCallId: `c${passo}`,
+            toolName: r.ferramenta,
+            input: JSON.stringify(r.entrada),
+          },
+        ],
+        finishReason: { unified: "tool-calls", raw: undefined },
+        usage: uso,
+        warnings: [],
+      };
+    },
+  });
+  return { modelo, prompts };
+}
+
+function clienteFalso(respostas: Record<string, unknown>) {
+  const chamadas: Array<{ sessaoId: string; tarefa: string; corpo?: object }> = [];
+  const cliente: ClienteMontador = {
+    criarSessao: async () => ({
+      sessao_id: "s1",
+      data: "2026-12-01",
+      refeicoes: ["almoco"],
+      energia_dia_kcal: 2000,
+      metodo_energia: "anjos",
+      restricoes: [],
+      avisos: [],
+      avisos_metas: [],
+    }),
+    tarefa: async (sessaoId, tarefa, corpo) => {
+      chamadas.push({ sessaoId, tarefa, corpo });
+      const r = respostas[tarefa];
+      if (r instanceof Error) throw r;
+      return r;
+    },
+  };
+  return { cliente, chamadas };
+}
+
+describe("agente do Montador", () => {
+  it("puxa a tarefa do SOM com os argumentos certos e responde com o resultado", async () => {
+    const { cliente, chamadas } = clienteFalso({
+      substitutos: { substitutos: [{ codigo: "C0042A", nome: "Batata doce, cozida" }] },
+    });
+    const { modelo, prompts } = llmRoteirizada([
+      {
+        ferramenta: "substitutos_som",
+        entrada: { refeicao: "almoco", posicao: 1, grupo: "carboidrato" },
+      },
+      { texto: "Pode trocar o arroz por batata doce cozida." },
+    ]);
+    const agente = criarAgenteMontador({ modelo, cliente, sessaoId: "s1" });
+
+    const r = await agente.generate({ prompt: "não tenho arroz, troca o da opção 2 do almoço" });
+
+    expect(chamadas).toEqual([
+      {
+        sessaoId: "s1",
+        tarefa: "substitutos",
+        corpo: { refeicao: "almoco", posicao: 1, grupo: "carboidrato", n: 5 },
+      },
+    ]);
+    expect(r.text).toBe("Pode trocar o arroz por batata doce cozida.");
+    expect(JSON.stringify(prompts[1])).toContain("C0042A"); // o resultado da tarefa voltou para a LLM
+  });
+
+  it("devolve o erro da tarefa para a LLM em vez de quebrar a conversa", async () => {
+    const { cliente } = clienteFalso({
+      escolher: new ErroMontador(422, "nenhuma opção mostrada ainda para lanche"),
+    });
+    const { modelo, prompts } = llmRoteirizada([
+      { ferramenta: "registrar_escolha", entrada: { refeicao: "lanche", posicao: 0 } },
+      { texto: "Primeiro preciso mostrar as opções do lanche." },
+    ]);
+    const r = await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "escolhi a 1 do lanche",
+    });
+
+    expect(JSON.stringify(prompts[1])).toContain("nenhuma opção mostrada ainda para lanche");
+    expect(r.text).toContain("lanche");
+  });
+
+  it("recusa argumentos fora do contrato antes de chamar a API", async () => {
+    const { cliente, chamadas } = clienteFalso({});
+    const { modelo } = llmRoteirizada([
+      { ferramenta: "opcoes_refeicao", entrada: { refeicao: "ceia" } },
+      { texto: "Essa refeição não existe." },
+    ]);
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "opções da ceia",
+    });
+    expect(chamadas).toEqual([]);
+  });
+
+  it("contrato com o Guardião: avisos e falta de opção segura chegam à LLM, que não inventa", async () => {
+    const aviso = "Alergia a amendoim: não há garantia contra contaminação cruzada no preparo.";
+    const { cliente } = clienteFalso({
+      opcoes: {
+        refeicao: "Lanche",
+        sem_opcoes_seguras: true,
+        motivo: "nenhum alimento permitido para algum grupo de lanche",
+        opcoes: [],
+        avisos: [aviso],
+        avisos_metas: [],
+      },
+    });
+    const { modelo, prompts } = llmRoteirizada([
+      { ferramenta: "opcoes_refeicao", entrada: { refeicao: "lanche" } },
+      { texto: "Não há opção de lanche que respeite as restrições do seu perfil." },
+    ]);
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({ prompt: "e o lanche?" });
+
+    const segundo = JSON.stringify(prompts[1]);
+    expect(segundo).toContain("sem_opcoes_seguras");
+    expect(segundo).toContain("contaminação cruzada no preparo");
+    expect(segundo).toContain("nunca pode ser omitido"); // a regra está nas instruções do agente
+  });
+
+  it("para depois de maxPassos mesmo se a LLM continuar chamando ferramentas", async () => {
+    const { cliente, chamadas } = clienteFalso({ dia: { refeicoes: {} } });
+    const { modelo } = llmRoteirizada([{ ferramenta: "plano_do_dia", entrada: {} }]);
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1", maxPassos: 3 }).generate({
+      prompt: "cardápio",
+    });
+    expect(chamadas).toHaveLength(3);
+  });
+});
