@@ -13,3 +13,8 @@ packages/agents/
 
 O Planejador usa ferramentas determinísticas, sem LLM. O catálogo `despensa.csv`
 continua ausente. Configurações de ambiente e serviços permanecem em `infra/`.
+
+O [adaptador LLM TypeScript](../montador-agent/README.md) consulta esse motor pela
+[FastAPI temporária](../../apps/ai-api/README.md), usando o executor e as regras
+atuais. A futura migração do transporte para Django preservará essas ferramentas.
+O web-app ainda não usa essa integração.

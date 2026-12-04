@@ -4,7 +4,7 @@
 
 - Monorepo pnpm para um app de planejamento alimentar.
 - `apps/web` é o produto implementado: Next.js, TypeScript, interface e backend. A demo usa dados locais; ainda não há integração real de IA nem validação clínica.
-- `packages/agents/agent-planejador` implementa o Planejador determinístico, migrado de `packages/recommendation` (agora compatibilidade). A Nutripédia e o conteúdo anterior estão isolados em `packages/agents/example`. O catálogo `despensa.csv` está ausente. Integrações com web, `apps/ai-api`, `apps/ai-worker`, rede neural e `packages/ai-client` continuam futuras; confira o código antes de descrevê-las como funcionais.
+- `packages/agents/agent-planejador` implementa o Planejador determinístico, migrado de `packages/recommendation` (agora compatibilidade). A Nutripédia e o conteúdo anterior estão isolados em `packages/agents/example`. O catálogo `despensa.csv` está ausente. O cliente LLM TypeScript em `packages/montador-agent` usa o executor pela FastAPI temporária de `apps/ai-api`, somente local; esse transporte será substituído por Django. Integrações com web, `apps/ai-worker`, rede neural e `packages/ai-client` continuam futuras; confira o código antes de descrevê-las como funcionais.
 - Leia o README mais próximo da tarefa. Use [`docs/architecture.md`](docs/architecture.md) para decisões entre domínios e [`infra/README.md`](infra/README.md) para inicialização.
 
 ## Princípios

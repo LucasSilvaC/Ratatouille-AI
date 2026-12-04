@@ -1,11 +1,22 @@
-"""Entrada estruturada para ferramentas; futura seleção por LLM usa a mesma porta."""
+"""Entrada estruturada compartilhada pela CLI e pelo adaptador HTTP/LLM."""
 from copy import deepcopy
 from datetime import date
+from decimal import Decimal
+import json
+from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
 from .agent import Planejador
 from .tools.catalogo import CONTRATOS, listar_ferramentas
+
+
+def validar_entrada_planejador(entrada: dict) -> None:
+    """Valida o contrato JSON com precisão decimal para o passo de 0,01 do PAL."""
+    caminho = Path(__file__).parent / "data" / "entrada_planejador.schema.json"
+    schema = json.loads(caminho.read_text(encoding="utf-8"), parse_float=Decimal)
+    valores = json.loads(json.dumps(entrada, allow_nan=False), parse_float=Decimal)
+    Draft202012Validator(schema).validate(valores)
 
 
 class ExecutorPlanejador:

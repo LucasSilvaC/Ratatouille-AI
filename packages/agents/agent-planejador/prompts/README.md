@@ -1,6 +1,8 @@
-# Instruções para integração futura
+# Instruções para integração LLM
 
-Ainda não há prompts executados. Quando houver uma LLM:
+As instruções executadas estão em
+[`montador-agent/src/agente.ts`](../../../montador-agent/src/agente.ts).
+O adaptador segue estas regras:
 
 - Traduzir solicitações para os schemas do catálogo de ferramentas.
 - Usar IDs do catálogo e somente opções realmente exibidas.

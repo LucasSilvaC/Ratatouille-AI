@@ -2,19 +2,20 @@
 
 ## Estado atual e destino
 
-O monorepo contém o web-app Next.js funcional em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo e questionários. `packages/agents/agent-planejador` implementa o Planejador determinístico, suas ferramentas nutricionais e ML clássico, migrados de `packages/recommendation`. O conteúdo anterior (Nutripédia RAG, protótipos e estrutura planejada) está isolado em `packages/agents/example`, como distribuição e namespace próprios. `recommendation` é uma camada de compatibilidade. Esses módulos Python ainda não estão integrados ao web-app; o catálogo despensa.csv está ausente. A API FastAPI, o worker e a integração de IA ao produto permanecem planejados; não há validação clínica.
+O monorepo contém o web-app Next.js funcional em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo e questionários. `packages/agents/agent-planejador` implementa o Planejador determinístico, suas ferramentas nutricionais e ML clássico, migrados de `packages/recommendation`. O conteúdo anterior (Nutripédia RAG, protótipos e estrutura planejada) está isolado em `packages/agents/example`, como distribuição e namespace próprios. `recommendation` é uma camada de compatibilidade. Esses módulos Python ainda não estão integrados ao web-app; o catálogo despensa.csv está ausente. `apps/ai-api` implementa uma FastAPI temporária local para o cliente LLM TypeScript em `packages/montador-agent`; o transporte será substituído por Django. Worker e integração de IA ao produto permanecem planejados; não há validação clínica.
 
 ```text
 apps/
   web/          Next.js, interface e backend do produto
   api/          Django REST Framework, contas, catálogo e questionários
-  ai-api/       Futuro FastAPI
+  ai-api/       FastAPI temporária local do Planejador; substituir por Django
   ai-worker/    Futuros jobs assíncronos
 packages/
   agents/
     agent-planejador/  Planejador, ferramentas, estado, memória e CLI
     example/           Nutripédia e conteúdo anterior isolado
   recommendation/  Imports legados que delegam ao Planejador de agents
+  montador-agent/  Cliente LLM TypeScript e porta HTTP para o Planejador
   neural/       Features, treinamento, inferência e avaliação
   ai-client/    Futuro cliente TypeScript gerado
 contracts/      Futuro OpenAPI exportado e contratos de eventos
@@ -45,11 +46,12 @@ flowchart TD
     Web --> ProductDB[(Dados do produto)]
     Client[Cliente da API] --> Django[API Django]
     Django --> DjangoDB[(Banco da API Django)]
-    Web -. HTTP autenticado .-> API[Futura API Python]
-    API -. importa .-> Agents[agents]
+    Web -. HTTP autenticado futuro .-> API[FastAPI temporária local]
+    API --> Agents[agents]
     API -. importa .-> Recommendation[recommendation]
     Recommendation --> Agents
     Agents --> Tools[Ferramentas nutricionais e ML local]
+    LLM[Montador LLM TypeScript] --> API[FastAPI temporária local]
     Tools -. futura porta de afinidade .-> Neural[neural]
     API -. publica jobs .-> Queue[Futura fila]
     Queue -. consome .-> Worker[Futuro worker]
@@ -66,7 +68,11 @@ pontilhadas representam integrações futuras. A implementação canônica fica 
 Nessa raiz, `agent.py` coordena ferramentas;
 `executor.py` valida chamadas por um registro fechado de JSON Schemas; `state.py`
 mantém cache/opções da sessão e `memory.py` exporta/restaura preferências LinUCB.
-`models/`, `prompts/` e `api/` documentam extensões futuras, sem LLM ou servidor.
+`models/`, `prompts/` e `api/` apontam para o adaptador LLM TypeScript e a FastAPI
+temporária, que executa as ferramentas pelo `ExecutorPlanejador`. A LLM não
+participa das regras nutricionais. A porta `ClienteMontador` permite substituir
+o transporte por Django sem alterar a orquestração da LLM. O perfil aceita idade
+a partir de 18 e PAL contínuo, usando Anjos por padrão quando PAL é informado.
 Uma instância pertence a uma pessoa/sessão e não oferece execução concorrente.
 O namespace `ratatouille_agents_example` não é importado pelo agente principal.
 

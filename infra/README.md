@@ -61,12 +61,51 @@ Selecionar serviços não para os que já estão em execução. `pnpm infra:down
 o stack inteiro e preserva os volumes.
 
 O Planejador foi migrado para `packages/agents/agent-planejador`, com biblioteca Python e CLI local
-(`planejador`), sem servidor HTTP ou processo contínuo. `packages/recommendation`
+(`planejador`). `packages/recommendation`
 mantém os imports antigos. Instalação, ferramentas e limitação do catálogo estão no
-[guia dos agentes](../packages/agents/README.md). Não precisa de serviço Compose;
-sua integração ao produto ainda está planejada. O treinamento SOM é uma tarefa
+[guia dos agentes](../packages/agents/README.md). O adaptador FastAPI temporário e
+o cliente LLM têm execução local descrita abaixo, sem serviço Compose;
+a integração ao web-app ainda está planejada. O treinamento SOM é uma tarefa
 pontual. A Nutripédia anterior está isolada em `packages/agents/example` e continua
 usando `infra/.env`.
+
+### Montador LLM e FastAPI temporária
+
+O adaptador `apps/ai-api` atende o cliente `packages/montador-agent` usando o
+Planejador atual. Será substituído pela API Django. Com Python 3.11+ em um
+ambiente virtual ativo, instale pela raiz:
+
+```powershell
+python -m pip install -e "packages/agents/agent-planejador[dev]" -e "apps/ai-api[dev]"
+pnpm install --frozen-lockfile
+```
+
+Configure em `infra/.env` o caminho absoluto `AI_API_DESPENSA` para o CSV completo
+compatível com o Planejador. Esse catálogo está ausente do repositório; sem ele,
+criar uma sessão retorna 503. Configure `OPENAI_API_KEY` para a conversa real e,
+opcionalmente, `MONTADOR_ENTRADA` com o caminho absoluto de um perfil JSON.
+O cliente usa `AI_API_URL=http://127.0.0.1:8100` por padrão. Em dois terminais:
+
+```powershell
+pnpm ai:api
+pnpm montador:conversa
+```
+
+Ambos os atalhos carregam `infra/.env`. A API inicia em `127.0.0.1:8100`, com
+um worker e sem logs de acesso. Não possui autenticação; deve permanecer local.
+As sessões ficam em memória e as operações do motor são serializadas.
+`AI_API_MAX_SESSOES` limita o número de sessões. O health check é `/health` e o
+OpenAPI fica em `/docs`. Os testes não precisam de chave nem do catálogo completo:
+
+```powershell
+python -m pytest packages/agents/agent-planejador/tests -m "not catalogo"
+python -m pytest apps/ai-api/tests
+pnpm --filter @ratatouille/montador-agent test
+pnpm --filter @ratatouille/montador-agent typecheck
+```
+
+Veja os contratos e limitações no [guia da API temporária](../apps/ai-api/README.md)
+e no [guia do adaptador LLM](../packages/montador-agent/README.md).
 
 Novos serviços opcionais podem ser agrupados com Compose Profiles quando houver
 implementações que justifiquem esses grupos. Até lá, a seleção por serviço mantém

@@ -6,9 +6,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from jsonschema import Draft202012Validator, ValidationError
+from jsonschema import ValidationError
 
-from . import CAMINHO_SCHEMA_ENTRADA, ExecutorPlanejador, Planejador
+from . import ExecutorPlanejador, Planejador
+from .executor import validar_entrada_planejador
 from .tools.catalogo import listar_ferramentas
 
 
@@ -35,8 +36,7 @@ def main() -> int:
         parser.error("informe entrada.json ou --listar-ferramentas")
     try:
         entrada = json.loads(args.entrada.read_text(encoding="utf-8"))
-        schema = json.loads(CAMINHO_SCHEMA_ENTRADA.read_text(encoding="utf-8"))
-        Draft202012Validator(schema).validate(entrada)
+        validar_entrada_planejador(entrada)
         argumentos = json.loads(args.argumentos)
         despensa = None
         if args.despensa is not None:

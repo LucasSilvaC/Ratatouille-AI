@@ -17,7 +17,8 @@ Trocar um alimento de uma opção pelo mapa SOM (som.py):
 
 A entrada é o JSON descrito em data/entrada_planejador.schema.json (o que o roteador/chatbot preenche).
 Só "dados_dri" é obrigatório. Nomes de restrição fora das listas levantam EntradaInvalida; perfis fora do escopo
-da calculadora (menores de 19 anos, gestantes, lactantes) levantam ForaDoEscopo.
+da calculadora (menores de 18 anos, gestantes, lactantes) levantam ForaDoEscopo.
+Atividade aceita categoria ou PAL contínuo de 1,40 a 2,40.
 
 Fluxo de cada refeição:
     calculadora DRI (metas da refeição) -> Montador (combinações seguras, gramas ajustadas às metas)
@@ -41,6 +42,7 @@ from .tools.geracao_cardapio.montador_combinacoes import (
     GRUPOS_REFEICAO,
     NOMES_REFEICAO,
     MontadorIngredientes,
+    SemOpcoesSeguras,
     sem_acento,
     serve_no_prato,
     subtipo,
@@ -67,10 +69,11 @@ def metas_do_perfil(dados_dri: dict) -> dict:
         float(dados_dri["idade"]),
         float(dados_dri["altura_cm"]),
         float(dados_dri["peso_kg"]),
-        dados_dri["atividade"],
+        dados_dri.get("atividade"),
         gestante=bool(dados_dri.get("gestante")),
         amamentando=bool(dados_dri.get("amamentando")),
-        metodo=dados_dri.get("metodo") or "eer2023",
+        metodo=dados_dri.get("metodo"),
+        pal=dados_dri.get("pal"),
     )
 
 
@@ -259,7 +262,11 @@ class Planejador:
             raise ValueError(f"refeição desconhecida: {refeicao}; use uma de: {', '.join(self.refeicoes)}")
 
         metas_refeicao = self.metas["refeicoes"][refeicao]
-        combinacoes = self._obter_combinacoes(refeicao, metas_refeicao)
+        try:
+            combinacoes = self._obter_combinacoes(refeicao, metas_refeicao)
+        except SemOpcoesSeguras as erro:
+            self.mostradas.pop(refeicao, None)
+            return self._sem_opcoes(refeicao, metas_refeicao, str(erro), {})
         opcoes_selecionadas, resumo_avaliacao = self.avaliador.tres_opcoes(
             combinacoes, refeicao, metas_refeicao, politica
         )
@@ -269,12 +276,23 @@ class Planejador:
             "nivel_restricoes": combinacoes.attrs.get("nivel_restricoes"),
             "descartadas": combinacoes.attrs.get("descartadas", {}),
         }
+        if opcoes_selecionadas.empty:
+            self.mostradas.pop(refeicao, None)
+            return self._sem_opcoes(refeicao, metas_refeicao,
+                                   "todas as combinações foram barradas pelas travas de segurança do Avaliador",
+                                   avaliacao)
         return {
             "refeicao": NOMES_REFEICAO[refeicao],
             "metas": metas_refeicao,
             "avaliacao": avaliacao,
+            "sem_opcoes_seguras": False,
             "opcoes": [_formatar_opcao_resposta(opcao, metas_refeicao) for _, opcao in opcoes_selecionadas.iterrows()],
         }
+
+    @staticmethod
+    def _sem_opcoes(refeicao: str, metas: dict, motivo: str, resumo: dict) -> dict:
+        return {"refeicao": NOMES_REFEICAO[refeicao], "metas": metas, "avaliacao": resumo,
+                "sem_opcoes_seguras": True, "motivo": motivo, "opcoes": []}
 
     def dia(self, politica: str = "bandit") -> dict:
         """Retorna metas do dia, avisos e as 3 opções de cada refeição."""
@@ -288,9 +306,15 @@ class Planejador:
 
     def escolher(self, refeicao: str, posicao: int):
         """posicao: 0, 1 ou 2 (opção escolhida entre as últimas mostradas para essa refeição)."""
+        self._mostrada(refeicao, posicao)
+        self.avaliador.registrar_escolha(refeicao, self.mostradas[refeicao], posicao)
+
+    def _mostrada(self, refeicao: str, posicao: int) -> pd.Series:
         if refeicao not in self.mostradas:
             raise ValueError(f"nenhuma opção mostrada ainda para {refeicao}")
-        self.avaliador.registrar_escolha(refeicao, self.mostradas[refeicao], posicao)
+        if not 0 <= posicao < len(self.mostradas[refeicao]):
+            raise ValueError(f"posição {posicao} inválida: há {len(self.mostradas[refeicao])} opções em {refeicao}")
+        return self.mostradas[refeicao].iloc[posicao]
 
     def estado(self) -> dict:
         """O que o Avaliador aprendeu (A e b por refeição), em listas, para guardar por usuário."""
@@ -348,8 +372,11 @@ class Planejador:
 
     def _obter_item_da_opcao(self, refeicao: str, posicao: int, grupo: str) -> dict:
         """Localiza o item do grupo informado dentro da opção exibida na posição dada."""
-        opcao = self.mostradas[refeicao].iloc[posicao]
-        return next(item for item in opcao.itens if item["grupo"] == grupo)
+        opcao = self._mostrada(refeicao, posicao)
+        item = next((item for item in opcao.itens if item["grupo"] == grupo), None)
+        if item is None:
+            raise ValueError(f"a opção {posicao} de {refeicao} não tem item do grupo {grupo}")
+        return item
 
     def _filtrar_candidatos_substitutos(
         self,
@@ -487,6 +514,9 @@ class Planejador:
         A opção trocada substitui a antiga entre as mostradas, então escolher() registra a troca e o bandit
         aprende com a opção como ela ficou. Levanta ValueError se a troca não passar na trava."""
         _ = self.som  # garante o mapa e a tabela carregados
+        self._obter_item_da_opcao(refeicao, posicao, grupo)
+        if codigo_novo not in self._tabela.index:
+            raise ValueError(f"código desconhecido: {codigo_novo}")
         linha_trocada = self._simular_troca_item(refeicao, posicao, grupo, codigo_novo)
         motivo_veto = linha_trocada.motivo_veto.iloc[0]
         if motivo_veto:

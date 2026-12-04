@@ -49,6 +49,10 @@ from .despensa import (
 NUTRIENTES = ["energia_kcal", "proteina_g", "carboidrato_total_g", "lipidios_g", "fibra_g", "sodio_mg"]
 
 
+class SemOpcoesSeguras(ValueError):
+    """Nenhuma combinação respeita as restrições da pessoa nesta refeição."""
+
+
 class MontadorIngredientes:
     """Combina itens da despensa por refeição e ajusta porções às metas DRI."""
 
@@ -105,7 +109,7 @@ class MontadorIngredientes:
         qtd_descartada = int(combina_proibido.sum())
         indices_filtrados = indices[~combina_proibido]
         if not len(indices_filtrados):
-            raise ValueError(f"nenhuma combinação para {refeicao} sem juntar {list(nao_misturar)}")
+            raise SemOpcoesSeguras(f"nenhuma combinação para {refeicao} sem juntar {list(nao_misturar)}")
         return indices_filtrados, qtd_descartada
 
     def combinacoes(
@@ -121,7 +125,7 @@ class MontadorIngredientes:
         rng = np.random.default_rng(semente) if semente is not None else None
         tabelas_grupos = [self.itens(refeicao, grupo, vetar_item, rng) for grupo in grupos]
         if any(tabela.empty for tabela in tabelas_grupos):
-            raise ValueError(f"despensa sem itens para {refeicao} em {self.regiao}")
+            raise SemOpcoesSeguras(f"nenhum alimento permitido para algum grupo de {refeicao} em {self.regiao}")
 
         indices = np.array(list(itertools.product(*[range(len(tabela)) for tabela in tabelas_grupos])))
         codigos_matriz = np.column_stack(

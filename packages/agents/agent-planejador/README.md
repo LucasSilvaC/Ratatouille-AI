@@ -62,6 +62,12 @@ estado = executor.executar("estado")
 # O consumidor pode guardar estado e repassá-lo como estado_bandit=estado.
 ```
 
+Perfis a partir de 18 anos são aceitos; aos 18, a resposta avisa que usa equações
+de adultos. Gestantes, lactantes e menores de 18 continuam fora do escopo.
+`dados_dri` aceita `atividade` ou `pal` contínuo (1,40–2,40, passo 0,01).
+Com PAL, Anjos é o padrão e usa seu valor exato; sem PAL, o padrão é EER 2023.
+EER explícito com PAL informa o enquadramento em categoria.
+
 As ferramentas são `metas`, `dia`, `opcoes`, `escolher`, `substitutos`, `trocar`,
 `estado` e `novo_dia`. `executor.ferramentas()` fornece os contratos independentes
 de provedor. Escolha e troca exigem opções já exibidas na mesma sessão;
@@ -69,9 +75,12 @@ de provedor. Escolha e troca exigem opções já exibidas na mesma sessão;
 LinUCB, sem perfil, catálogo, opções exibidas ou gerador aleatório.
 Os métodos Python originais continuam disponíveis, inclusive `explicar`.
 
-Nenhuma restrição pode ser desativada pelos argumentos das ferramentas. Uma
-futura LLM selecionará chamadas estruturadas; os filtros e a revalidação de trocas
-continuarão obrigatórios. A integração com web/API/worker e a validação clínica
+Nenhuma restrição pode ser desativada pelos argumentos das ferramentas. Quando
+não há candidatos permitidos, `opcoes` retorna `sem_opcoes_seguras=true`, motivo
+e lista vazia. O [adaptador LLM](../../montador-agent/README.md) seleciona chamadas
+estruturadas pela [FastAPI temporária](../../../apps/ai-api/README.md); filtros e
+revalidação de trocas continuam obrigatórios no executor. A substituição desse
+transporte por Django está prevista. Integração com web/worker e validação clínica
 permanecem futuras.
 
 ## Validar
@@ -83,7 +92,8 @@ python -m pytest packages/agents/agent-planejador/tests             # suíte com
 ```
 
 Os testes novos usam uma despensa reduzida construída com registros reais da TBCA.
-O marcador `catalogo` seleciona os 29 casos que já dependiam do arquivo ausente;
+O marcador `catalogo` seleciona os 30 casos que dependem do arquivo ausente,
+incluindo o novo exemplo de entrada do Guardião;
 não há skip automático. Para treinar novamente o SOM, instale
 `packages/agents/agent-planejador[som]` e execute `python packages/agents/agent-planejador/scripts/treinar_som.py`.
 

@@ -7,18 +7,19 @@ módulos iniciais de recomendação alimentar, além de estruturas para capacida
 
 ## Estrutura
 
-| Pasta                            | Responsabilidade                                                              | Estado                                |
-| -------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------- |
-| `apps/web`                       | Interface e backend Next.js, Drizzle e testes                                 | Implementado                          |
-| [`apps/api`](apps/api/README.md) | API Django REST Framework para autenticação, alimentos, perguntas e respostas | Implementado                          |
-| `apps/ai-api`                    | API Python/FastAPI                                                            | Somente documentação                  |
-| `apps/ai-worker`                 | Execução assíncrona e jobs                                                    | Somente documentação                  |
-| `packages/agents`                | Planejador determinístico; conteúdo anterior isolado em `example/`            | Sem integração ao app; falta despensa |
-| `packages/recommendation`        | Compatibilidade de imports com o Planejador migrado para `agents`             | Camada de transição                   |
-| `packages/neural`                | Treinamento e inferência de afinidade                                         | Somente documentação                  |
-| `packages/ai-client`             | Cliente TypeScript gerado da API                                              | Somente documentação                  |
-| `contracts`                      | Contratos OpenAPI e eventos                                                   | Somente documentação                  |
-| `infra`                          | Inicialização, Docker, Compose e configuração operacional                     | Implementado para o stack atual       |
+| Pasta                                                          | Responsabilidade                                                              | Estado                                  |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------- |
+| `apps/web`                                                     | Interface e backend Next.js, Drizzle e testes                                 | Implementado                            |
+| [`apps/api`](apps/api/README.md)                               | API Django REST Framework para autenticação, alimentos, perguntas e respostas | Implementado                            |
+| [`apps/ai-api`](apps/ai-api/README.md)                         | Adaptador FastAPI temporário do Planejador, a substituir por Django           | Implementado para uso local             |
+| `apps/ai-worker`                                               | Execução assíncrona e jobs                                                    | Somente documentação                    |
+| `packages/agents`                                              | Planejador determinístico; conteúdo anterior isolado em `example/`            | Sem integração ao app; falta despensa   |
+| [`packages/montador-agent`](packages/montador-agent/README.md) | Adaptador LLM TypeScript para as ferramentas do Planejador                    | Implementado, sem integração ao web-app |
+| `packages/recommendation`                                      | Compatibilidade de imports com o Planejador migrado para `agents`             | Camada de transição                     |
+| `packages/neural`                                              | Treinamento e inferência de afinidade                                         | Somente documentação                    |
+| `packages/ai-client`                                           | Cliente TypeScript gerado da API                                              | Somente documentação                    |
+| `contracts`                                                    | Contratos OpenAPI e eventos                                                   | Somente documentação                    |
+| `infra`                                                        | Inicialização, Docker, Compose e configuração operacional                     | Implementado para o stack atual         |
 
 Consulte [a arquitetura](docs/architecture.md), o [guia de infraestrutura](infra/README.md)
 e os README.md de cada pasta. Toda inicialização de serviços deve ser centralizada em
