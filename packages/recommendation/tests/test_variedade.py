@@ -194,3 +194,23 @@ def test_faz_papel_no_grupo_olha_o_alimento_e_nao_o_preparo(descricao, grupo, fi
     from ratatouille_recommendation.montador import faz_papel_no_grupo
 
     assert faz_papel_no_grupo(descricao, grupo) is fica
+
+
+def test_diversidade_volta_sem_pratos_de_dois_grupos():
+    """A diversidade entra em todos os grupos, mas fora da proteína não traz prato com carne, peixe, feijão ou ovo."""
+    from ratatouille_recommendation.montador import PRATO_DE_DOIS_GRUPOS, sem_acento, sem_parenteses
+    from ratatouille_recommendation.restricoes import tipos_do_alimento
+
+    vieram = set()
+    for regiao in ("Norte", "Nordeste", "Sudeste", "Sul"):
+        m = MontadorIngredientes(regiao=regiao)
+        so_div = set(m.diversidade.codigo) - set(m.d.codigo)
+        for semente in range(5):
+            for refeicao in ("cafe_da_manha", "almoco", "lanche", "jantar"):
+                for grupo in ("carboidrato", "legumes", "fruta"):
+                    t = m.itens(refeicao, grupo, rng=np.random.default_rng(semente))
+                    for descricao in t[t.codigo.isin(so_div)].descricao:
+                        vieram.add(grupo)
+                        assert not {"carne", "ave", "peixe", "frutos_do_mar"} & tipos_do_alimento(sem_acento(descricao))
+                        assert not PRATO_DE_DOIS_GRUPOS.search(sem_parenteses(descricao)), descricao
+    assert vieram == {"carboidrato", "legumes", "fruta"}
