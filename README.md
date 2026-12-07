@@ -2,8 +2,9 @@
 
 <img src="apps/web/public/brand/ratatouille-ai.svg" alt="Logo do RatatouilleAI: silhueta de Remy com touca de chef" width="112" height="112" />
 
-Monorepo com web-app Next.js, API Django, Nutripédia RAG para linha de comando e
-módulos iniciais de recomendação alimentar, além de estruturas para capacidades futuras de IA.
+Monorepo com web-app Next.js, API Django e Nutripédia RAG, disponível na CLI e no
+protótipo local do Guardião. Também inclui módulos iniciais de recomendação alimentar e
+estruturas para capacidades futuras de IA.
 
 ## Estrutura
 
@@ -13,7 +14,7 @@ módulos iniciais de recomendação alimentar, além de estruturas para capacida
 | [`apps/api`](apps/api/README.md) | API Django REST Framework para autenticação, alimentos, perguntas e respostas | Implementado                    |
 | `apps/ai-api`                    | API Python/FastAPI                                                            | Somente documentação            |
 | `apps/ai-worker`                 | Execução assíncrona e jobs                                                    | Somente documentação            |
-| `packages/agents`                | Nutripédia RAG para CLI; demais agentes ainda planejados                      | Parcial                         |
+| `packages/agents`                | Nutripédia RAG e sugestão preliminar do GPT-6 Luna no protótipo local do Guardião | Parcial                         |
 | `packages/recommendation`        | Módulos Python de restrições, planejamento e avaliação de planos              | Inicial, sem integração ao app  |
 | `packages/neural`                | Treinamento e inferência de afinidade                                         | Somente documentação            |
 | `packages/ai-client`             | Cliente TypeScript gerado da API                                              | Somente documentação            |

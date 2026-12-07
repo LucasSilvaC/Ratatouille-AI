@@ -1,6 +1,6 @@
 """Contratos e núcleo determinístico inicial do Guardião.
 
-Integrações com LLM, Nutripédia e Planejador são injetadas em etapas posteriores.
+Sugestões de LLM e dados do Planejador não alteram as decisões deste núcleo.
 """
 
 from __future__ import annotations
@@ -103,6 +103,34 @@ class TipoPendenciaGuardiao(StrEnum):
     AVALIACAO_EXTERNA = "AVALIACAO_EXTERNA"
 
 
+class ClassificacaoPoliticaSugerida(StrEnum):
+    ATENDE = "ATENDE"
+    NAO_ATENDE = "NAO_ATENDE"
+    INCONCLUSIVO = "INCONCLUSIVO"
+
+
+class FundamentacaoSugestaoPolitica(StrEnum):
+    EXPLICITA = "EXPLICITA"
+    INFERIDA = "INFERIDA"
+    INCONCLUSIVA = "INCONCLUSIVA"
+
+
+class EstadoExtracaoSugestao(StrEnum):
+    NAO_SOLICITADA = "NAO_SOLICITADA"
+    CONCLUIDA = "CONCLUIDA"
+    INDISPONIVEL = "INDISPONIVEL"
+
+
+class EstadoSugestaoPolitica(StrEnum):
+    PENDENTE_AVALIACAO = "PENDENTE_AVALIACAO"
+
+
+class CategoriaConsultaNutripedia(StrEnum):
+    ALERGIA = "alergia"
+    INTOLERANCIA = "intolerância"
+    CONDICAO_SAUDE = "condição de saúde"
+
+
 class EstadoPendenciaGuardiao(StrEnum):
     ABERTA = "ABERTA"
     RESOLVIDA = "RESOLVIDA"
@@ -185,6 +213,49 @@ class ReferenciaFonte(ModeloEstrito):
     trecho: str | None = None
 
 
+class RegraSugeridaGuardiao(ModeloEstrito):
+    descricao: str = Field(min_length=1)
+    fontes: list[ReferenciaFonte] = Field(min_length=1)
+
+
+class SugestaoPoliticaGuardiao(ModeloEstrito):
+    estado: EstadoSugestaoPolitica = EstadoSugestaoPolitica.PENDENTE_AVALIACAO
+    politica_sugerida: ClassificacaoPoliticaSugerida
+    fundamentacao: FundamentacaoSugestaoPolitica
+    justificativa: str = Field(min_length=1)
+    regras_sugeridas: list[RegraSugeridaGuardiao] = Field(default_factory=list)
+    fontes: list[ReferenciaFonte] = Field(min_length=1)
+    modelo: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validar_fundamentacao(self) -> SugestaoPoliticaGuardiao:
+        inconclusiva = (
+            self.politica_sugerida == ClassificacaoPoliticaSugerida.INCONCLUSIVO
+        )
+        fundamentacao_inconclusiva = (
+            self.fundamentacao == FundamentacaoSugestaoPolitica.INCONCLUSIVA
+        )
+        if inconclusiva != fundamentacao_inconclusiva:
+            raise ValueError(
+                "política e fundamentação devem concordar quando a sugestão for inconclusiva"
+            )
+        return self
+
+
+class RespostaNutripediaGuardiao(ModeloEstrito):
+    categoria: CategoriaConsultaNutripedia
+    declaracao: str = Field(min_length=1)
+    texto: str = Field(min_length=1)
+    modelo: str = Field(min_length=1)
+    recusou: bool
+    citou_fonte: bool
+    fontes: list[ReferenciaFonte] = Field(default_factory=list)
+    sugestao_politica: SugestaoPoliticaGuardiao | None = None
+    estado_extracao_sugestao: EstadoExtracaoSugestao = (
+        EstadoExtracaoSugestao.NAO_SOLICITADA
+    )
+
+
 class ProvenienciaRestricao(ModeloEstrito):
     tipo: TipoOrigemRestricao
     referencia: str = Field(min_length=1)
@@ -256,6 +327,7 @@ class ResultadoGuardiao(ModeloEstrito):
     perfil_validado: CadastroGuardiao
     restricoes: list[RestricaoGuardiao] = Field(default_factory=list)
     ingredientes_excluidos: list[IngredienteExcluido] = Field(default_factory=list)
+    respostas_nutripedia: list[RespostaNutripediaGuardiao] = Field(default_factory=list)
     orientacoes_seguranca: list[OrientacaoSeguranca] = Field(default_factory=list)
     alertas: list[AlertaGuardiao] = Field(default_factory=list)
     pendencias: list[PendenciaGuardiao] = Field(default_factory=list)
@@ -377,10 +449,15 @@ def validar_cadastro(
 __all__ = [
     "AlertaGuardiao",
     "CadastroGuardiao",
+    "CategoriaConsultaNutripedia",
+    "ClassificacaoPoliticaSugerida",
     "EstiloAlimentar",
     "EstadoPendenciaGuardiao",
+    "EstadoExtracaoSugestao",
+    "EstadoSugestaoPolitica",
     "FaixaIMC",
     "FaixaPAL",
+    "FundamentacaoSugestaoPolitica",
     "IngredienteExcluido",
     "JustificativaGuardiao",
     "OrientacaoSeguranca",
@@ -388,12 +465,15 @@ __all__ = [
     "PoliticaAtendimento",
     "ProvenienciaRestricao",
     "ReferenciaFonte",
+    "RegraSugeridaGuardiao",
+    "RespostaNutripediaGuardiao",
     "RespostaFichaRAG",
     "ResultadoConsultaRAG",
     "ResultadoGuardiao",
     "Refeicao",
     "RestricaoGuardiao",
     "StatusAtendimento",
+    "SugestaoPoliticaGuardiao",
     "TipoOrigemRestricao",
     "TipoPendenciaGuardiao",
     "TipoRelacaoIngrediente",

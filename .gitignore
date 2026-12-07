@@ -58,4 +58,5 @@ __pycache__/
 packages/agents/data/nutripedia/pdfs/
 packages/agents/data/nutripedia/indice/
 packages/agents/evals/nutripedia/resultados/
+packages/agents/evals/guardiao/resultados/
 *.egg-info/

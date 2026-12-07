@@ -1,5 +1,8 @@
 # Clientes de LLM
 
-Futuros adaptadores dos provedores de LLM: configuração de modelo, saídas estruturadas, streaming, limites, timeout, métricas e tratamento de erros. Chaves ficam no ambiente do backend. Sem SDK ou provedor instalado nesta etapa.
+As chaves ficam no ambiente do backend ou em `infra/.env`, nunca no navegador.
 
-Status: estrutura planejada. Por enquanto, o único cliente de LLM é o `GeradorGemini` da Nutripédia, em `tools/nutripedia/resposta.py`; ele deve migrar para cá quando outro agente precisar do Gemini.
+O extrator do Guardião está em `agents/guardiao_llm.py`: usa a API OpenAI e
+`gpt-6-luna` para criar uma sugestão estruturada com referências da Nutripédia. A saída é
+um rascunho pendente de avaliação; não é aplicada às decisões determinísticas. O cliente é
+carregado sob demanda e sua dependência opcional é instalada com `.[openai]`.

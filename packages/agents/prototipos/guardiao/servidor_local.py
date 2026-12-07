@@ -6,9 +6,14 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sys
+from threading import Lock
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from pydantic import ValidationError
+
+if TYPE_CHECKING:
+    from ratatouille_agents.tools.nutripedia.resposta import Resposta
 
 
 PASTA_PROTOTIPO = Path(__file__).resolve().parent
@@ -16,11 +21,45 @@ PASTA_AGENTS = PASTA_PROTOTIPO.parents[1]
 sys.path.insert(0, str(PASTA_AGENTS / "src"))
 
 from ratatouille_agents.agents.guardiao_api import analisar_cadastro  # noqa: E402
+from ratatouille_agents.agents.guardiao_llm import (  # noqa: E402
+    ExtratorPoliticaOpenAI,
+)
 
 
 ENDERECO = "127.0.0.1"
 PORTA = 8765
 TAMANHO_MAXIMO = 64 * 1024
+
+
+class ConsultorNutripediaLocal:
+    """Carrega o índice e o Gemini apenas quando o Guardião precisar consultar."""
+
+    def __init__(self) -> None:
+        self._nutripedia = None
+        self._gerador = None
+        self._lock = Lock()
+
+    def __call__(self, pergunta: str) -> Resposta:
+        from ratatouille_agents.tools.nutripedia import (
+            GeradorGemini,
+            criar_nutripedia,
+            responder,
+        )
+        from ratatouille_agents.tools.nutripedia.config import obter_chave_gemini
+
+        with self._lock:
+            if self._nutripedia is None:
+                chave = obter_chave_gemini()
+                if not chave:
+                    raise RuntimeError("GEMINI_API_KEY não configurada")
+                self._nutripedia = criar_nutripedia()
+                self._gerador = GeradorGemini(chave)
+
+            return responder(self._nutripedia, self._gerador, pergunta)
+
+
+consultor_nutripedia = ConsultorNutripediaLocal()
+extrator_politica = ExtratorPoliticaOpenAI()
 
 
 class GuardiaoRequestHandler(SimpleHTTPRequestHandler):
@@ -63,7 +102,11 @@ class GuardiaoRequestHandler(SimpleHTTPRequestHandler):
             return
 
         try:
-            resultado = analisar_cadastro(dados)
+            resultado = analisar_cadastro(
+                dados,
+                consultor_nutripedia=consultor_nutripedia,
+                extrator_politica=extrator_politica,
+            )
         except ValidationError as erro:
             self.enviar_json(
                 422,

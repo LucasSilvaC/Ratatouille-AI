@@ -1,10 +1,17 @@
-from pydantic import ValidationError
+from types import SimpleNamespace
+
 import pytest
+from pydantic import ValidationError
 
 from ratatouille_agents.agents.guardiao import (
+    ClassificacaoPoliticaSugerida,
+    EstadoExtracaoSugestao,
     EstadoPendenciaGuardiao,
     FaixaIMC,
+    FundamentacaoSugestaoPolitica,
+    ReferenciaFonte,
     StatusAtendimento,
+    SugestaoPoliticaGuardiao,
     TipoPendenciaGuardiao,
 )
 from ratatouille_agents.agents.guardiao_api import analisar_cadastro
@@ -79,6 +86,177 @@ def test_alergia_retorna_aviso_de_contaminacao_cruzada():
 
     assert len(resultado.orientacoes_seguranca) == 1
     assert "contaminação cruzada" in resultado.orientacoes_seguranca[0].texto
+
+
+def test_analisar_cadastro_exibe_respostas_e_fontes_sem_liberar_restricoes():
+    consultas = []
+
+    def consultar(pergunta):
+        consultas.append(pergunta)
+        trecho = SimpleNamespace(
+            arquivo="doenca-de-crohn.md",
+            pagina=2,
+            texto="Orientações alimentares gerais para a condição.",
+        )
+        fonte = SimpleNamespace(trecho=trecho)
+        return SimpleNamespace(
+            texto="A bibliografia descreve orientações gerais [1].",
+            modelo="gemini-teste",
+            fontes=[fonte],
+            recusou=False,
+            citou_fonte=True,
+        )
+
+    resultado = analisar_cadastro(
+        cadastro(
+            nome="Nome fictício",
+            alergias=["Amendoim"],
+            intolerancias=["Lactose"],
+            condicoes_saude=["Doença de Crohn"],
+        ),
+        consultor_nutripedia=consultar,
+    )
+
+    assert len(consultas) == 3
+    assert all("Nome fictício" not in consulta for consulta in consultas)
+    assert len(resultado.respostas_nutripedia) == 3
+    assert resultado.respostas_nutripedia[0].categoria == "alergia"
+    assert resultado.respostas_nutripedia[0].fontes[0].documento == "doenca-de-crohn.md"
+    assert resultado.respostas_nutripedia[0].modelo == "gemini-teste"
+    resposta_json = resultado.model_dump(mode="json")["respostas_nutripedia"][0]
+    assert resposta_json["categoria"] == "alergia"
+    assert resposta_json["texto"] == "A bibliografia descreve orientações gerais [1]."
+    assert resultado.status_atendimento == StatusAtendimento.PENDENTE
+    assert resultado.restricoes == []
+
+
+def test_sugestao_do_llm_fica_pendente_e_nao_altera_atendimento():
+    fonte = ReferenciaFonte(
+        documento="ficha.md",
+        pagina=2,
+        trecho="Recomendação registrada na ficha.",
+    )
+
+    resultado = analisar_cadastro(
+        cadastro(condicoes_saude=["Condição fictícia"]),
+        consultor_nutripedia=lambda _: SimpleNamespace(
+            texto="Orientação citada [1].",
+            modelo="gemini-teste",
+            fontes=[
+                SimpleNamespace(
+                    trecho=SimpleNamespace(
+                        arquivo="ficha.md",
+                        pagina=2,
+                        texto="Recomendação registrada na ficha.",
+                    )
+                )
+            ],
+            recusou=False,
+            citou_fonte=True,
+        ),
+        extrator_politica=lambda _: SugestaoPoliticaGuardiao(
+            politica_sugerida=ClassificacaoPoliticaSugerida.NAO_ATENDE,
+            fundamentacao=FundamentacaoSugestaoPolitica.INFERIDA,
+            justificativa="Rascunho a avaliar.",
+            regras_sugeridas=[],
+            fontes=[fonte],
+            modelo="gpt-6-luna",
+        ),
+    )
+
+    resposta = resultado.respostas_nutripedia[0]
+    assert resposta.estado_extracao_sugestao == EstadoExtracaoSugestao.CONCLUIDA
+    assert resposta.sugestao_politica.estado == "PENDENTE_AVALIACAO"
+    assert resposta.sugestao_politica.politica_sugerida == "NAO_ATENDE"
+    assert resultado.status_atendimento == StatusAtendimento.PENDENTE
+    assert resultado.restricoes == []
+
+
+def test_falha_na_sugestao_fica_explicita_sem_liberar_atendimento():
+    def falhar(_):
+        raise RuntimeError("erro privado do provedor")
+
+    resultado = analisar_cadastro(
+        cadastro(condicoes_saude=["Condição fictícia"]),
+        consultor_nutripedia=lambda _: SimpleNamespace(
+            texto="Orientação citada [1].",
+            modelo="gemini-teste",
+            fontes=[
+                SimpleNamespace(
+                    trecho=SimpleNamespace(
+                        arquivo="ficha.md",
+                        pagina=2,
+                        texto="Trecho de referência.",
+                    )
+                )
+            ],
+            recusou=False,
+            citou_fonte=True,
+        ),
+        extrator_politica=falhar,
+    )
+
+    resposta = resultado.respostas_nutripedia[0]
+    assert resposta.estado_extracao_sugestao == EstadoExtracaoSugestao.INDISPONIVEL
+    assert resposta.sugestao_politica is None
+    assert resultado.status_atendimento == StatusAtendimento.PENDENTE
+    assert any(
+        "sugestão preliminar de política" in alerta.descricao
+        for alerta in resultado.alertas
+    )
+    assert "erro privado do provedor" not in str(resultado.model_dump(mode="json"))
+
+
+def test_sugestao_sem_fontes_nao_chama_llm_e_fica_indisponivel():
+    chamadas = []
+    resultado = analisar_cadastro(
+        cadastro(condicoes_saude=["Condição fictícia"]),
+        consultor_nutripedia=lambda _: SimpleNamespace(
+            texto="Orientação sem citação.",
+            modelo="gemini-teste",
+            fontes=[],
+            recusou=False,
+            citou_fonte=False,
+        ),
+        extrator_politica=lambda resposta: chamadas.append(resposta),
+    )
+
+    resposta = resultado.respostas_nutripedia[0]
+    assert chamadas == []
+    assert resposta.estado_extracao_sugestao == EstadoExtracaoSugestao.INDISPONIVEL
+    assert resultado.status_atendimento == StatusAtendimento.PENDENTE
+
+
+def test_falha_na_consulta_nutripedia_e_explicita_e_mantem_pendente():
+    def consultar(_):
+        raise RuntimeError("erro interno do provedor")
+
+    resultado = analisar_cadastro(
+        cadastro(condicoes_saude=["Doença de Crohn"]),
+        consultor_nutripedia=consultar,
+    )
+
+    assert resultado.status_atendimento == StatusAtendimento.PENDENTE
+    assert resultado.respostas_nutripedia == []
+    assert any("Nutripédia não respondeu" in alerta.descricao for alerta in resultado.alertas)
+    assert "erro interno do provedor" not in str(resultado.model_dump(mode="json"))
+
+
+def test_recusa_da_nutripedia_fica_visivel_e_nao_vira_evidencia():
+    resultado = analisar_cadastro(
+        cadastro(condicoes_saude=["Condição sem cobertura"]),
+        consultor_nutripedia=lambda _: SimpleNamespace(
+            texto="A bibliografia consultada não cobre o assunto.",
+            modelo="gemini-teste",
+            fontes=[],
+            recusou=True,
+            citou_fonte=False,
+        ),
+    )
+
+    assert resultado.status_atendimento == StatusAtendimento.PENDENTE
+    assert resultado.respostas_nutripedia[0].recusou
+    assert any("não encontrou informação suficiente" in alerta.descricao for alerta in resultado.alertas)
 
 
 def test_analisar_cadastro_rejeita_entrada_invalida():

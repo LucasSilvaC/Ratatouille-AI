@@ -87,8 +87,9 @@
     <h1>RatatouilleAI · Cadastro / Guardião</h1>
     <p>Este formulário envia os dados ao backend Python local.</p>
     <p class="notice">
-      Protótipo de integração: não chama LLM, Nutripédia ou Planejador e não gera cardápio.
-      Gestação e amamentação ainda não fazem parte do contrato deste teste. Use somente dados fictícios.
+      Este protótipo consulta a Nutripédia para declarações de segurança e mostra as respostas
+      com fontes. A resposta não libera o atendimento, não substitui regras estruturadas e não
+      gera cardápio. Gestação e amamentação ainda não fazem parte deste teste. Use somente dados fictícios.
     </p>
   </header>
 
@@ -275,6 +276,16 @@
         <ul id="alertas"></ul>
       </section>
       <section class="panel">
+        <h2>Respostas da Nutripédia</h2>
+        <p class="hint">
+          A sugestão do GPT-6 Luna é um rascunho para avaliação; não aprova atendimento nem
+          altera as regras do Guardião.
+        </p>
+        <ul id="respostas-nutripedia">
+          <li>As consultas aparecerão aqui quando houver declarações de segurança.</li>
+        </ul>
+      </section>
+      <section class="panel">
         <h2>JSON recebido do backend</h2>
         <pre id="json">{}</pre>
         <button id="copiar" class="secondary" type="button">Copiar JSON</button>
@@ -289,6 +300,7 @@
       const status = document.getElementById("status");
       const resumo = document.getElementById("resumo");
       const listaAlertas = document.getElementById("alertas");
+      const listaRespostasNutripedia = document.getElementById("respostas-nutripedia");
       const saida = document.getElementById("json");
       const pal = document.getElementById("atividade_pal");
       const palAtual = document.getElementById("pal-atual");
@@ -329,6 +341,96 @@
           item.textContent = alerta.descricao;
           listaAlertas.append(item);
         }
+        listaRespostasNutripedia.replaceChildren();
+        for (const resposta of dados.respostas_nutripedia || []) {
+          const item = document.createElement("li");
+          const titulo = document.createElement("strong");
+          titulo.textContent = `${resposta.categoria}: ${resposta.declaracao}`;
+          item.append(titulo);
+
+          const texto = document.createElement("p");
+          texto.textContent = resposta.texto;
+          item.append(texto);
+
+          const modelo = document.createElement("small");
+          modelo.textContent = `Modelo: ${resposta.modelo}`;
+          item.append(modelo);
+
+          if (resposta.fontes?.length) {
+            const fontes = document.createElement("ul");
+            for (const fonte of resposta.fontes) {
+              const referencia = document.createElement("li");
+              referencia.textContent =
+                `${fonte.documento}${fonte.pagina ? `, página ${fonte.pagina}` : ""}` +
+                (fonte.trecho ? ` — ${fonte.trecho}` : "");
+              fontes.append(referencia);
+            }
+            item.append(fontes);
+          }
+
+          if (resposta.sugestao_politica) {
+            const sugestao = resposta.sugestao_politica;
+            const tituloSugestao = document.createElement("h3");
+            tituloSugestao.textContent =
+              `Sugestão de política (${sugestao.estado} — não aprovada)`;
+            item.append(tituloSugestao);
+
+            const classificacao = document.createElement("p");
+            classificacao.textContent = `Classificação sugerida: ${sugestao.politica_sugerida}`;
+            item.append(classificacao);
+
+            const fundamentacao = document.createElement("p");
+            fundamentacao.textContent = `Fundamentação: ${sugestao.fundamentacao}`;
+            item.append(fundamentacao);
+
+            const justificativa = document.createElement("p");
+            justificativa.textContent = sugestao.justificativa;
+            item.append(justificativa);
+
+            const fontesSugestao = document.createElement("ul");
+            for (const fonte of sugestao.fontes || []) {
+              const referencia = document.createElement("li");
+              referencia.textContent =
+                `${fonte.documento}${fonte.pagina ? `, página ${fonte.pagina}` : ""}` +
+                (fonte.trecho ? ` — ${fonte.trecho}` : "");
+              fontesSugestao.append(referencia);
+            }
+            if (fontesSugestao.childElementCount) {
+              const tituloFontes = document.createElement("strong");
+              tituloFontes.textContent = "Fontes da sugestão:";
+              item.append(tituloFontes, fontesSugestao);
+            }
+
+            if (sugestao.regras_sugeridas?.length) {
+              const regras = document.createElement("ul");
+              for (const regra of sugestao.regras_sugeridas) {
+                const regraItem = document.createElement("li");
+                const referencias = (regra.fontes || [])
+                  .map(fonte => `${fonte.documento}${fonte.pagina ? `, p. ${fonte.pagina}` : ""}`)
+                  .join("; ");
+                regraItem.textContent =
+                  `${regra.descricao}${referencias ? ` (fontes: ${referencias})` : ""}`;
+                regras.append(regraItem);
+              }
+              item.append(regras);
+            }
+
+            const modeloSugestao = document.createElement("small");
+            modeloSugestao.textContent = `Modelo: ${sugestao.modelo}`;
+            item.append(modeloSugestao);
+          } else if (resposta.estado_extracao_sugestao === "INDISPONIVEL") {
+            const falhaSugestao = document.createElement("p");
+            falhaSugestao.textContent =
+              "Não foi possível gerar a sugestão de política; a avaliação continua pendente.";
+            item.append(falhaSugestao);
+          }
+          listaRespostasNutripedia.append(item);
+        }
+        if (!listaRespostasNutripedia.childElementCount) {
+          const item = document.createElement("li");
+          item.textContent = "Nenhuma resposta da Nutripédia foi retornada.";
+          listaRespostasNutripedia.append(item);
+        }
         saida.textContent = JSON.stringify(dados, null, 2);
       }
 
@@ -346,6 +448,7 @@
         status.className = "status";
         resumo.textContent = "";
         listaAlertas.replaceChildren();
+        listaRespostasNutripedia.replaceChildren();
         try {
           const resposta = await fetch("/api/guardiao", {
             method: "POST",

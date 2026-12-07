@@ -1,8 +1,8 @@
 # Protótipo do Guardião
 
-Protótipo do cadastro/triagem com o caminho da informação pelo Guardião. **Não está
-integrado** ao web-app, à Nutripédia nem ao Planejador de `packages/recommendation`. Os
-ingredientes e pratos são fictícios.
+Protótipo do cadastro/triagem com o caminho da informação pelo Guardião. O formulário
+local consulta a Nutripédia; o protótipo ainda não está integrado ao web-app nem ao
+Planejador de `packages/recommendation`. Os ingredientes e pratos são fictícios.
 
 | Arquivo             | O que é                                                                |
 | ------------------- | ---------------------------------------------------------------------- |
@@ -27,10 +27,28 @@ Depois abra `http://127.0.0.1:8765` no navegador. Mantenha o terminal aberto enq
 testa; `Ctrl+C` encerra o servidor. Não abra `cadastro.html` diretamente como arquivo: o
 formulário precisa do servidor local para enviar os dados ao Python.
 
-O formulário só coleta e exibe dados. A validação estrutural e a consolidação são feitas
-no backend. Alergias, intolerâncias e condições ficam `PENDENTE` enquanto suas análises reais
-não estiverem integradas; este protótipo não gera cardápio nem oferece liberação clínica.
+O formulário coleta os dados e o backend faz a validação estrutural e a consolidação.
+Quando houver alergias, intolerâncias ou condições, o backend consulta a Nutripédia e mostra
+a resposta gerada e suas fontes. Com `OPENAI_API_KEY` configurada, o GPT-6 Luna também gera
+uma sugestão estruturada de classificação e regras, com fontes vinculadas. Essa sugestão é
+um rascunho não aprovado: não substitui a política estruturada das fichas, não altera as
+regras de segurança e não libera o atendimento. As declarações continuam `PENDENTE`; este
+protótipo não gera cardápio nem oferece liberação clínica.
 Gestação e amamentação ainda não fazem parte do contrato deste teste.
+
+Para habilitar as consultas e a extração de sugestões, instale as dependências na raiz do
+repositório e configure `GEMINI_API_KEY` e `OPENAI_API_KEY` em `infra/.env`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e "packages/agents[rag,openai]"
+```
+
+O índice é criado na primeira consulta com as fichas versionadas e os PDFs locais disponíveis.
+Sem a chave Gemini, sem as dependências RAG ou se o provedor estiver indisponível, o Guardião
+mostra um alerta e mantém o atendimento pendente. Sem a chave OpenAI ou se o Luna estiver
+indisponível, a sugestão não é gerada e o resultado informa a falha, sem liberar o caso.
+Use somente dados fictícios; somente as declarações consultadas e os trechos retornados pela
+Nutripédia são enviados aos provedores, não o nome ou o restante do cadastro.
 
 O notebook `testar_backend_guardiao.ipynb` é separado do protótipo antigo: importa o núcleo
 atual de `packages/agents/src/ratatouille_agents/agents/guardiao.py`, permite editar um

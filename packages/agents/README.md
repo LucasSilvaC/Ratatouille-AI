@@ -7,8 +7,10 @@ recommendation; um parecer do LLM não substitui essa validação.
 
 Status: **a Nutripédia (RAG sobre a bibliografia) está implementada** em
 `src/ratatouille_agents/tools/nutripedia`, com testes e avaliação. O núcleo inicial do
-Guardião foi adicionado, mas suas integrações com LLM, Nutripédia e Planejador ainda estão
-pendentes. A visão do Guardião está documentada em
+Guardião consulta a Nutripédia no protótipo local e devolve respostas e fontes. O protótipo
+também pode pedir ao GPT-6 Luna uma sugestão estruturada e rastreável, sempre não aprovada e
+sem efeito sobre a decisão de atendimento. Políticas estruturadas aprovadas e conexão com o
+Planejador continuam pendentes. A visão do Guardião está documentada em
 [`docs/guardiao.md`](docs/guardiao.md); os protótipos em HTML e Python ficam em
 [`prototipos/guardiao`](prototipos/guardiao/README.md).
 
@@ -47,8 +49,8 @@ precisam só de `.[dev]`. Ainda não há lockfile do uv (ver `docs/architecture.
 
 1. Copie os PDFs da pasta do Drive do grupo para `data/nutripedia/pdfs/` (veja
    [a lista](data/nutripedia/README.md)). Eles não vão para o Git.
-2. Coloque a chave do Google AI Studio em `infra/.env`, como `GEMINI_API_KEY=...` (o exemplo
-   está em `infra/.env.example`). A variável de ambiente `GEMINI_API_KEY` tem prioridade.
+2. Coloque as chaves `GEMINI_API_KEY` e `OPENAI_API_KEY` em `infra/.env` (o exemplo está em
+   `infra/.env.example`). Variáveis de ambiente do processo têm prioridade.
 
 Na primeira execução o índice é criado em `data/nutripedia/indice/` (cerca de 2 minutos).
 Ele é recriado sozinho quando entra ou sai um PDF ou quando uma ficha muda; ao trocar o
@@ -70,7 +72,8 @@ resposta = responder(nutripedia, GeradorGemini(obter_chave_gemini()), "A aveia c
 print(resposta.texto, resposta.recusou, [f.trecho.arquivo for f in resposta.fontes])
 ```
 
-A pergunta e os trechos vão para o Google. Não coloque dados pessoais na pergunta.
+A pergunta e os trechos vão para o Google; depois, a resposta e os mesmos trechos podem ser
+enviados à OpenAI para a sugestão. Não coloque dados pessoais na pergunta.
 
 ### Testar e avaliar
 

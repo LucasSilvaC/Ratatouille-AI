@@ -2,7 +2,7 @@
 
 ## Estado atual e destino
 
-O monorepo contém o web-app Next.js funcional em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo e questionários. `packages/agents` inclui a Nutripédia RAG para uso por linha de comando, e `packages/recommendation` contém módulos iniciais de restrições, planejamento e avaliação. Esses módulos Python ainda não estão integrados ao web-app. A API FastAPI, o worker, a rede neural e a integração de IA ao produto permanecem planejados; não há validação clínica.
+O monorepo contém o web-app Next.js funcional em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo e questionários. `packages/agents` inclui a Nutripédia RAG para uso por linha de comando e no protótipo local do Guardião, onde o GPT-6 Luna gera sugestões preliminares ainda não aprovadas. `packages/recommendation` contém módulos iniciais de restrições, planejamento e avaliação. Esses módulos Python ainda não estão integrados ao web-app. A API FastAPI, o worker, a rede neural e a integração de IA ao produto permanecem planejados; não há validação clínica.
 
 ```text
 apps/

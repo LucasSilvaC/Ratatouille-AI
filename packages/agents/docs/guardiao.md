@@ -1,7 +1,10 @@
 # Guardião — visão do agente
 
 **Estado:** rascunho em construção. O núcleo inicial de modelos e validação está implementado
-em [`guardiao.py`](../src/ratatouille_agents/agents/guardiao.py); as integrações ainda não.
+em [`guardiao.py`](../src/ratatouille_agents/agents/guardiao.py). O backend do protótipo local
+consulta a Nutripédia, devolve respostas e fontes e pode gerar uma sugestão preliminar com o
+GPT-6 Luna. Políticas aprovadas estruturadas e integração com o Planejador ainda não estão
+implementadas.
 Este documento não representa validação clínica.
 
 ## 1. Objetivo
@@ -22,8 +25,8 @@ dos ingredientes estão incompletos ou há risco de contaminação cruzada.
 - **venv:** ambiente virtual isolado para desenvolver e testar o pacote.
 - **Pydantic:** modelagem e validação estrutural dos dados de entrada e saída; isso não
   substitui a validação das regras de segurança.
-- **LLM:** interpretação de informações e sinalização preliminar de possíveis riscos. Não
-  decide sozinho se o planejamento é seguro.
+- **LLM:** extração de uma sugestão estruturada para avaliação humana. A sugestão não decide
+  se o planejamento é seguro nem altera o status ou as restrições.
 - **RAG:** consulta compartilhada à base científica e técnica por meio da Nutripédia, com
   fontes preservadas.
 - **pytest:** testes automatizados para validar regras, fluxos e casos de borda.
@@ -31,15 +34,15 @@ dos ingredientes estão incompletos ou há risco de contaminação cruzada.
 - **Orquestração:** fluxo explícito em Python, sem CrewAI ou outro framework de orquestração
   nesta primeira implementação.
 
-O pacote `packages/agents` já declara compatibilidade com Python 3.11 ou superior. O modelo
-indicado pela usuária é “GPT Luna 6”; o provedor, o identificador técnico exato e a
-disponibilidade via API ainda precisam ser confirmados antes da integração.
+O pacote `packages/agents` já declara compatibilidade com Python 3.11 ou superior. A extração
+usa a API OpenAI, modelo `gpt-6-luna`, e a chave `OPENAI_API_KEY` configurada no ambiente do
+servidor ou em `infra/.env`.
 
 ## 3. Princípios de decisão
 
 - Regras determinísticas implementam decisões conhecidas e validadas.
-- LLM e RAG ajudam a interpretar informações, explicar resultados e sinalizar possíveis
-  riscos ainda não cobertos pelas regras.
+- RAG fornece evidências; o LLM pode estruturar uma sugestão preliminar com referências para
+  avaliação humana, sem transformá-la em política aprovada.
 - Condições já validadas como fora do escopo bloqueiam o plano automático por regra
   determinística; a classificação preliminar do protótipo ainda precisa de validação.
 - O LLM pode vetar a continuação do planejamento diante de um possível risco novo ou
@@ -53,8 +56,8 @@ disponibilidade via API ainda precisam ser confirmados antes da integração.
   do app na primeira versão.
 - Uma resposta do usuário pode esclarecer um dado cadastral, mas não valida uma condição
   clínica nem reverte sozinha um alerta de segurança.
-- LLM ou RAG não podem remover uma restrição obrigatória, inventar uma política ou liberar
-  silenciosamente um caso incerto.
+- Uma sugestão do LLM ou evidência do RAG não pode remover uma restrição obrigatória, virar
+  política aprovada automaticamente ou liberar silenciosamente um caso incerto.
 - Falta de evidência, conflito ou incerteza relevante deve resultar em uma ação explícita,
   como pedir esclarecimento ou interromper o planejamento.
 
@@ -80,9 +83,13 @@ nem substituir o status de política. Se a correspondência for ambígua, a fich
 indisponível ou houver conflito relevante, o resultado é `PENDENTE`, não uma liberação
 automática.
 
-Atualmente, a Nutripédia retorna texto e fontes; ainda é necessário definir como a integração
-do Guardião identificará e validará de forma confiável o status da ficha. A ficha e seu status
-de política devem ser preservados como dados distintos das evidências clínicas.
+No protótipo local, a Nutripédia retorna texto e fontes para cada declaração de alergia,
+intolerância ou condição. O GPT-6 Luna pode produzir uma classificação e regras sugeridas,
+com as fontes vinculadas, mas a sugestão permanece `PENDENTE_AVALIACAO`. A saída não é usada
+para inferir ou validar o status da ficha, não altera restrições e não libera o atendimento.
+As declarações continuam pendentes até que a política estruturada e as regras de segurança
+sejam integradas e avaliadas. A ficha e seu status de política devem ser preservados como
+dados distintos das evidências clínicas.
 
 Os requisitos de integração estão em
 [`contrato-rag-guardiao.md`](contrato-rag-guardiao.md). A implementação do RAG é de
