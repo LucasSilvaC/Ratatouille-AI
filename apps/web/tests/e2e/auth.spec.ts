@@ -60,7 +60,7 @@ test("cadastro, login, renovação e recuperação funcionam com o Django", asyn
   await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "Sua alimentação, do seu jeito." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Olá, ${username}!` })).toBeVisible();
   await page.getByRole("link", { name: "Formulário alimentar" }).click();
   await expect(page).toHaveURL(/\/formulario$/);
   await expect(page.getByLabel("Nome", { exact: true })).toBeVisible();
@@ -80,7 +80,7 @@ test("cadastro, login, renovação e recuperação funcionam com o Django", asyn
   await context.clearCookies({ name: "ratatouille_access" });
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "Sua alimentação, do seu jeito." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Olá, ${username}!` })).toBeVisible();
   expect((await context.cookies()).some(({ name }) => name === "ratatouille_access")).toBe(true);
   expect((await page.goto("/conta"))?.status()).toBe(404);
   expect((await page.goto("/componentes"))?.status()).toBe(404);

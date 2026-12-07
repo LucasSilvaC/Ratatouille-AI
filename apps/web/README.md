@@ -39,8 +39,15 @@ ao cursor e `veil={false}` remove o véu de leitura. O componente é decorativo 
 não recebe foco nem intercepta cliques.
 
 `FoodBackgroundSwitcher`, em `components/molecules`, compõe o fundo e os controles
-de seleção/animação. A abertura da página inicial usa essa composição para
-apresentar os cinco fundos sem alterar a navegação do app.
+de seleção/animação, disponíveis na galeria `/componentes`.
+
+A rota `/` abre o planejamento semanal autenticado, com saudação pelo `nome`
+consultado na API de usuários Django (fallback para `username`). O calendário shadcn em `components/atoms`
+permite escolher datas; a grade mostra os sete dias e os detalhes do dia selecionado.
+O fundo usa a variante `suco` (acerola). Sem perfil, a ação de gerar encaminha ao
+formulário; com perfil apto, gera a semana vazia ou apenas o dia ausente em uma
+semana parcial. Dias existentes são preservados. Falhas de carregamento permitem
+tentar novamente, sem substituir os dados exibidos por uma semana vazia.
 
 ## Loadings do ratinho
 
