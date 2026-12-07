@@ -2,31 +2,36 @@
 Montador por ingredientes (sem receitas): monta as combinações de cada refeição do cronograma.
 
 Para cada refeição, cada combinação tem um alimento de cada grupo:
-    almoço e jantar       : proteína + carboidrato + leguminosa (feijão) + legumes + fruta
-    café da manhã, lanche : carboidrato + proteína + fruta
+    almoço e jantar        : proteína + carboidrato + leguminosa (feijão) + legumes + fruta
+    café da manhã, lanches : carboidrato + proteína + fruta
+O dia tem 3 refeições (café, almoço, jantar) ou 5 (com lanche da manhã e lanche da tarde); os dois lanches usam
+os alimentos que a POF registra como lanche.
 (O feijão tem grupo próprio no almoço e no jantar porque é assim que se come no Brasil: arroz E feijão E a
 carne. Com o feijão no lugar da carne, o prato não chega à energia da refeição. Para tirar, é só remover
 "leguminosa" de GRUPOS_REFEICAO.)
 Os alimentos vêm da despensa (dados/despensa.csv). Em cada grupo, metade são os mais comidos naquela refeição e
 região na POF 2017–2018 (camada "nucleo", com a porção típica de quem come aquilo) e metade é sorteada entre o
 resto do núcleo e a camada "diversidade" (pratos e alimentos que a POF quase não registra: homus, falafel,
-tofu...). Os nutrientes são os da TBCA.
+tofu...). Na proteína, os mais comidos são o mais comido de CADA tipo (aves, boi, peixe, ovo...), para as opções
+não ficarem só em frango e carne de boi. Os nutrientes são os da TBCA (inclusive ferro e vitamina B12).
 
 AS GRAMAS BATEM AS METAS DA DRI E RESPEITAM AS RESTRIÇÕES DO PRATO. Cada alimento começa na porção típica
-da POF multiplicada pela ESCALA da pessoa (energia do dia / 2.000 kcal, entre 0,75 e 1,6). Depois:
+da POF multiplicada pela ESCALA (energia da refeição / energia que essa refeição tem na POF para um adulto de
+2.000 kcal, entre 0,6 e 1,6): um lanche de 10% do dia leva porções menores que o lanche típico. Depois:
   * frutas e legumes: se o prato tiver menos que a parte da refeição nos 400 g/dia da OMS (400 g × fração
     da refeição), essas porções crescem até atingir o mínimo (no máximo 1,75 vez);
   * proteína e carboidrato são multiplicados por fatores f_p e f_c (entre 0,5 e 1,75). A energia tem de
     ser exatamente a meta, e isso amarra f_p a f_c (uma reta). Cada restrição deixa só um intervalo de f_c:
       - f_p e f_c entre 0,5 e 1,75;
       - proteína entre o mínimo da DRI (o maior entre 0,8 g/kg e 10% da energia, na parte da refeição) e
-        35% da energia. A META de proteína (15% da energia) não é obrigatória aqui: ela entra na nota do
-        Avaliador;
+        35% da energia;
       - carboidrato entre 45% e 65% da energia;
-      - gordura entre 20% e 35% da energia (faixas AMDR da DRI, aplicadas a cada refeição);
+      - gordura entre 20% e 30% da energia (FAIXA_GORDURA da calculadora DRI, aplicada a cada refeição);
       - sódio até 1,25 × o limite da refeição (o mesmo limite da trava do Avaliador);
-    Dentro do intervalo que sobra, f_c é escolhido para deixar f_p o mais perto possível de 1 (a proteína
-    muda o mínimo possível). Se o intervalo é vazio, a combinação não serve e sai da lista.
+    Dentro do intervalo que sobra, f_c é escolhido para o CARBOIDRATO ficar perto da meta da refeição (60% da
+    energia) sem que as porções fujam muito das típicas (PESO_PORCAO equilibra as duas coisas): o prato é
+    montado em torno do carboidrato, e a proteína só precisa atingir o mínimo, em vez de crescer até o máximo.
+    Se o intervalo é vazio, a combinação não serve e sai da lista.
 As gramas são arredondadas de 5 em 5, e o prato é conferido de novo depois do arredondamento.
 Se sobrarem menos de 20 combinações, o Montador relaxa em dois níveis e avisa no log: primeiro tira as faixas de
 macronutrientes; se ainda nada couber, mantém só os limites das porções (a energia pode não fechar, e o
@@ -47,30 +52,65 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .dri import FAIXA_GORDURA
 from .restricoes import tipos_do_alimento
 
 ARQ_DESPENSA = Path(__file__).resolve().parent / "dados" / "despensa.csv"
 
+# na ordem do dia
 GRUPOS_REFEICAO = {
     "cafe_da_manha": ["carboidrato", "proteina", "fruta"],
+    "lanche_da_manha": ["carboidrato", "proteina", "fruta"],
     "almoco": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
-    "lanche": ["carboidrato", "proteina", "fruta"],
+    "lanche": ["carboidrato", "proteina", "fruta"],            # cronograma antigo de 4 refeições
+    "lanche_da_tarde": ["carboidrato", "proteina", "fruta"],
     "jantar": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
 }
+# a refeição da POF de onde vêm os alimentos (a despensa só tem um tipo de lanche)
+REFEICAO_NA_DESPENSA = {"lanche_da_manha": "lanche", "lanche_da_tarde": "lanche"}
 TOP_POR_GRUPO = {"leguminosa": 3}          # itens por grupo em cada refeição; os outros grupos usam top_por_grupo
 # desses itens, quantos são os mais comidos (fixos); o resto é sorteado da cauda do núcleo e da diversidade
 POPULARES = {"leguminosa": 2}              # os outros grupos usam metade de top_por_grupo
-NOMES_REFEICAO = {"cafe_da_manha": "Café da manhã", "almoco": "Almoço", "lanche": "Lanche", "jantar": "Jantar"}
+# no máximo quantos dos sorteados podem vir da camada de diversidade (TBCA fora da POF), por grupo. Os demais
+# sorteados vêm da cauda do núcleo: alimentos que as pessoas comem naquela refeição e região, com porção da POF.
+# A diversidade só entra na proteína e na leguminosa (falafel, homus, tofu, lentilha...): nos outros grupos ela
+# trazia itens que não são prato (folha de louro seca, casca de laranja, farelo de trigo) e pratos completos
+# (risoto, uramaki) no lugar do carboidrato.
+DIVERSIDADE_MAX = {"proteina": 1, "leguminosa": 1}
+# um tipo de carboidrato abaixo desta fatia dos registros da POF (na refeição e região) não entra
+FATIA_MINIMA_SUBTIPO = 0.05
+GRUPOS_COM_FATIA_MINIMA = ("carboidrato",)
+# tipos que só entram nas refeições principais. Na POF, arroz é 1% a 3% dos carboidratos do café da manhã, mas
+# 3% a 13% dos do lanche (Norte e Nordeste): só a fatia mínima não o tiraria dos lanches.
+REFEICOES_PRINCIPAIS = ("almoco", "jantar")
+SO_NAS_REFEICOES_PRINCIPAIS = {"carboidrato": ("arroz", "massa")}
+# não fazem o papel do grupo no prato: temperos, petiscos e itens que a POF registra na refeição mas que não fazem o papel do grupo
+# (a pipoca, por exemplo, é o 2º carboidrato mais comido no lanche). Vale para a lista inteira, populares inclusive.
+NAO_FAZ_PAPEL = re.compile(r"pipoca|pimenta|aveia|farelo|farinha|semente|cevada|chia|louro|cebolinha|salsa|"
+                             r"coentro|alho|gengibre|oregano|manjericao|\bcasca\b|chips|salgadinho|snack|\bbarra\b|picles|"
+                             r"nestogeno|pao, de queijo")
+CRU_SO_EM = {"legumes", "fruta"}           # fora disso, alimento cru não entra (arroz cru, cereal cru)
+NOMES_REFEICAO = {"cafe_da_manha": "Café da manhã", "lanche_da_manha": "Lanche da manhã", "almoco": "Almoço",
+                  "lanche": "Lanche", "lanche_da_tarde": "Lanche da tarde", "jantar": "Jantar"}
 FATOR_MIN, FATOR_MAX = 0.5, 1.75
 KCAL_REFERENCIA = 2000                     # as porções típicas da POF são de um adulto médio
-ESCALA_MIN, ESCALA_MAX = 0.75, 1.6
-NUTRIENTES = ["energia_kcal", "proteina_g", "carboidrato_total_g", "lipidios_g", "fibra_g", "sodio_mg"]
-# faixas aceitáveis de macronutrientes (AMDR da DRI), em fração da energia, e kcal por grama
-FAIXAS_MACRO = {"proteina_g": (0.10, 0.35, 4), "carboidrato_total_g": (0.45, 0.65, 4), "lipidios_g": (0.20, 0.35, 9)}
+# parte do dia que cada refeição da POF costuma ter (o cronograma de 4 refeições, que segue a POF)
+FRACAO_POF = {"cafe_da_manha": 0.20, "almoco": 0.35, "lanche": 0.15, "jantar": 0.30}
+ESCALA_MIN, ESCALA_MAX = 0.6, 1.6
+NUTRIENTES = ["energia_kcal", "proteina_g", "carboidrato_total_g", "lipidios_g", "fibra_g", "sodio_mg",
+              "ferro_mg", "vit_b12_mcg"]
+# faixas aceitáveis de macronutrientes, em fração da energia, e kcal por grama: AMDR da DRI para proteína e
+# carboidrato; gordura entre 20% e 30% (FAIXA_GORDURA, pedido do nutricionista)
+FAIXAS_MACRO = {"proteina_g": (0.10, 0.35, 4), "carboidrato_total_g": (0.45, 0.65, 4),
+                "lipidios_g": (*FAIXA_GORDURA, 9)}
 FLV_DIA_G = 400                            # OMS: pelo menos 400 g de frutas e hortaliças por dia
 GRUPOS_FLV = ("legumes", "fruta")
 TOLERANCIA = 0.02                          # folga ao conferir um prato pronto (arredondamento de 5 g, trocas)
+ENERGIA_TOLERANCIA = 0.05                  # depois do arredondamento de 5 g, energia a até 5% da meta
 SODIO_VETO = 1.25                          # sódio até 1,25 × o limite da refeição (o Avaliador usa o mesmo)
+# peso das porções típicas contra o carboidrato na meta: com 0,1, desviar 10% da meta de carboidrato custa o
+# mesmo que mudar uma porção em 32%. Maior: porções mais perto das típicas; menor: carboidrato mais perto da meta.
+PESO_PORCAO = 0.1
 MIN_COMBINACOES = 20                       # com menos que isso, o Montador relaxa um nível
 
 # subtipos: o que a pessoa pode gostar ou não (são as características que o bandit do Avaliador aprende)
@@ -115,6 +155,11 @@ def serve_no_prato(descricao):
     return not FORA_DO_PRATO.search(n)
 
 
+def refeicao_na_despensa(refeicao):
+    """A refeição da despensa (POF) que fornece os alimentos: lanche da manhã e da tarde usam o lanche."""
+    return REFEICAO_NA_DESPENSA.get(refeicao, refeicao)
+
+
 def proteina_minima(metas):
     """Mínimo de proteína da refeição pela DRI. Metas antigas (sem proteina_g_min) usam a meta."""
     return metas.get("proteina_g_min", metas["proteina_g"])
@@ -145,10 +190,26 @@ class SemOpcoesSeguras(ValueError):
     resultado explícito (sem_opcoes_seguras=True)."""
 
 
+def faz_papel_no_grupo(descricao: str, grupo: str) -> bool:
+    """O alimento faz o papel do grupo num prato? Olha só o nome do alimento, sem o preparo (c/ alho, c/ óleo)."""
+    nome = re.split(r", \(|, [cs]/ ", sem_acento(descricao))[0]
+    if NAO_FAZ_PAPEL.search(nome):
+        return False
+    if grupo not in CRU_SO_EM and re.search(r"\bcrua?\b|\bcrus\b", nome):
+        return False
+    if grupo == "proteina" and re.search(r"\barroz\b|macarr|massa", nome):    # paella, yakisoba...
+        return False
+    return True
+
+
 class MontadorIngredientes:
     def __init__(self, despensa: pd.DataFrame | None = None, regiao: str = "Brasil", top_por_grupo: int = 8):
         d = despensa if despensa is not None else pd.read_csv(
             ARQ_DESPENSA, dtype={"nutriscore": str, "id_base": str}).fillna({"nutriscore": "", "id_base": ""})
+        d = d.copy()
+        for c in NUTRIENTES:                                    # despensa sem ferro/B12 (ex.: vinda da API)
+            if c not in d:
+                d[c] = 0.0
         if regiao not in set(d.regiao):
             regiao = "Brasil"                                   # região desconhecida: usa o Brasil inteiro
         self.regiao, self.top_por_grupo = regiao, top_por_grupo
@@ -174,43 +235,89 @@ class MontadorIngredientes:
     def itens(self, refeicao, grupo, vetar_item=None, rng=None):
         """Os alimentos do grupo que o Montador combina nesta refeição.
 
+        0. Tira o que não faz o papel do grupo num prato (NAO_FAZ_PAPEL: pipoca, temperos, farinha...) e o tipo
+           de carboidrato que não é daquela refeição: arroz e macarrão só no almoço e no jantar, e um subtipo com
+           menos de 5% dos registros da POF na refeição e região (ex.: batata no lanche do Sudeste) sai.
         1. Tira o que a pessoa não pode (vetar_item), da lista INTEIRA, antes de escolher: os vetados são
            repostos pelos seguintes, e o grupo continua cheio.
-        2. Sem rng: os mais comidos da região (como antes).
-           Com rng: os POPULARES mais comidos (fixos) e o resto SORTEADO entre a cauda do núcleo e a camada de
-           diversidade (homus, falafel, tofu...), por subtipo: passa pelos subtipos (aves, peixe, leguminosa...)
-           em ordem sorteada, um alimento de cada, para os sorteados cobrirem tipos diferentes.
+        2. Sem rng: os mais comidos da região (como antes). Na proteína, primeiro o mais comido de cada tipo
+           (aves, boi, peixe, ovo...), depois o resto pela ordem da POF.
+           Com rng: os POPULARES mais comidos (fixos) e o resto SORTEADO por subtipo (aves, peixe, leguminosa...):
+           da cauda do núcleo (o que as pessoas comem naquela refeição e região) e, só na proteína e na
+           leguminosa, até DIVERSIDADE_MAX itens da camada de diversidade (falafel, homus, tofu...).
            Coluna novidade = sorteado.
         Se as regras esvaziam o grupo, devolve os mais comidos sem filtro: o Avaliador veta e explica."""
         total, n_pop = self._n(grupo)
+        refeicao = refeicao_na_despensa(refeicao)
+        no_prato = lambda t: t[t.descricao.map(lambda x: faz_papel_no_grupo(x, grupo)).astype(bool)] if len(t) else t
         nucleo = self.d[(self.d.refeicao == refeicao) & (self.d.grupo == grupo)]
+        filtrado = self._so_tipos_da_refeicao(self._so_tipos_comuns(no_prato(nucleo), grupo), grupo, refeicao)
+        nucleo = filtrado if len(filtrado) else nucleo                       # se esvaziar, fica como estava
         if vetar_item is not None:
             ok = nucleo[[not vetar_item(r) for _, r in nucleo.iterrows()]]
             if ok.empty:
                 return nucleo.head(total).assign(novidade=False).reset_index(drop=True)
             nucleo = ok
+        if grupo == "proteina":         # variedade: o mais comido de cada tipo vem antes dos outros
+            primeiros = nucleo.drop_duplicates("subtipo")
+            nucleo = pd.concat([primeiros, nucleo.drop(primeiros.index)])
         if rng is None:
             return nucleo.head(total).assign(novidade=False).reset_index(drop=True)
         populares = nucleo.head(n_pop)
-        div = self.diversidade[(self.diversidade.refeicao == refeicao) & (self.diversidade.grupo == grupo)]
-        if vetar_item is not None and len(div):
-            div = div[[not vetar_item(r) for _, r in div.iterrows()]]
-        resto = pd.concat([nucleo.iloc[n_pop:], div]).drop_duplicates("codigo")
-        resto = resto[~resto.codigo.isin(populares.codigo)].reset_index(drop=True)
-        livre = np.ones(len(resto), bool)
-        sorteados, fila = [], []
-        while len(sorteados) < total - n_pop and livre.any():
-            if not fila:            # uma rodada por todos os subtipos que restam, em ordem sorteada
-                fila = list(rng.permutation(sorted(resto.subtipo[livre].unique())))
+        cauda = nucleo.iloc[n_pop:]
+        n_sortear = total - n_pop
+        n_div = DIVERSIDADE_MAX.get(grupo, 0)
+        div = self.diversidade.iloc[:0]
+        if n_div:
+            div = self.diversidade[(self.diversidade.refeicao == refeicao) & (self.diversidade.grupo == grupo)]
+            div = no_prato(div[~div.codigo.isin(nucleo.codigo)])
+            if grupo == "leguminosa":       # prato de leguminosa com carne (chilli, feijoada) ocupa dois grupos
+                div = div[[not ({"carne", "ave", "peixe"} & tipos_do_alimento(sem_acento(x))) for x in div.descricao]] if len(div) else div
+            if vetar_item is not None and len(div):
+                div = div[[not vetar_item(r) for _, r in div.iterrows()]]
+        # primeiro a diversidade (até n_div), depois a cauda do núcleo; se a cauda acabar, completa com a diversidade
+        da_div = self._sortear(div, min(n_div, n_sortear), rng)
+        da_cauda = self._sortear(cauda, n_sortear - len(da_div), rng)
+        if len(da_div) + len(da_cauda) < n_sortear and len(div):
+            resto = div[~div.codigo.isin(da_div.codigo)]
+            da_div = pd.concat([da_div, self._sortear(resto, n_sortear - len(da_div) - len(da_cauda), rng)])
+        t = pd.concat([populares.assign(novidade=False), da_cauda.assign(novidade=True), da_div.assign(novidade=True)])
+        return t.drop_duplicates("codigo").reset_index(drop=True)
+
+    @staticmethod
+    def _so_tipos_comuns(tabela, grupo):
+        """Tira os subtipos com menos de FATIA_MINIMA_SUBTIPO dos registros da POF (na refeição e região)."""
+        if grupo not in GRUPOS_COM_FATIA_MINIMA or tabela.empty or "vezes" not in tabela:
+            return tabela
+        fatia = tabela.groupby("subtipo").vezes.transform("sum") / max(float(tabela.vezes.sum()), 1.0)
+        return tabela[fatia >= FATIA_MINIMA_SUBTIPO]
+
+    @staticmethod
+    def _so_tipos_da_refeicao(tabela, grupo, refeicao):
+        """Tira os tipos que só cabem nas refeições principais (arroz e macarrão fora do café e dos lanches)."""
+        so_principais = SO_NAS_REFEICOES_PRINCIPAIS.get(grupo, ())
+        if tabela.empty or refeicao in REFEICOES_PRINCIPAIS or not so_principais:
+            return tabela
+        return tabela[~tabela.subtipo.isin(so_principais)]
+
+    @staticmethod
+    def _sortear(tabela, n, rng):
+        """Sorteia n linhas passando pelos subtipos (aves, peixe, leguminosa...) em ordem sorteada, um alimento de
+        cada por rodada, para os sorteados cobrirem tipos diferentes."""
+        tabela = tabela.drop_duplicates("codigo").reset_index(drop=True)
+        livre = np.ones(len(tabela), bool)
+        escolhidos, fila = [], []
+        while len(escolhidos) < n and livre.any():
+            if not fila:
+                fila = list(rng.permutation(sorted(tabela.subtipo[livre].unique())))
             st = fila.pop()                                              # primeiro o subtipo...
-            cand = np.flatnonzero(livre & (resto.subtipo == st).to_numpy())
+            cand = np.flatnonzero(livre & (tabela.subtipo == st).to_numpy())
             if not len(cand):
                 continue
             k = int(cand[rng.integers(len(cand))])                       # ...depois um alimento dele
-            sorteados.append(k)
+            escolhidos.append(k)
             livre[k] = False
-        t = pd.concat([populares.assign(novidade=False), resto.iloc[sorteados].assign(novidade=True)])
-        return t.reset_index(drop=True)
+        return tabela.iloc[escolhidos]
 
     # ---------------------------------------------------------------- combinações com gramas ajustadas
     def combinacoes(self, refeicao: str, metas: dict, vetar_item=None, nao_misturar=(), semente=None) -> pd.DataFrame:
@@ -246,8 +353,11 @@ class MontadorIngredientes:
             n_misturar, idx = int(junta.sum()), idx[~junta]
             if not len(idx):
                 raise SemOpcoesSeguras(f"nenhuma combinação para {refeicao} sem juntar {list(nao_misturar)}")
-        escala = float(np.clip(metas["energia_kcal"] / (metas.get("fracao", 0.3) * KCAL_REFERENCIA),
-                               ESCALA_MIN, ESCALA_MAX))
+        # as porções da POF são de um adulto de 2.000 kcal, na refeição como a POF a registra (FRACAO_POF): um
+        # lanche de 10% do dia (5 refeições) leva porções menores que o lanche típico; um almoço de 40% (3
+        # refeições), maiores
+        fracao_pof = FRACAO_POF.get(refeicao_na_despensa(refeicao), metas.get("fracao", 0.3))
+        escala = float(np.clip(metas["energia_kcal"] / (fracao_pof * KCAL_REFERENCIA), ESCALA_MIN, ESCALA_MAX))
         porcao = escala * np.column_stack([t.porcao_g.to_numpy()[idx[:, k]] for k, t in enumerate(tabelas)])
         por100 = {c: np.column_stack([t[c].to_numpy()[idx[:, k]] for k, t in enumerate(tabelas)]) / 100
                   for c in NUTRIENTES}
@@ -276,7 +386,7 @@ class MontadorIngredientes:
             nivel = 3
             lo, hi = np.full(n_total, FATOR_MIN), np.full(n_total, FATOR_MAX)
             viavel = np.ones(n_total, bool)
-        fc = np.clip(alvo, lo, hi)                       # f_p o mais perto possível de 1
+        fc = np.clip(alvo, lo, hi)                       # carboidrato o mais perto possível da meta
         kcal = por100["energia_kcal"] * porcao
         resto = metas["energia_kcal"] - kcal[:, fixos].sum(1)
         fp = (resto - fc * kcal[:, ic]) / np.maximum(kcal[:, ip], 1e-6)
@@ -340,7 +450,8 @@ class MontadorIngredientes:
     def _intervalo_fc(grupos, porcao, por100, metas, macros=True):
         """Intervalo [lo, hi] de f_c em que todas as restrições valem, com a energia exatamente na meta.
         Com energia fixa, f_p = (resto − f_c·e_c) / e_p; então cada nutriente do prato é a + b·f_c, e cada
-        faixa [L, U] vira um intervalo de f_c. Devolve também o f_c que deixaria f_p = 1."""
+        faixa [L, U] vira um intervalo de f_c. Devolve também o f_c que põe o carboidrato do prato na meta da
+        refeição (sem meta de carboidrato, o que deixaria f_p = 1)."""
         ip, ic = grupos.index("proteina"), grupos.index("carboidrato")
         fixos = [k for k in range(len(grupos)) if k not in (ip, ic)]
         eps = 1e-6
@@ -371,13 +482,25 @@ class MontadorIngredientes:
             fora = (b == 0) & ((a < L) | (a > U))
             lo, hi = np.maximum(lo, l1), np.minimum(hi, h1)
             hi = np.where(fora, -np.inf, hi)
-        return lo, hi, (resto - e_p) / e_c
+        alvo = (resto - e_p) / e_c                                    # f_p = 1
+        if metas.get("carboidrato_g"):
+            # carboidrato do prato a + b·f_c perto da meta M, sem fugir das porções típicas: minimiza
+            #   J(f_c) = ((a + b·f_c − M) / M)² + μ·(f_c − 1)² + μ·(f_p − 1)²,   f_p = p0 + p1·f_c
+            # (quadrática em f_c; o mínimo tem fórmula fechada, depois é cortado no intervalo [lo, hi])
+            M, mu = metas["carboidrato_g"], PESO_PORCAO
+            nut = por100["carboidrato_total_g"] * porcao
+            a = nut[:, fixos].sum(1) + nut[:, ip] * resto / e_p
+            b = nut[:, ic] - nut[:, ip] * e_c / e_p
+            p0, p1 = resto / e_p, -e_c / e_p
+            alvo = (b * (M - a) / M ** 2 + mu * (1 - p1 * (p0 - 1))) / (b ** 2 / M ** 2 + mu * (1 + p1 ** 2))
+        return lo, hi, alvo
 
     @staticmethod
     def _respeita(tot, g_flv, metas, macros=True):
         """Quais pratos prontos respeitam as restrições (com folga de 2% por causa do arredondamento)."""
         E = np.maximum(tot["energia_kcal"], 1e-6)
-        ok = tot["proteina_g"] >= (1 - TOLERANCIA) * proteina_minima(metas)
+        ok = np.abs(E / metas["energia_kcal"] - 1) <= ENERGIA_TOLERANCIA     # porções pequenas (lanche)
+        ok &= tot["proteina_g"] >= (1 - TOLERANCIA) * proteina_minima(metas)
         if macros:
             for c, (mn, mx, kc) in FAIXAS_MACRO.items():
                 frac = kc * tot[c] / E

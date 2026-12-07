@@ -43,7 +43,7 @@ from ratatouille_recommendation.dri import ForaDoEscopo
 from ratatouille_recommendation.planejador import Planejador
 from ratatouille_recommendation.restricoes import EntradaInvalida
 
-Refeicao = Literal["cafe_da_manha", "almoco", "lanche", "jantar"]
+Refeicao = Literal["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"]
 Grupo = Literal["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]
 Posicao = Field(ge=0, le=2, description="0, 1 ou 2: a opção entre as 3 mostradas")
 

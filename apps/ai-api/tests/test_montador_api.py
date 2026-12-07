@@ -22,7 +22,7 @@ def nova_sessao(**extra):
 
 def test_sessao_e_opcoes():
     s = nova_sessao()
-    assert s["refeicoes"] == ["cafe_da_manha", "almoco", "lanche", "jantar"]
+    assert s["refeicoes"] == ["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"]
     r = cliente.post(f"/montador/sessoes/{s['sessao_id']}/opcoes", json={"refeicao": "almoco"})
     assert r.status_code == 200
     opcoes = r.json()["opcoes"]
@@ -34,7 +34,7 @@ def test_contrato_guardiao_avisos_e_pal():
     s = nova_sessao()
     assert s["avisos"] == [AVISO] and s["metodo_energia"] == "anjos"
     assert s["restricoes"] == ["alergia_amendoim", "sem_porco"]
-    r = cliente.post(f"/montador/sessoes/{s['sessao_id']}/opcoes", json={"refeicao": "lanche"}).json()
+    r = cliente.post(f"/montador/sessoes/{s['sessao_id']}/opcoes", json={"refeicao": "lanche_da_tarde"}).json()
     assert r["avisos"] == [AVISO] and r["sem_opcoes_seguras"] is False      # o aviso volta em toda resposta
     d = cliente.post(f"/montador/sessoes/{s['sessao_id']}/dia").json()
     assert d["avisos"] == [AVISO]
@@ -79,12 +79,19 @@ def test_erros_viram_422_ou_404():
     assert cliente.post("/montador/sessoes", json={"entrada": {**ENTRADA, "restricoes": ["kosher"]}}).status_code == 422
     assert cliente.post("/montador/sessoes", json={"entrada": {"regiao": "Sul"}}).status_code == 422
     sid = nova_sessao()["sessao_id"]
-    assert cliente.post(f"/montador/sessoes/{sid}/escolher", json={"refeicao": "lanche", "posicao": 0}).status_code == 422
+    assert cliente.post(f"/montador/sessoes/{sid}/escolher", json={"refeicao": "lanche_da_tarde", "posicao": 0}).status_code == 422
     assert cliente.post(f"/montador/sessoes/{sid}/opcoes", json={"refeicao": "ceia"}).status_code == 422
     cliente.post(f"/montador/sessoes/{sid}/opcoes", json={"refeicao": "almoco"})
     assert cliente.post(f"/montador/sessoes/{sid}/trocar", json={"refeicao": "almoco", "posicao": 0,
                         "grupo": "carboidrato", "codigo_novo": "NAO-EXISTE"}).status_code == 422
     assert cliente.post("/montador/sessoes/nao-existe/dia").status_code == 404
+
+
+def test_tres_refeicoes_por_dia():
+    r = cliente.post("/montador/sessoes", json={"entrada": {**ENTRADA, "refeicoes_por_dia": 3}})
+    assert r.status_code == 200 and r.json()["refeicoes"] == ["cafe_da_manha", "almoco", "jantar"]
+    sid = r.json()["sessao_id"]
+    assert cliente.post(f"/montador/sessoes/{sid}/opcoes", json={"refeicao": "lanche_da_tarde"}).status_code == 422
 
 
 def test_novo_dia_muda_a_data():

@@ -98,7 +98,7 @@ describe("agente do Montador", () => {
       escolher: new ErroMontador(422, "nenhuma opção mostrada ainda para lanche"),
     });
     const { modelo, prompts } = llmRoteirizada([
-      { ferramenta: "registrar_escolha", entrada: { refeicao: "lanche", posicao: 0 } },
+      { ferramenta: "registrar_escolha", entrada: { refeicao: "lanche_da_tarde", posicao: 0 } },
       { texto: "Primeiro preciso mostrar as opções do lanche." },
     ]);
     const r = await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
@@ -134,7 +134,7 @@ describe("agente do Montador", () => {
       },
     });
     const { modelo, prompts } = llmRoteirizada([
-      { ferramenta: "opcoes_refeicao", entrada: { refeicao: "lanche" } },
+      { ferramenta: "opcoes_refeicao", entrada: { refeicao: "lanche_da_tarde" } },
       { texto: "Não há opção de lanche que respeite as restrições do seu perfil." },
     ]);
     await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({ prompt: "e o lanche?" });

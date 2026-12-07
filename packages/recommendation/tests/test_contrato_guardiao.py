@@ -64,11 +64,11 @@ def test_sem_opcoes_seguras_e_explicito_e_nada_e_relaxado():
     nao_gosta = sorted({d.split(",")[0].split()[0].lower() for d in frutas})
     p = Planejador.da_entrada({"dados_dri": {**PESSOA, "pal": 1.62}, "regiao": "Sudeste",
                                "nao_gosta": nao_gosta}, variar=False)
-    r = p.opcoes("lanche")
+    r = p.opcoes("lanche_da_tarde")
     assert r["sem_opcoes_seguras"] is True and r["opcoes"] == [] and r["motivo"]
     with pytest.raises(ValueError, match="nenhuma opção mostrada"):
-        p.escolher("lanche", 0)
-    assert base.opcoes("lanche")["sem_opcoes_seguras"] is False      # sem as recusas, há opções
+        p.escolher("lanche_da_tarde", 0)
+    assert base.opcoes("lanche_da_tarde")["sem_opcoes_seguras"] is False      # sem as recusas, há opções
 
 
 def test_posicao_invalida_vira_erro_de_entrada():

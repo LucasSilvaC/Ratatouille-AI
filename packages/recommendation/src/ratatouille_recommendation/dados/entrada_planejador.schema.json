@@ -70,6 +70,17 @@
       "default": "Brasil",
       "description": "Define quais alimentos aparecem (os mais comidos na região, pela POF)."
     },
+    "refeicoes_por_dia": {
+      "enum": [3, 5],
+      "default": 5,
+      "description": "3: café da manhã, almoço e jantar. 5: café da manhã, lanche da manhã, almoço, lanche da tarde e jantar."
+    },
+    "refeicoes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"] },
+      "description": "As refeições do dia, como o Guardião envia: as 3 principais ou as 5. Outra combinação é recusada. Substitui refeicoes_por_dia."
+    },
     "restricoes": {
       "type": "array",
       "uniqueItems": true,
@@ -151,6 +162,7 @@
         "metodo": "anjos"
       },
       "regiao": "Sudeste",
+      "refeicoes_por_dia": 3,
       "restricoes": ["sem_porco", "sem_frutos_do_mar", "sem_peixe_sem_escama", "sem_sangue"],
       "nao_misturar": [
         ["carne", "laticinio"],

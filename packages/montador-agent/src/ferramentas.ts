@@ -9,8 +9,10 @@ import { z } from "zod";
 import { type ClienteMontador, ErroMontador } from "./cliente";
 
 const refeicao = z
-  .enum(["cafe_da_manha", "almoco", "lanche", "jantar"])
-  .describe("cafe_da_manha, almoco, lanche ou jantar");
+  .enum(["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"])
+  .describe(
+    "cafe_da_manha, lanche_da_manha, almoco, lanche_da_tarde ou jantar (com 3 refeições por dia, não há lanches)",
+  );
 const posicao = z
   .number()
   .int()

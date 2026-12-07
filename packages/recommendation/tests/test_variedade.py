@@ -21,9 +21,15 @@ def m():
 
 
 def test_sem_sorteio_sao_os_mais_comidos(m):
+    """Sem sorteio: na proteína, o mais comido de cada tipo vem primeiro (variedade), depois o resto pela POF."""
     t = m.itens("almoco", "proteina")
     assert len(t) == 8 and not t.novidade.any()
-    assert list(t["rank"]) == sorted(t["rank"])
+    k = t.subtipo.nunique()
+    assert t.subtipo.iloc[:k].is_unique and k >= 5
+    assert list(t["rank"].iloc[:k]) == sorted(t["rank"].iloc[:k])
+    assert list(t["rank"].iloc[k:]) == sorted(t["rank"].iloc[k:])
+    c = m.itens("almoco", "carboidrato")
+    assert list(c["rank"]) == sorted(c["rank"])
 
 
 def test_populares_fixos_e_sorteados_por_semente(m):
@@ -72,8 +78,9 @@ def test_uma_opcao_traz_novidade():
             assert any(o["novidade"] for o in ops["opcoes"]), ref
 
 
-def test_sorteio_permite_aprender_o_que_nao_e_popular():
-    """Sem sorteio, peixe nunca aparece no almoço do Sudeste; com sorteio aparece e o bandit aprende."""
+def test_peixe_aparece_com_e_sem_sorteio():
+    """Peixe não está entre os mais comidos do almoço do Sudeste, mas aparece: a proteína traz o mais comido de
+    cada tipo (variedade) e o sorteio traz outros; o bandit aprende com a escolha."""
     vistos = {}
     for variar in (False, True):
         c = Planejador(MULHER, regiao="Sudeste", variar=variar, data=date(2026, 11, 1))
@@ -85,4 +92,68 @@ def test_sorteio_permite_aprender_o_que_nao_e_popular():
             c.escolher("almoco", sub.index("peixe") if "peixe" in sub else 0)
             c.novo_dia()
         vistos[variar] = n
-    assert vistos[False] == 0 and vistos[True] > 0
+    assert vistos[False] > 0 and vistos[True] > 0
+
+
+def test_sorteio_so_traz_itens_de_prato():
+    """O sorteio não traz temperos, farinhas, cereal cru nem pratos de dois grupos, em nenhuma região."""
+    import re
+
+    from ratatouille_recommendation.montador import NAO_FAZ_PAPEL, sem_acento
+    from ratatouille_recommendation.restricoes import tipos_do_alimento
+
+    for regiao in ("Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"):
+        m = MontadorIngredientes(regiao=regiao)
+        for semente in range(5):
+            for refeicao in ("cafe_da_manha", "almoco", "lanche", "jantar"):
+                for grupo in ("proteina", "carboidrato", "leguminosa", "legumes", "fruta"):
+                    t = m.itens(refeicao, grupo, rng=np.random.default_rng(semente))
+                    for nome in t[t.novidade].descricao.map(lambda x: re.split(r", \(|, [cs]/ ", sem_acento(x))[0]):
+                        assert not NAO_FAZ_PAPEL.search(nome), nome
+                        if grupo not in ("legumes", "fruta"):
+                            assert not re.search(r"\bcrua?\b", nome), nome
+                        if grupo == "leguminosa":
+                            assert not {"carne", "ave", "peixe"} & tipos_do_alimento(nome), nome
+                    assert t.novidade.sum() <= len(t)
+
+
+def test_diversidade_no_maximo_um_por_grupo(m):
+    from ratatouille_recommendation.montador import DIVERSIDADE_MAX
+
+    for semente in range(10):
+        for grupo in ("proteina", "carboidrato", "legumes", "fruta"):
+            t = m.itens("almoco", grupo, rng=np.random.default_rng(semente))
+            vindos_da_div = t.codigo.isin(m.diversidade.codigo) & ~t.codigo.isin(m.d.codigo)
+            assert vindos_da_div.sum() <= DIVERSIDADE_MAX.get(grupo, 0)
+
+
+def test_pipoca_nao_entra_nem_como_popular():
+    """A pipoca é o 2º carboidrato mais comido no lanche (POF), mas não é prato: sai até dos populares."""
+    for regiao in ("Nordeste", "Sudeste", "Sul"):
+        m = MontadorIngredientes(regiao=regiao)
+        for rng in (None, np.random.default_rng(0)):
+            t = m.itens("lanche", "carboidrato", rng=rng)
+            assert not t.descricao.str.contains("pipoca", case=False).any()
+
+
+@pytest.mark.parametrize("refeicao", ["cafe_da_manha", "lanche_da_manha", "lanche_da_tarde"])
+def test_sem_arroz_nem_macarrao_no_cafe_e_no_lanche(refeicao):
+    """Arroz e macarrão ficam só no almoço e no jantar."""
+    for regiao in ("Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul", "Brasil"):
+        m = MontadorIngredientes(regiao=regiao)
+        for rng in (None, np.random.default_rng(1), np.random.default_rng(2)):
+            t = m.itens(refeicao, "carboidrato", rng=rng)
+            assert not set(t.subtipo) & {"arroz", "massa"}, (regiao, list(t.descricao))
+    assert {"arroz"} <= set(MontadorIngredientes(regiao="Sudeste").itens("almoco", "carboidrato").subtipo)
+
+
+def test_tipo_raro_sai_pela_fatia_minima():
+    """Batata é cerca de 1% dos carboidratos do lanche no Sudeste (POF): abaixo de 5%, sai."""
+    t = MontadorIngredientes(regiao="Sudeste").itens("lanche", "carboidrato", rng=np.random.default_rng(0))
+    assert "batata" not in set(t.subtipo)
+
+
+def test_fatia_minima_e_calculada_por_regiao():
+    """A regra usa os registros da POF de cada região: mandioca e tapioca ficam no café do Norte."""
+    norte = MontadorIngredientes(regiao="Norte").itens("cafe_da_manha", "carboidrato", rng=np.random.default_rng(0))
+    assert "raiz" in set(norte.subtipo)

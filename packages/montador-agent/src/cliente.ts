@@ -3,7 +3,8 @@
  * interface, então os testes trocam o HTTP por um cliente falso.
  */
 
-export type Refeicao = "cafe_da_manha" | "almoco" | "lanche" | "jantar";
+export type Refeicao =
+  "cafe_da_manha" | "lanche_da_manha" | "almoco" | "lanche_da_tarde" | "jantar";
 export type Grupo = "proteina" | "carboidrato" | "leguminosa" | "legumes" | "fruta";
 
 /** O que POST /montador/sessoes devolve. `avisos` são os do Guardião (ex.: contaminação cruzada). */

@@ -11,9 +11,9 @@ Roda sem internet. Quatro partes:
      legumes cozidos (quando aparece). Ninguém programa isso: com os dias, o Avaliador passa a oferecer a cada uma
      o que ela escolhe.
   3. EXPLICAÇÃO: o que o Avaliador aprendeu de cada uma (os pesos do bandit).
-  4. VARIEDADE: o Montador sorteia, a cada dia, parte dos alimentos (cauda da POF e diversidade). Comparação com
-     usar sempre os mais comidos: quantos alimentos a pessoa vê e se o Avaliador consegue aprender que ela gosta
-     de peixe, que quase nunca está entre os mais comidos.
+  4. VARIEDADE: na proteína, o Montador já traz o mais comido de cada tipo (aves, boi, peixe, ovo...) e, a cada
+     dia, sorteia parte dos alimentos (cauda da POF e diversidade). Comparação com usar sempre os mais comidos:
+     quantos alimentos a pessoa vê e se o Avaliador aprende que ela gosta de peixe.
 """
 import re
 import sys
@@ -139,4 +139,5 @@ for variar, rotulo in ((False, "só os mais comidos"), (True, "mais comidos + so
     theta, _ = cr.avaliador.explicar("almoco", top=100)
     print(f"{rotulo:26s} alimentos diferentes vistos: {len(vistos):3d}   opções com peixe: {com_peixe:2d}   "
           f"opções com novidade: {novidades:2d}   peso aprendido de peixe: {theta['proteina:peixe']:+.2f}")
-print("\n=> sem sorteio o peixe nunca aparece e o Avaliador não tem como aprender; com sorteio ele aparece e é aprendido.")
+print("\n=> o peixe aparece nos dois casos (a proteína traz um alimento de cada tipo) e o Avaliador aprende que ela "
+      "gosta dele;\n   com o sorteio, a pessoa vê muito mais alimentos diferentes ao longo dos dias.")

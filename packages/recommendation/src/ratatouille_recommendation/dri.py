@@ -14,9 +14,17 @@ as Dietary Reference Intakes das National Academies.
         brasileiros; esta dá valores menores.
     Idade em anos, altura em cm, peso em kg, resultado em kcal/dia. Os dois valores saem em
     dia["energia_por_metodo"], para comparar.
-  * Proteína: RDA de 0,8 g/kg/dia; faixa aceitável (AMDR) de 10% a 35% da energia.
-  * Carboidrato: RDA de 130 g/dia; AMDR de 45% a 65% da energia.
-  * Gordura: AMDR de 20% a 35% da energia.
+  * Carboidrato: RDA de 130 g/dia; AMDR de 45% a 65% da energia. É a meta em torno da qual o prato é
+    montado (60% da energia), como pediu o nutricionista do projeto.
+  * Proteína: RDA de 0,8 g/kg/dia; AMDR de 10% a 35% da energia. Planejamos para ATINGIR o mínimo (o maior
+    entre 0,8 g/kg e 10% da energia), não para chegar ao máximo; a referência é 15% da energia.
+  * Gordura: entre 20% e 30% da energia (a AMDR da DRI vai até 35%; o nutricionista do projeto pediu teto de
+    30%), com referência em 25%.
+  * Ferro: RDA de 8 mg/dia (homens e mulheres de 51 anos ou mais) e 18 mg/dia (mulheres de 19 a 50 anos);
+    1,8 vez isso para vegetarianos e veganos, porque o ferro das plantas é menos absorvido (IOM, 2001).
+    Limite superior (UL) de 45 mg/dia.
+  * Vitamina B12: RDA de 2,4 µg/dia (IOM, 1998). Ela só existe em alimentos de origem animal: para
+    veganos, o Planejador avisa que a meta depende de alimento fortificado ou suplemento.
   * Fibra: AI de 14 g a cada 1.000 kcal.
   * Sódio: reduzir se passar de 2.300 mg/dia (CDRR, 2019).
   * Água total: AI de 3,7 L (homens) e 2,7 L (mulheres).
@@ -26,18 +34,18 @@ as Dietary Reference Intakes das National Academies.
 Atividade física: categoria (`atividade`) ou PAL contínuo (`pal`, de 1,40 a 2,40, como o Guardião envia).
   * Com PAL, o método padrão é Anjos: energia = TMB × PAL, sem arredondar o PAL para uma categoria.
   * A EER 2023 só tem coeficientes por categoria: com PAL e metodo="eer2023", o PAL é enquadrado na categoria
-    da DRI (pouco ativo 1,40–1,59; ativo 1,60–1,89; muito ativo 1,90–2,40) e isso sai nos avisos.
-  * "sedentario" (rótulo do Guardião) é aceito como sinônimo de "inativo".
+    da DRI (pouco ativo 1,40–1,59; ativo 1,60–1,89; muito ativo 1,90–2,49) e isso sai nos avisos.
 
 Fora do escopo (devolve ForaDoEscopo, e o app deve encaminhar para um profissional):
-  menores de 18 anos, gestantes e lactantes. Aos 18 anos (decisão do produto, contrato com o Guardião) usamos
-  as equações e as RDA de adultos, com um aviso: a DRI ainda trata essa idade como adolescência.
-  Pessoas abaixo do peso ou com obesidade recebem as metas, mas com um aviso, porque as equações estimam a energia para MANTER o peso atual.
+  menores de 18 anos, gestantes e lactantes. Aos 18 anos (decisão do produto, contrato com o Guardião) usamos as
+  equações e as RDA de adultos, com um aviso: a DRI ainda trata essa idade como adolescência. Pessoas abaixo do peso ou com obesidade recebem as metas,
+  mas com um aviso, porque as equações estimam a energia para MANTER o peso atual.
 
 Uso:
     from ratatouille_recommendation.dri import calcular_dri
     calcular_dri(sexo="F", idade=30, altura_cm=165, peso_kg=62, atividade="pouco_ativo")
     calcular_dri(sexo="F", idade=30, altura_cm=165, peso_kg=62, atividade="pouco_ativo", metodo="anjos")
+    calcular_dri(sexo="F", idade=30, altura_cm=165, peso_kg=62, atividade="pouco_ativo", refeicoes_por_dia=3)
     calcular_dri(sexo="F", idade=30, altura_cm=165, peso_kg=62, pal=1.62)      # PAL contínuo (Guardião)
 """
 from __future__ import annotations
@@ -73,17 +81,34 @@ ALIASES_ATIVIDADE = {"sedentario": "inativo"}       # rótulo usado pelo Guardi�
 IDADE_MINIMA = 18
 METODOS = ("eer2023", "anjos")
 
-# como a energia do dia se divide entre as refeições do cronograma (soma 1)
-REPARTICAO = {"cafe_da_manha": 0.20, "almoco": 0.35, "lanche": 0.15, "jantar": 0.30}
+# como a energia do dia se divide entre as refeições, para 3 ou 5 refeições por dia (cada uma soma 1).
+# Refeições principais (almoço e jantar) com 30% a 40% da energia e café da manhã com 20% a 25%, perto das
+# faixas do Programa de Alimentação do Trabalhador (principais 30–40%, menores 15–20%); com 5 refeições,
+# os dois lanches dividem o que seria um lanche só. 4 refeições é o cronograma antigo, mantido por compatibilidade.
+REPARTICOES = {
+    3: {"cafe_da_manha": 0.25, "almoco": 0.40, "jantar": 0.35},
+    4: {"cafe_da_manha": 0.20, "almoco": 0.35, "lanche": 0.15, "jantar": 0.30},
+    5: {"cafe_da_manha": 0.20, "lanche_da_manha": 0.10, "almoco": 0.30, "lanche_da_tarde": 0.10, "jantar": 0.30},
+}
+REFEICOES_POR_DIA = 5                       # padrão
+REPARTICAO = REPARTICOES[REFEICOES_POR_DIA]
 
-# metas usadas para PLANEJAR (dentro das faixas AMDR): 15% proteína, 55% carboidrato, 30% gordura
-ALVO_PROTEINA, ALVO_CARBOIDRATO, ALVO_GORDURA = 0.15, 0.55, 0.30
+# metas usadas para PLANEJAR (dentro das faixas): 60% carboidrato (a âncora do prato), 15% proteína, 25% gordura
+ALVO_CARBOIDRATO, ALVO_PROTEINA, ALVO_GORDURA = 0.60, 0.15, 0.25
+FAIXA_GORDURA = (0.20, 0.30)                # fração da energia (pedido do nutricionista; a AMDR vai até 0,35)
+FATOR_FERRO_VEGETARIANO = 1.8               # IOM (2001): ferro de plantas é menos absorvido
+FERRO_UL_MG = 45
+B12_RDA_MCG = 2.4
 
 REFERENCIAS = [
     "National Academies (2023). Dietary Reference Intakes for Energy — equações EER, Tabela S-1.",
     "Institute of Medicine (2005). DRI for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, "
     "Protein, and Amino Acids — RDA, AMDR e AI de fibra.",
     "National Academies (2019). DRI for Sodium and Potassium — CDRR de sódio.",
+    "Institute of Medicine (2001). DRI for Vitamin A, Vitamin K, Arsenic, Boron, Chromium, Copper, Iodine, Iron, "
+    "Manganese, Molybdenum, Nickel, Silicon, Vanadium, and Zinc — RDA e UL de ferro.",
+    "Institute of Medicine (1998). DRI for Thiamin, Riboflavin, Niacin, Vitamin B6, Folate, Vitamin B12, "
+    "Pantothenic Acid, Biotin, and Choline — RDA de vitamina B12.",
     "Institute of Medicine (2005). DRI for Water, Potassium, Sodium, Chloride, and Sulfate — AI de água.",
 ]
 REFERENCIAS_ANJOS = [
@@ -134,6 +159,12 @@ def classificar_imc(imc):
     return "obesidade"
 
 
+def ferro_rda(sexo, idade, vegetariano=False):
+    """RDA de ferro (mg/dia) de adultos não gestantes (IOM, 2001)."""
+    rda = 18.0 if sexo == "F" and idade <= 50 else 8.0
+    return rda * (FATOR_FERRO_VEGETARIANO if vegetariano else 1)
+
+
 def categoria_eer_do_pal(pal: float) -> str:
     """A categoria de atividade da DRI em que um PAL contínuo cai (para a EER 2023, que só tem categorias)."""
     return next(categoria for limite, categoria in PAL_CATEGORIA_EER if pal < limite)
@@ -141,9 +172,12 @@ def categoria_eer_do_pal(pal: float) -> str:
 
 def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, atividade: str | None = None,
                  gestante: bool = False, amamentando: bool = False, reparticao: dict | None = None,
-                 metodo: str | None = None, pal: float | None = None) -> dict:
+                 metodo: str | None = None, refeicoes_por_dia: int | None = None, vegetariano: bool = False,
+                 pal: float | None = None) -> dict:
     """Metas do dia e por refeição. Levanta ForaDoEscopo ou ValueError se o perfil não serve.
     metodo: "eer2023" (DRI, padrão) ou "anjos" (TMB de Anjos x NAF, ajustado para brasileiros).
+    refeicoes_por_dia: 3 (café, almoço, jantar) ou 5 (com lanche da manhã e da tarde); padrão 5.
+    vegetariano: True para vegetarianos e veganos (a meta de ferro é 1,8 vez maior).
     pal: nível de atividade contínuo (1,40 a 2,40). Com ele, o método padrão é "anjos" (TMB × PAL)."""
     sexo = str(sexo).upper()[:1]
     avisos = []
@@ -174,24 +208,32 @@ def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, ativ
     imc = peso_kg / (altura_cm / 100) ** 2
 
     proteina_rda = 0.8 * peso_kg
+    g_min, g_max = FAIXA_GORDURA
     dia = {
         "energia_kcal": round(kcal),
         "energia_por_metodo": {"eer2023": round(kcal_eer), "anjos": round(kcal_anjos)},
+        "carboidrato_g": {"rda": 130, "min": round(max(130, 0.45 * kcal / 4), 1), "max": round(0.65 * kcal / 4, 1),
+                          "meta": round(max(130, ALVO_CARBOIDRATO * kcal / 4), 1)},
         "proteina_g": {"rda": round(proteina_rda, 1),
                        "min": round(max(proteina_rda, 0.10 * kcal / 4), 1), "max": round(0.35 * kcal / 4, 1),
                        "meta": round(max(proteina_rda, ALVO_PROTEINA * kcal / 4), 1)},
-        "carboidrato_g": {"rda": 130, "min": round(max(130, 0.45 * kcal / 4), 1), "max": round(0.65 * kcal / 4, 1),
-                          "meta": round(max(130, ALVO_CARBOIDRATO * kcal / 4), 1)},
-        "gordura_g": {"min": round(0.20 * kcal / 9, 1), "max": round(0.35 * kcal / 9, 1),
+        "gordura_g": {"min": round(g_min * kcal / 9, 1), "max": round(g_max * kcal / 9, 1),
                       "meta": round(ALVO_GORDURA * kcal / 9, 1)},
         "fibra_g": round(14 * kcal / 1000, 1),
+        "ferro_mg": round(ferro_rda(sexo, idade, vegetariano), 1),
+        "ferro_mg_max": FERRO_UL_MG,
+        "vit_b12_mcg": B12_RDA_MCG,
         "sodio_mg_max": 2300,
         "gordura_saturada_g_max": round(0.10 * kcal / 9, 1),
         "acucar_adicao_g_max": round(0.10 * kcal / 4, 1),
         "agua_l": 3.7 if sexo == "M" else 2.7,
     }
 
-    reparticao = reparticao or REPARTICAO
+    if reparticao is None:
+        n = refeicoes_por_dia or REFEICOES_POR_DIA
+        if n not in REPARTICOES:
+            raise ValueError("refeicoes_por_dia deve ser 3 ou 5")
+        reparticao = REPARTICOES[n]
     refeicoes = {}
     for nome, fracao in reparticao.items():
         refeicoes[nome] = {
@@ -201,8 +243,11 @@ def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, ativ
             "proteina_g_min": round(fracao * dia["proteina_g"]["min"], 1),
             "carboidrato_g": round(fracao * dia["carboidrato_g"]["meta"], 1),
             "gordura_g": round(fracao * dia["gordura_g"]["meta"], 1),
+            "gordura_g_min": round(fracao * dia["gordura_g"]["min"], 1),
             "gordura_g_max": round(fracao * dia["gordura_g"]["max"], 1),
             "fibra_g": round(fracao * dia["fibra_g"], 1),
+            "ferro_mg": round(fracao * dia["ferro_mg"], 2),
+            "vit_b12_mcg": round(fracao * dia["vit_b12_mcg"], 2),
             "sodio_mg_max": round(fracao * dia["sodio_mg_max"]),
         }
 
@@ -222,7 +267,8 @@ def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, ativ
         "fonte": fonte,
         "metodo": metodo,
         "entrada": {"sexo": sexo, "idade": idade, "altura_cm": altura_cm, "peso_kg": peso_kg,
-                    "atividade": atividade, "pal": pal, "metodo": metodo},
+                    "atividade": atividade, "pal": pal, "metodo": metodo, "refeicoes_por_dia": len(reparticao),
+                    "vegetariano": vegetariano},
         "imc": round(imc, 1),
         "classificacao_imc": classe,
         "dia": dia,
