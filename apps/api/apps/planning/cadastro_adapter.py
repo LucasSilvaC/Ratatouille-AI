@@ -7,7 +7,7 @@ import math
 import re
 import unicodedata
 
-from ratatouille_agents.agents.planejador.agent import metas_do_perfil
+from ratatouille_agents.agents.planejador.agent import metas_da_entrada, refeicoes_por_dia_da_lista
 from ratatouille_agents.agents.planejador.executor import validar_entrada_planejador
 from ratatouille_agents.agents.planejador.serializacao import para_json
 from ratatouille_agents.agents.planejador.tools.regras_nutricionais.classificador_alimentos import (
@@ -520,6 +520,15 @@ def avaliar_cadastro(
         "amamentando": amamentando,
     }
     nome_limpo = _limpar_nome(valores["nome"])
+    nomes_refeicoes = {
+        "cafe": "cafe_da_manha", "lanche_manha": "lanche_da_manha", "almoco": "almoco",
+        "lanche_tarde": "lanche_da_tarde", "jantar": "jantar", "ceia": "ceia",
+    }
+    refeicoes = [nomes_refeicoes[nome] for nome in valores["refeicoes"]]
+    try:
+        refeicoes_por_dia_da_lista(refeicoes)
+    except ValueError:
+        raise EntradaInvalida() from None
     entrada = {
         **({"nome": nome_limpo} if nome_limpo else {}),
         "dados_dri": dados_dri,
@@ -528,9 +537,10 @@ def avaliar_cadastro(
         "nao_misturar": pares_nao_misturar,
         "nao_gosta": nao_gosta_lista,
         "avisos": list(avisos_set),
+        "refeicoes": refeicoes,
     }
     validar_entrada_planejador(entrada)
-    metas_brutas = metas_do_perfil(dados_dri)
+    metas_brutas = metas_da_entrada(entrada)
     metas = json.loads(para_json({
         "energia_dia_kcal": metas_brutas["dia"]["energia_kcal"],
         "metodo": metas_brutas["metodo"],

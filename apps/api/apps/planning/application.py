@@ -10,7 +10,7 @@ from django.conf import settings
 from jsonschema import ValidationError
 
 from ratatouille_agents.agents.planejador import ExecutorPlanejador, Planejador
-from ratatouille_agents.agents.planejador.agent import metas_do_perfil
+from ratatouille_agents.agents.planejador.agent import metas_da_entrada
 from ratatouille_agents.agents.planejador.cliente import ClientePlanejador
 from ratatouille_agents.agents.planejador.conversa import ConversaPlanejador
 from ratatouille_agents.agents.planejador.executor import validar_entrada_planejador
@@ -172,7 +172,7 @@ class PlanejamentoService:
                 raise ValueError()
             entrada = payload["entrada"]
             validar_entrada_planejador(entrada)
-            metas = metas_do_perfil(entrada["dados_dri"])
+            metas = metas_da_entrada({"refeicoes_por_dia": motor.get("refeicoes_por_dia", 4), **entrada})
             return json.loads(para_json({
                 "sessao_id": str(registro.pk), "versao": registro.versao,
                 "data": date.fromisoformat(motor["data"]),

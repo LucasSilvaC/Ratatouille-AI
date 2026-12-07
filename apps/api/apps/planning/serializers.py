@@ -1,7 +1,7 @@
 """Contratos HTTP do planejamento, separados do motor nutricional."""
 
 from rest_framework import serializers
-from ratatouille_agents.agents.planejador.tools.catalogo import listar_ferramentas
+from ratatouille_agents.agents.planejador.tools.catalogo import REFEICAO, listar_ferramentas
 
 
 class StrictSerializer(serializers.Serializer):
@@ -146,12 +146,12 @@ class DiaEnvelopeSerializer(serializers.Serializer):
 
 
 class EscolherDiaSerializer(VersaoSerializer):
-    refeicao = serializers.ChoiceField(choices=["cafe_da_manha", "almoco", "lanche", "jantar"])
+    refeicao = serializers.ChoiceField(choices=REFEICAO["enum"])
     posicao = JsonIntegerField(min_value=0, max_value=2)
 
 
 class SubstitutosDiaSerializer(StrictSerializer):
-    refeicao = serializers.ChoiceField(choices=["cafe_da_manha", "almoco", "lanche", "jantar"])
+    refeicao = serializers.ChoiceField(choices=REFEICAO["enum"])
     posicao = JsonIntegerField(min_value=0, max_value=2)
     grupo = serializers.ChoiceField(
         choices=["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
@@ -160,7 +160,7 @@ class SubstitutosDiaSerializer(StrictSerializer):
 
 
 class TrocarDiaSerializer(VersaoSerializer):
-    refeicao = serializers.ChoiceField(choices=["cafe_da_manha", "almoco", "lanche", "jantar"])
+    refeicao = serializers.ChoiceField(choices=REFEICAO["enum"])
     posicao = JsonIntegerField(min_value=0, max_value=2)
     grupo = serializers.ChoiceField(
         choices=["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],

@@ -53,6 +53,15 @@ class PlanningMetadataTests(APITestCase):
         self.assertEqual(response.status_code, 200, response.json())
         self.assertEqual(response.json(), {**criado, "data": "2026-12-08", "versao": 2})
 
+    def test_programacao_explicita_e_aviso_vegano_sao_iguais_na_criacao_e_consulta(self):
+        entrada = {**deepcopy(ENTRADA), "refeicoes_por_dia": 3, "restricoes": ["vegano"]}
+        criado = self.criar(entrada)
+        self.assertEqual(criado["refeicoes"], ["cafe_da_manha", "almoco", "jantar"])
+        self.assertTrue(any("B12" in aviso for aviso in criado["avisos_metas"]))
+        consultado = self.client.get(f'{self.url}{criado["sessao_id"]}/')
+        self.assertEqual(consultado.status_code, 200)
+        self.assertEqual(consultado.json(), criado)
+
     def test_consulta_preserva_metas_e_avisos_canonicos_de_18_anos_com_pal(self):
         entrada = deepcopy(ENTRADA)
         entrada["dados_dri"].pop("atividade")

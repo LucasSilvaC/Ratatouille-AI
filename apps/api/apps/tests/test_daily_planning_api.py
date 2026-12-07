@@ -97,7 +97,7 @@ class DailyPlanningApiTests(APITestCase):
 
         for dia in dias:
             self.assertNotIn("motor_snapshot", dia)
-            self.assertEqual(set(dia["refeicoes"]), {"cafe_da_manha", "almoco", "lanche", "jantar"})
+            self.assertEqual(set(dia["refeicoes"]), {"cafe_da_manha", "almoco", "jantar"})
             self.assertFalse(dia["precisa_revalidacao"])
             for ref in dia["refeicoes"].values():
                 self.assertIsNone(ref["posicao_escolhida"])

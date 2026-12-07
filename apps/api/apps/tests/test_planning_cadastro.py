@@ -56,6 +56,19 @@ class PlanningDocumentCipherTests(SimpleTestCase):
 
 
 class PlanningCadastroAdapterTests(SimpleTestCase):
+    def test_refeicoes_do_cadastro_sao_traduzidas_para_o_plano(self):
+        resultado = avaliar_cadastro(cadastro_base(), hoje=date(2026, 12, 7))
+        principais = ["cafe_da_manha", "almoco", "jantar"]
+        self.assertEqual(resultado["entrada"]["refeicoes"], principais)
+        self.assertEqual(resultado["metas"]["refeicoes"], principais)
+        cinco = avaliar_cadastro(
+            cadastro_base(refeicoes=["cafe", "lanche_manha", "almoco", "lanche_tarde", "jantar"]),
+            hoje=date(2026, 12, 7),
+        )
+        self.assertEqual(len(cinco["metas"]["refeicoes"]), 5)
+        with self.assertRaises(EntradaInvalida):
+            avaliar_cadastro(cadastro_base(refeicoes=["cafe", "almoco", "jantar", "ceia"]), hoje=date(2026, 12, 7))
+
     def test_perfil_adulto_valido_com_pal_continuo_passa_no_schema_do_planejador(self):
         resultado = avaliar_cadastro(cadastro_base(), hoje=date(2026, 12, 7))
         self.assertEqual(resultado["avaliacao"]["status"], "ATENDE")

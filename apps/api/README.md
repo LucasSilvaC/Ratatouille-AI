@@ -72,8 +72,18 @@ Use `--refeicao dia` para gerar o dia inteiro e `--entrada perfil.json` para
 carregar um perfil próprio. Sem esse arquivo o comando usa o perfil de teste.
 
 O comando importa o pacote canônico `ratatouille_agents.agents.planejador`.
-O CSV completo não acompanha o repositório; a API HTTP usa a despensa já carregada
-no PostgreSQL, sem depender desse arquivo.
+O CSV completo está em `packages/agents/agent-planejador/data/despensa.csv`;
+a API HTTP usa a despensa já carregada no PostgreSQL. Ferro e B12 disponíveis
+no catálogo são transmitidos ao motor; medições ausentes desses dois nutrientes
+entram como zero, sem invalidar registros anteriores. Os demais nutrientes
+obrigatórios continuam exigidos.
+
+O perfil explícito de sessão aceita `refeicoes_por_dia` (3 ou 5; padrão 5), ou
+`refeicoes` com as três principais ou as cinco refeições completas. No cadastro,
+`cafe`, `lanche_manha` e `lanche_tarde` são traduzidos para os nomes do pacote;
+combinações diferentes são recusadas para planejamento. Novos lanches são
+`lanche_da_manha` e `lanche_da_tarde`; `lanche` fica para sessões legadas de quatro
+refeições. Metadados de sessão e avisos usam a mesma calculadora do motor.
 
 ## Planejador HTTP
 

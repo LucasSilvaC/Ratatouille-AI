@@ -16,6 +16,27 @@ ALERGENOS = (
 
 
 class DespensaTest(TestCase):
+    def test_micronutrientes_disponiveis_sao_transmitidos_sem_exigir_os_ausentes(self):
+        classe = Classe.objects.create(nome="Teste micronutrientes")
+        alimento = Alimento.objects.create(pk="MICRO1", descricao="Alimento", classe=classe)
+        classificacao = AlimentoClassificacao.objects.create(
+            alimento=alimento, nova=1, grupo_tbca="teste", marcacoes=dict.fromkeys(ALERGENOS, 0),
+        )
+        DespensaPlanejador.objects.create(
+            alimento=classificacao, regiao="Brasil", refeicao="almoco", grupo="proteina",
+            camada="nucleo", vezes=10, porcao_g=100, rank=1,
+        )
+        for nome, unidade, valor in (
+            ("Energia", "kcal", 100), ("Proteína", "g", 15), ("Carboidrato total", "g", 1),
+            ("Lipídios", "g", 3), ("Fibra alimentar", "g", 2), ("Sódio", "mg", 40),
+            ("Ferro", "mg", 3.2),
+        ):
+            nutriente = Nutriente.objects.create(componente=nome, unidade=unidade)
+            AlimentoNutriente.objects.create(alimento=alimento, nutriente=nutriente, valor_numerico=valor)
+        linha, = carregar_despensa()
+        self.assertEqual(linha["ferro_mg"], 3.2)
+        self.assertEqual(linha["vit_b12_mcg"], 0.0)
+
     def test_importacao_preserva_alimento_existe_e_pode_ser_repetida(self):
         classe = Classe.objects.create(nome="Teste")
         alimento = Alimento.objects.create(pk="C0716F", descricao="Descrição da API", classe=classe)

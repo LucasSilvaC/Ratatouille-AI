@@ -16,6 +16,7 @@ NUTRIENTES = {
     ("Fibra alimentar", "g"): "fibra_g",
     ("Sódio", "mg"): "sodio_mg",
 }
+MICRONUTRIENTES = {("Ferro", "mg"): "ferro_mg", ("Vitamina B12", "mcg"): "vit_b12_mcg"}
 
 
 def carregar_despensa():
@@ -30,13 +31,14 @@ def carregar_despensa():
         raise ValueError("Nenhum alimento elegível na despensa. Verifique a importação e as marcações de alérgenos.")
 
     por_codigo = {entrada.alimento_id: {} for entrada in entradas}
+    colunas_nutrientes = NUTRIENTES | MICRONUTRIENTES
     medicoes = AlimentoNutriente.objects.filter(
         alimento_id__in=por_codigo,
-        nutriente__componente__in=[componente for componente, _ in NUTRIENTES],
+        nutriente__componente__in=[componente for componente, _ in colunas_nutrientes],
         valor_numerico__isnull=False,
     ).values_list("alimento_id", "nutriente__componente", "nutriente__unidade", "valor_numerico")
     for codigo, componente, unidade, valor in medicoes.iterator():
-        coluna = NUTRIENTES.get((componente, unidade))
+        coluna = colunas_nutrientes.get((componente, unidade))
         if coluna is None:
             continue
         dados = por_codigo[codigo]
@@ -44,8 +46,10 @@ def carregar_despensa():
             raise ValueError(f"Medições duplicadas de {coluna} para {codigo}.")
         dados[coluna] = valor
     for codigo, dados in por_codigo.items():
-        if len(dados) != len(NUTRIENTES):
+        if not set(NUTRIENTES.values()).issubset(dados):
             raise ValueError(f"Medições nutricionais incompletas para {codigo}.")
+        for coluna in MICRONUTRIENTES.values():
+            dados.setdefault(coluna, 0.0)
 
     return [
         {
