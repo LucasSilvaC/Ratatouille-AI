@@ -73,10 +73,14 @@ TOP_POR_GRUPO = {"leguminosa": 3}          # itens por grupo em cada refeição;
 POPULARES = {"leguminosa": 2}              # os outros grupos usam metade de top_por_grupo
 # no máximo quantos dos sorteados podem vir da camada de diversidade (TBCA fora da POF), por grupo. Os demais
 # sorteados vêm da cauda do núcleo: alimentos que as pessoas comem naquela refeição e região, com porção da POF.
-# A diversidade só entra na proteína e na leguminosa (falafel, homus, tofu, lentilha...): nos outros grupos ela
-# trazia itens que não são prato (folha de louro seca, casca de laranja, farelo de trigo) e pratos completos
-# (risoto, uramaki) no lugar do carboidrato.
-DIVERSIDADE_MAX = {"proteina": 1, "leguminosa": 1}
+# A diversidade entra em todos os grupos com no máximo 1 item: falafel, tofu e lentilha na proteína e na
+# leguminosa; inhame, pamonha e cuscuz no carboidrato; berinjela e aspargo nos legumes; cereja e graviola na fruta.
+# O que não é prato (louro, casca de laranja, farelo) sai pelo faz_papel_no_grupo, e o prato que já traz carne,
+# ave ou peixe (canelone de frango, escondidinho de camarão) sai fora da proteína (PRATO_COM_PROTEINA).
+DIVERSIDADE_MAX = {"proteina": 1, "leguminosa": 1, "carboidrato": 1, "legumes": 1, "fruta": 1}
+PRATO_COM_PROTEINA = {"carne", "ave", "peixe", "frutos_do_mar"}
+# no nome (sem a lista de ingredientes): arroz c/ feijão e arroz c/ ovo frito também ocupam dois grupos
+PRATO_DE_DOIS_GRUPOS = re.compile(r"\bfeijao\b|lentilha|grao.de.bico|\bovos?\b|proteina de soja")
 # um tipo de carboidrato abaixo desta fatia dos registros da POF (na refeição e região) não entra
 FATIA_MINIMA_SUBTIPO = 0.05
 GRUPOS_COM_FATIA_MINIMA = ("carboidrato",)
@@ -90,7 +94,8 @@ SO_NAS_REFEICOES_PRINCIPAIS = {"carboidrato": ("arroz", "massa")}
 # TEMPEROS: só quando são o próprio alimento (a 1ª palavra): "Alho, refogado" sai; "Carne, refogada (c/ alho)",
 # "Pão de alho" e "Batata baroa (batata salsa)" ficam. NAO_FAZ_PAPEL: em qualquer palavra do nome.
 TEMPEROS = re.compile(r"^(alho(?!-)|salsa|cebolinha|cheiro-verde|coentro|gengibre|oregano|manjericao|pimenta|"
-                      r"louro|cominho|anis|canela|cravo|noz-moscada|colorau|urucum|cebola e alho)\b")
+                      r"louro|cominho|anis|canela|cravo|noz-moscada|colorau|urucum|cebola e alho|tomilho|alecrim|"
+                      r"hortela|estragao|salvia|endro|curry|paprica|acafrao|curcuma|cardamomo)\b")
 NAO_FAZ_PAPEL = re.compile(r"\b(pipoca|aveia|farelo|farinha|cevada|chia|casca|chips|salgadinho|snack|barra|picles|"
                            r"nestogeno)\b|\bpao,? de queijo\b")
 CRU_SO_EM = {"legumes", "fruta"}           # fora disso, alimento cru não entra (arroz cru, cereal cru)
@@ -197,15 +202,20 @@ class SemOpcoesSeguras(ValueError):
 def nome_sem_preparo(descricao: str) -> str:
     """O nome do alimento sem o preparo: tira o que está entre parênteses ("refogado (c/ óleo, cebola e alho)") e
     o que vem depois de c/, s/, com e sem ("c/ casca", "com casca", "s/ sal")."""
-    nome = sem_acento(descricao)
-    while True:                                     # parênteses aninhados: "(arroz para sushi (c/ vinagre...), ...)"
-        sem_parenteses = re.sub(r"\([^()]*\)", " ", nome)
-        if sem_parenteses == nome:
-            break
-        nome = sem_parenteses
-    nome = nome.split("(")[0]                       # um parêntese sem fechamento: o resto é preparo
+    nome = sem_parenteses(descricao)
     nome = re.split(r"(?:,|\s)\s*(?:[cs]/|com|sem)\s", nome)[0]
     return re.sub(r"\s+", " ", nome).strip(" ,")
+
+
+def sem_parenteses(descricao: str) -> str:
+    """A descrição sem o que está entre parênteses (inclusive aninhados)."""
+    nome = sem_acento(descricao)
+    while True:                                     # parênteses aninhados: "(arroz para sushi (c/ vinagre...), ...)"
+        menor = re.sub(r"\([^()]*\)", " ", nome)
+        if menor == nome:
+            break
+        nome = menor
+    return nome.split("(")[0]                       # um parêntese sem fechamento: o resto é preparo
 
 
 def faz_papel_no_grupo(descricao: str, grupo: str) -> bool:
@@ -215,7 +225,10 @@ def faz_papel_no_grupo(descricao: str, grupo: str) -> bool:
         return False
     if grupo != "leguminosa" and re.search(r"\bsemente\b", nome):     # semente cozida de leguminosa é prato
         return False
-    if grupo not in CRU_SO_EM and re.search(r"\bcrua?\b|\bcrus\b", nome):
+    # cru olha a descrição inteira sem parênteses: em "Macarrão, c/ ovos, seco, cru" o cru vem depois do c/
+    if grupo == "legumes" and re.search(r"\bfarofa\b", nome):            # farofa é carboidrato
+        return False
+    if grupo not in CRU_SO_EM and re.search(r"\bcrua?\b|\bcrus\b", sem_parenteses(descricao)):
         return False
     # prato de proteína que já traz o carboidrato (paella, yakisoba, frango c/ arroz): olha o nome inteiro
     if grupo == "proteina" and (re.search(r"\barroz\b|macarr", sem_acento(descricao)) or re.search(r"\bmassa\b", nome)):
@@ -264,8 +277,9 @@ class MontadorIngredientes:
         2. Sem rng: os mais comidos da região (como antes). Na proteína, primeiro o mais comido de cada tipo
            (aves, boi, peixe, ovo...), depois o resto pela ordem da POF.
            Com rng: os POPULARES mais comidos (fixos) e o resto SORTEADO por subtipo (aves, peixe, leguminosa...):
-           da cauda do núcleo (o que as pessoas comem naquela refeição e região) e, só na proteína e na
-           leguminosa, até DIVERSIDADE_MAX itens da camada de diversidade (falafel, homus, tofu...).
+           da cauda do núcleo (o que as pessoas comem naquela refeição e região) e até DIVERSIDADE_MAX itens da
+           camada de diversidade (falafel, inhame, berinjela, cereja...), sem pratos que já trazem carne fora
+           da proteína.
            Coluna novidade = sorteado.
         Se as regras esvaziam o grupo, devolve os mais comidos sem filtro: o Avaliador veta e explica."""
         total, n_pop = self._n(grupo)
@@ -291,9 +305,11 @@ class MontadorIngredientes:
         div = self.diversidade.iloc[:0]
         if n_div:
             div = self.diversidade[(self.diversidade.refeicao == refeicao) & (self.diversidade.grupo == grupo)]
-            div = no_prato(div[~div.codigo.isin(nucleo.codigo)])
-            if grupo == "leguminosa":       # prato de leguminosa com carne (chilli, feijoada) ocupa dois grupos
-                div = div[[not ({"carne", "ave", "peixe"} & tipos_do_alimento(sem_acento(x))) for x in div.descricao]] if len(div) else div
+            div = self._so_tipos_da_refeicao(no_prato(div[~div.codigo.isin(nucleo.codigo)]), grupo, refeicao)
+            if grupo != "proteina" and len(div):    # prato com carne (feijoada, canelone de frango) ocupa dois grupos
+                div = div[[not (PRATO_COM_PROTEINA & tipos_do_alimento(sem_acento(x))) for x in div.descricao]]
+            if grupo not in ("proteina", "leguminosa") and len(div):
+                div = div[[not PRATO_DE_DOIS_GRUPOS.search(sem_parenteses(x)) for x in div.descricao]]
             if vetar_item is not None and len(div):
                 div = div[[not vetar_item(r) for _, r in div.iterrows()]]
         # primeiro a diversidade (até n_div), depois a cauda do núcleo; se a cauda acabar, completa com a diversidade
