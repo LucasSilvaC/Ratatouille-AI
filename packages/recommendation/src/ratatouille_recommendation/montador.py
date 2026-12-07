@@ -84,11 +84,15 @@ GRUPOS_COM_FATIA_MINIMA = ("carboidrato",)
 # 3% a 13% dos do lanche (Norte e Nordeste): só a fatia mínima não o tiraria dos lanches.
 REFEICOES_PRINCIPAIS = ("almoco", "jantar")
 SO_NAS_REFEICOES_PRINCIPAIS = {"carboidrato": ("arroz", "massa")}
-# não fazem o papel do grupo no prato: temperos, petiscos e itens que a POF registra na refeição mas que não fazem o papel do grupo
-# (a pipoca, por exemplo, é o 2º carboidrato mais comido no lanche). Vale para a lista inteira, populares inclusive.
-NAO_FAZ_PAPEL = re.compile(r"pipoca|pimenta|aveia|farelo|farinha|semente|cevada|chia|louro|cebolinha|salsa|"
-                             r"coentro|alho|gengibre|oregano|manjericao|\bcasca\b|chips|salgadinho|snack|\bbarra\b|picles|"
-                             r"nestogeno|pao, de queijo")
+# não fazem o papel do grupo no prato: temperos, petiscos e itens que a POF registra na refeição mas que não fazem
+# o papel do grupo (a pipoca, por exemplo, é o 2º carboidrato mais comido no lanche). Vale para a lista inteira,
+# populares inclusive. Só olha o nome do alimento, sem o preparo (ver faz_papel_no_grupo).
+# TEMPEROS: só quando são o próprio alimento (a 1ª palavra): "Alho, refogado" sai; "Carne, refogada (c/ alho)",
+# "Pão de alho" e "Batata baroa (batata salsa)" ficam. NAO_FAZ_PAPEL: em qualquer palavra do nome.
+TEMPEROS = re.compile(r"^(alho(?!-)|salsa|cebolinha|cheiro-verde|coentro|gengibre|oregano|manjericao|pimenta|"
+                      r"louro|cominho|anis|canela|cravo|noz-moscada|colorau|urucum|cebola e alho)\b")
+NAO_FAZ_PAPEL = re.compile(r"\b(pipoca|aveia|farelo|farinha|cevada|chia|casca|chips|salgadinho|snack|barra|picles|"
+                           r"nestogeno)\b|\bpao,? de queijo\b")
 CRU_SO_EM = {"legumes", "fruta"}           # fora disso, alimento cru não entra (arroz cru, cereal cru)
 NOMES_REFEICAO = {"cafe_da_manha": "Café da manhã", "lanche_da_manha": "Lanche da manhã", "almoco": "Almoço",
                   "lanche": "Lanche", "lanche_da_tarde": "Lanche da tarde", "jantar": "Jantar"}
@@ -190,14 +194,31 @@ class SemOpcoesSeguras(ValueError):
     resultado explícito (sem_opcoes_seguras=True)."""
 
 
+def nome_sem_preparo(descricao: str) -> str:
+    """O nome do alimento sem o preparo: tira o que está entre parênteses ("refogado (c/ óleo, cebola e alho)") e
+    o que vem depois de c/, s/, com e sem ("c/ casca", "com casca", "s/ sal")."""
+    nome = sem_acento(descricao)
+    while True:                                     # parênteses aninhados: "(arroz para sushi (c/ vinagre...), ...)"
+        sem_parenteses = re.sub(r"\([^()]*\)", " ", nome)
+        if sem_parenteses == nome:
+            break
+        nome = sem_parenteses
+    nome = nome.split("(")[0]                       # um parêntese sem fechamento: o resto é preparo
+    nome = re.split(r"(?:,|\s)\s*(?:[cs]/|com|sem)\s", nome)[0]
+    return re.sub(r"\s+", " ", nome).strip(" ,")
+
+
 def faz_papel_no_grupo(descricao: str, grupo: str) -> bool:
-    """O alimento faz o papel do grupo num prato? Olha só o nome do alimento, sem o preparo (c/ alho, c/ óleo)."""
-    nome = re.split(r", \(|, [cs]/ ", sem_acento(descricao))[0]
-    if NAO_FAZ_PAPEL.search(nome):
+    """O alimento faz o papel do grupo num prato? Olha só o nome do alimento, sem o preparo (nome_sem_preparo)."""
+    nome = nome_sem_preparo(descricao)
+    if TEMPEROS.search(nome) or NAO_FAZ_PAPEL.search(nome):
+        return False
+    if grupo != "leguminosa" and re.search(r"\bsemente\b", nome):     # semente cozida de leguminosa é prato
         return False
     if grupo not in CRU_SO_EM and re.search(r"\bcrua?\b|\bcrus\b", nome):
         return False
-    if grupo == "proteina" and re.search(r"\barroz\b|macarr|massa", nome):    # paella, yakisoba...
+    # prato de proteína que já traz o carboidrato (paella, yakisoba, frango c/ arroz): olha o nome inteiro
+    if grupo == "proteina" and (re.search(r"\barroz\b|macarr", sem_acento(descricao)) or re.search(r"\bmassa\b", nome)):
         return False
     return True
 
