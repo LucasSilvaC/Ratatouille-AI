@@ -14,6 +14,7 @@ export interface Tokens {
 
 export interface Account {
   username: string;
+  nome?: string | null;
 }
 
 export class AuthApiError extends Error {

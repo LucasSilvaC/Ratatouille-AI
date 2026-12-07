@@ -1,11 +1,23 @@
 import "server-only";
 
+import { authService } from "@/server/auth-composition";
 import {
   PlanningApiError,
   planningService,
   type PlanningWorkspaceData,
 } from "@/server/planning-composition";
 import { readSession } from "@/server/presentation/auth/session-cookies";
+
+export async function loadAccountName(): Promise<string | null> {
+  const { access } = await readSession();
+  if (!access) return null;
+  try {
+    const account = await authService.account(access);
+    return account.nome?.trim() || account.username.trim() || null;
+  } catch {
+    return null;
+  }
+}
 
 export type InitialPlanningLoadResult =
   { ok: true; data: PlanningWorkspaceData } | { ok: false; message: string };

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { AuthApiError, type AuthGateway } from "@/server/application/services/auth-service";
 
 const tokensSchema = z.object({ access: z.string().min(1), refresh: z.string().min(1) });
-const accountSchema = z.object({ username: z.string() });
+const accountSchema = z.object({ username: z.string(), nome: z.string().nullish() });
 const errorsSchema = z.object({ fields: z.record(z.string(), z.array(z.string())).optional() });
 
 async function request(path: string, options: { body?: object; token?: string } = {}) {
