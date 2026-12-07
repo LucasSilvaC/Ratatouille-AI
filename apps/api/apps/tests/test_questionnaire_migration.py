@@ -10,6 +10,7 @@ class QuestionnaireMigrationTests(TransactionTestCase):
         before = [("api", "0006_despensa_planejador")]
         after = [("api", "0007_pergunta_casas_decimais_pergunta_codigo_and_more")]
         executor = MigrationExecutor(connection)
+        latest = executor.loader.graph.leaf_nodes()
         executor.migrate(before)
         try:
             old = executor.loader.project_state(before).apps
@@ -35,4 +36,4 @@ class QuestionnaireMigrationTests(TransactionTestCase):
             profile = current.get_model("api", "User").objects.get(pk=user.pk)
             self.assertEqual((profile.genero, profile.idade, profile.disposicao), ("Outro", 40, 0.7))
         finally:
-            MigrationExecutor(connection).migrate(after)
+            MigrationExecutor(connection).migrate(latest)

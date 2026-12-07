@@ -8,8 +8,7 @@
     "pnpm": ">=11.10.0"
   },
   "scripts": {
-    "ai:api": "node infra/scripts/with-env.mjs python -m uvicorn ratatouille_ai_api.main:app --host 127.0.0.1 --port 8100 --workers 1 --no-access-log",
-    "montador:conversa": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/montador-agent conversa",
+    "montador:conversa": "node infra/scripts/with-env.mjs python -m ratatouille_agents.agents.planejador.cli_conversa",
     "dev": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web dev",
     "build": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web build",
     "start": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web start",

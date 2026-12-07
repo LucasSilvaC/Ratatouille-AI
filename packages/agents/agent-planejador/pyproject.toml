@@ -11,11 +11,13 @@ requires-python = ">=3.11"
 dependencies = ["numpy>=1.26", "pandas>=2.1", "jsonschema>=4.21"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "httpx>=0.27", "httpx2>=2.18"]
+llm = ["openai>=3.63,<4"]
 som = ["minisom>=2.3"]
 
 [project.scripts]
 planejador = "ratatouille_agents.agents.planejador.__main__:main"
+planejador-conversa = "ratatouille_agents.agents.planejador.cli_conversa:main"
 
 # O código fica na raiz; os imports públicos continuam compatíveis.
 [tool.setuptools]
@@ -25,13 +27,15 @@ packages = [
     "ratatouille_agents.agents.planejador.tools.geracao_cardapio",
     "ratatouille_agents.agents.planejador.tools.personalizacao_ml",
     "ratatouille_agents.agents.planejador.tools.regras_nutricionais",
+    "ratatouille_agents.agents.planejador.models",
+    "ratatouille_agents.agents.planejador.dialogo",
 ]
 
 [tool.setuptools.package-dir]
 "ratatouille_agents.agents.planejador" = "."
 
 [tool.setuptools.package-data]
-"ratatouille_agents.agents.planejador" = ["data/*.csv", "data/*.npz", "data/*.json", "prompts/*.md", "models/*.md", "api/*.md"]
+"ratatouille_agents.agents.planejador" = ["data/*.csv", "data/*.npz", "data/*.json", "prompts/*.md", "models/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

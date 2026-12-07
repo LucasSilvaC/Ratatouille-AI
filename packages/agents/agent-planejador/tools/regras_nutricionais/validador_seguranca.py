@@ -4,8 +4,8 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 
-from .restricoes_alimentares import RESTRICAO, _norm as sem_acento, par_proibido, tipos_do_alimento, validar_entrada
-from .restricoes_alimentares import vetar_por_alergia_leite
+from .restricoes_alimentares import _norm as sem_acento, par_proibido, tipos_do_alimento, validar_entrada
+from .restricoes_alimentares import vetar_por_restricao
 
 SODIO_VETO = 1.25
 
@@ -30,16 +30,12 @@ class GuardiaoRestricoes:
     def verificar_item(self, item: Mapping | object) -> str | None:
         """Retorna o motivo do veto para um único alimento, ou None se permitido."""
         nome_normalizado = sem_acento(item["descricao"])
-        if "alergia_leite" in self.restricoes and vetar_por_alergia_leite(item, nome_normalizado):
-            return "restrição: alergia_leite"
-        for restricao in self.restricoes:
-            if restricao == "alergia_leite":
-                continue
-            coluna_tbca, valor_exigido, padrao_proibido = RESTRICAO.get(restricao, (None, None, None))
-            if coluna_tbca and coluna_tbca in item.index and int(item[coluna_tbca]) != valor_exigido:
-                return f"restrição: {restricao}"
-            if padrao_proibido and re.search(padrao_proibido, nome_normalizado):
-                return f"restrição: {restricao}"
+        restricao_vetada = next(
+            (restricao for restricao in self.restricoes if vetar_por_restricao(item, restricao, nome_normalizado)),
+            None,
+        )
+        if restricao_vetada:
+            return f"restrição: {restricao_vetada}"
 
         id_base_normalizado = sem_acento(item.get("id_base", "") or "").replace("_", " ")
         ids_base = id_base_normalizado.split("|")

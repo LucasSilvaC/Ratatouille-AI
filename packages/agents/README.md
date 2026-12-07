@@ -11,10 +11,11 @@ packages/agents/
 - [Planejador: instalação, execução e testes](agent-planejador/README.md)
 - [Exemplos anteriores e Nutripédia](example/README.md)
 
-O Planejador usa ferramentas determinísticas, sem LLM. O catálogo `despensa.csv`
+O Planejador usa ferramentas determinísticas e uma camada LLM opcional em Python.
+O catálogo `despensa.csv`
 continua ausente. Configurações de ambiente e serviços permanecem em `infra/`.
 
-O [adaptador LLM TypeScript](../montador-agent/README.md) consulta esse motor pela
-[FastAPI temporária](../../apps/ai-api/README.md), usando o executor e as regras
-atuais. A futura migração do transporte para Django preservará essas ferramentas.
-O web-app ainda não usa essa integração.
+A conversa, o provedor e os prompts ficam no pacote do Planejador. A conversa usa
+o executor diretamente, sem HTTP interno. A [API Django](../../apps/api/README.md#planejador-http)
+expõe ferramentas, conversa e confirmações, com autenticação e persistência de
+sessões cifradas. O web-app ainda não usa essa integração.

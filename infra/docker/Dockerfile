@@ -5,6 +5,8 @@ ENV PYTHONUNBUFFERED=1 \
     DJANGO_SETTINGS_MODULE=docker_settings
 COPY apps/api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY packages/agents/agent-planejador /opt/agent-planejador
+RUN pip install --no-cache-dir "/opt/agent-planejador[llm]"
 COPY apps/api/manage.py .
 COPY apps/api/apps ./apps
 COPY apps/api/project ./project
@@ -17,7 +19,7 @@ RUN useradd --create-home --uid 1001 django \
 USER django
 EXPOSE 8000
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/start-api"]
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "project.wsgi:application"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--timeout", "420", "project.wsgi:application"]
 
 FROM node:26.13.1-alpine AS base
 WORKDIR /app

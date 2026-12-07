@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pedido de execução do Planejador v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "metas"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "dia"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "politica": {
+              "type": "string",
+              "enum": ["bandit", "fixa", "aleatoria"]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "opcoes"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "refeicao": {
+              "type": "string",
+              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+            },
+            "politica": {
+              "type": "string",
+              "enum": ["bandit", "fixa", "aleatoria"]
+            }
+          },
+          "required": ["refeicao"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "escolher"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "refeicao": {
+              "type": "string",
+              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+            },
+            "posicao": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "required": ["refeicao", "posicao"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "substitutos"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "refeicao": {
+              "type": "string",
+              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+            },
+            "posicao": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "grupo": {
+              "type": "string",
+              "enum": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          },
+          "required": ["refeicao", "posicao", "grupo"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "trocar"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "refeicao": {
+              "type": "string",
+              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+            },
+            "posicao": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2
+            },
+            "grupo": {
+              "type": "string",
+              "enum": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]
+            },
+            "codigo_novo": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["refeicao", "posicao", "grupo", "codigo_novo"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "estado"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "explicar"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "refeicao": {
+              "type": "string",
+              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+            }
+          },
+          "required": ["refeicao"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "novo_dia"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "data": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    }
+  ]
+}

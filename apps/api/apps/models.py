@@ -19,6 +19,18 @@ from .diagnosis.domain import QUESTION_TYPES
 UUID_PATTERN = r"^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
 
 
+class SessaoPlanejador(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sessoes_planejador")
+    versao = models.PositiveIntegerField(default=1)
+    conteudo_cifrado = models.TextField()
+    criada_em = models.DateTimeField(auto_now_add=True)
+    expira_em = models.DateTimeField(db_index=True)
+
+    class Meta:
+        db_table = "planejador_sessoes"
+
+
 def novo_uuid():
     return str(uuid4())
 

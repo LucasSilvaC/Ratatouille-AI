@@ -1,4 +1,5 @@
 """Entrada estruturada compartilhada pela CLI e pelo adaptador HTTP/LLM."""
+
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal
@@ -30,28 +31,45 @@ class ExecutorPlanejador:
             "substitutos": agente.substitutos,
             "trocar": agente.trocar,
             "estado": agente.estado,
+            "explicar": self._explicar,
             "novo_dia": agente.novo_dia,
         }
 
     def ferramentas(self) -> list[dict]:
         return listar_ferramentas()
 
+    def _explicar(self, refeicao: str) -> dict:
+        prefere, evita = self.agente.explicar(refeicao)
+        return {
+            "refeicao": refeicao,
+            "prefere": prefere.round(3).to_dict(),
+            "evita": evita.round(3).to_dict(),
+        }
+
     def executar(self, ferramenta: str, argumentos: dict | None = None):
+        parametros = self.validar(ferramenta, argumentos)
+        return self._operacoes[ferramenta](**parametros)
+
+    def validar(self, ferramenta: str, argumentos: dict | None = None) -> dict:
+        """Valida sem executar nem alterar a sessão."""
         if ferramenta not in self._operacoes:
             raise ValueError(f"ferramenta desconhecida: {ferramenta}")
         parametros = {} if argumentos is None else deepcopy(argumentos)
         Draft202012Validator(
-            CONTRATOS[ferramenta]["parameters"], format_checker=FormatChecker(),
+            CONTRATOS[ferramenta]["parameters"],
+            format_checker=FormatChecker(),
         ).validate(parametros)
         if ferramenta in {"escolher", "substitutos", "trocar"}:
             refeicao, posicao = parametros["refeicao"], parametros["posicao"]
             mostradas = self.agente.mostradas.get(refeicao)
             if mostradas is None or posicao >= len(mostradas):
-                raise ValueError("gere opções antes de escolher ou trocar; posição indisponível")
+                raise ValueError(
+                    "gere opções antes de escolher ou trocar; posição indisponível"
+                )
             if "grupo" in parametros:
                 grupos = {item["grupo"] for item in mostradas.iloc[posicao].itens}
                 if parametros["grupo"] not in grupos:
                     raise ValueError("grupo indisponível na opção exibida")
         if ferramenta == "novo_dia" and "data" in parametros:
             parametros["data"] = date.fromisoformat(parametros["data"])
-        return self._operacoes[ferramenta](**parametros)
+        return parametros

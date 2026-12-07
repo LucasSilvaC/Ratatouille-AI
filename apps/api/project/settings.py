@@ -90,12 +90,19 @@ REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
     'NUM_PROXIES': 1 if PUBLIC_DEPLOYMENT else 0,
     'DEFAULT_THROTTLE_RATES': {
+        'planejamento': '30/minute',
+        'planejamento_llm': '10/minute',
         'login': '10/minute',
         'register': '5/minute',
         'token_refresh': '30/minute',
         'password_reset': '10/hour',
     },
 }
+
+PLANEJADOR_LLM_HABILITADO = environ.get('PLANEJADOR_LLM_HABILITADO', 'false').lower() == 'true'
+PLANEJADOR_MAX_SESSOES_USUARIO = 3
+PLANEJADOR_MAX_BYTES_SESSAO = 32 * 1024 * 1024
+PLANEJADOR_TTL_HORAS = 24
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'RatatouilleAI API',

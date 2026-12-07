@@ -11,9 +11,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from numbers import Real
 from typing import Any
-
-from pandas import isna
 
 from .classificador_alimentos import normalizar_texto
 
@@ -118,9 +117,21 @@ TIPOS = {
 
 def vetar_por_alergia_leite(item: Any, nome_normalizado: str) -> bool:
     """Veta ingredientes com sinal de leite ou sem informação utilizável no catálogo."""
-    coluna, valor_exigido, padrao = RESTRICAO["alergia_leite"]
-    valor = item.get(coluna)
-    return bool(isna(valor) or valor != valor_exigido or re.search(padrao, nome_normalizado))
+    return vetar_por_restricao(item, "alergia_leite", nome_normalizado)
+
+
+def vetar_por_restricao(item: Any, restricao: str, nome_normalizado: str) -> bool:
+    """Exige informação numérica explícita; dado ausente ou inválido não autoriza."""
+    coluna, valor_exigido, padrao = RESTRICAO[restricao]
+    if coluna and not _informacao_compativel(item.get(coluna), valor_exigido):
+        return True
+    return bool(padrao and re.search(padrao, nome_normalizado))
+
+
+def _informacao_compativel(valor: Any, valor_exigido: int) -> bool:
+    if isinstance(valor, bool) or not isinstance(valor, Real):
+        return False
+    return bool(valor == valor_exigido)
 
 
 class EntradaInvalida(ValueError):

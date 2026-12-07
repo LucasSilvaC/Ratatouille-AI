@@ -35,6 +35,9 @@ CONTRATOS = {
         "codigo_novo": {"type": "string", "minLength": 1},
     }, ["refeicao", "posicao", "grupo", "codigo_novo"]),
     "estado": _contrato("Exportar apenas o aprendizado LinUCB; não é uma sessão completa.", {}),
+    "explicar": _contrato("Explicar as preferências aprendidas para uma refeição.", {
+        "refeicao": REFEICAO,
+    }, ["refeicao"]),
     "novo_dia": _contrato("Mudar o dia, limpar opções exibidas e preservar aprendizado.", {
         "data": {"type": "string", "format": "date"},
     }),

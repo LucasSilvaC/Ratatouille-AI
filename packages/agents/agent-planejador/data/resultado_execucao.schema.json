@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Envelope de resultado do Planejador v1",
+  "description": "Valida o envelope. dados é aberto e segue a operação; não é validação nutricional.",
+  "type": "object",
+  "required": ["versao", "ok", "ferramenta", "dados", "avisos", "avisos_metas", "erro"],
+  "additionalProperties": false,
+  "properties": {
+    "versao": {
+      "const": "1"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "ferramenta": {
+      "type": ["string", "null"]
+    },
+    "dados": {
+      "type": ["object", "null"]
+    },
+    "avisos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "avisos_metas": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "erro": {
+      "type": ["object", "null"]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "ferramenta": {
+          "enum": [
+            "metas",
+            "dia",
+            "opcoes",
+            "escolher",
+            "substitutos",
+            "trocar",
+            "estado",
+            "explicar",
+            "novo_dia"
+          ]
+        },
+        "erro": {
+          "type": "null"
+        }
+      }
+    },
+    {
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "dados": {
+          "type": "null"
+        },
+        "erro": {
+          "type": "object",
+          "required": ["codigo", "mensagem"],
+          "additionalProperties": false,
+          "properties": {
+            "codigo": {
+              "enum": ["pedido_invalido", "operacao_recusada", "catalogo_indisponivel"]
+            },
+            "mensagem": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

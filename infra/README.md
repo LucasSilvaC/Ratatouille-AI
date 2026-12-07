@@ -60,52 +60,79 @@ atualização automática, use `pnpm dev` na máquina.
 Selecionar serviços não para os que já estão em execução. `pnpm infra:down` para
 o stack inteiro e preserva os volumes.
 
-O Planejador foi migrado para `packages/agents/agent-planejador`, com biblioteca Python e CLI local
-(`planejador`). `packages/recommendation`
-mantém os imports antigos. Instalação, ferramentas e limitação do catálogo estão no
-[guia dos agentes](../packages/agents/README.md). O adaptador FastAPI temporário e
-o cliente LLM têm execução local descrita abaixo, sem serviço Compose;
-a integração ao web-app ainda está planejada. O treinamento SOM é uma tarefa
-pontual. A Nutripédia anterior está isolada em `packages/agents/example` e continua
-usando `infra/.env`.
+### Erro de runtime ao iniciar containers
 
-### Montador LLM e FastAPI temporária
-
-O adaptador `apps/ai-api` atende o cliente `packages/montador-agent` usando o
-Planejador atual. Será substituído pela API Django. Com Python 3.11+ em um
-ambiente virtual ativo, instale pela raiz:
+A falha `write sysctl key net.ipv4.ip_unprivileged_port_start: ... no such file or directory`
+acontece na inicialização do runtime, antes de executar o PostgreSQL. Se ocorrer
+ao usar Start no Docker Desktop, tente recriar somente o container do banco
+pela raiz:
 
 ```powershell
-python -m pip install -e "packages/agents/agent-planejador[dev]" -e "apps/ai-api[dev]"
-pnpm install --frozen-lockfile
+pnpm infra:db --force-recreate
 ```
 
-Configure em `infra/.env` o caminho absoluto `AI_API_DESPENSA` para o CSV completo
-compatível com o Planejador. Esse catálogo está ausente do repositório; sem ele,
-criar uma sessão retorna 503. Configure `OPENAI_API_KEY` para a conversa real e,
-opcionalmente, `MONTADOR_ENTRADA` com o caminho absoluto de um perfil JSON.
-O cliente usa `AI_API_URL=http://127.0.0.1:8100` por padrão. Em dois terminais:
+Esse comando preserva o volume `postgres-data`. Confirme a recuperação com
+`pnpm infra:ps`: o PostgreSQL deve aparecer como `healthy`.
+Se o erro persistir, inspecione `docker info` e o runtime registrado por
+`docker inspect ratatouille-ai-postgres-1` antes de alterar a configuração
+global do Docker. A recriação pode recuperar o container sem esclarecer a causa
+da falha no runtime. Não apague volumes para corrigir esse erro.
+
+O Planejador fica em `packages/agents/agent-planejador`, com biblioteca Python e
+CLI local. A API HTTP usa o Django existente em `apps/api`; não há serviço de IA
+separado. A integração do agente ao web-app continua planejada. A Nutripédia está
+isolada em `packages/agents/example`.
+
+### Planejador Django e conversa local
+
+A imagem Django instala o Planejador e o extra `[llm]`. Para desenvolver na
+máquina, instale no mesmo ambiente Python da API, a partir da raiz:
 
 ```powershell
-pnpm ai:api
+apps/api/env/Scripts/python.exe -m pip install -r apps/api/requirements.txt
+apps/api/env/Scripts/python.exe -m pip install -e "packages/agents/agent-planejador[dev,llm]"
+```
+
+Execute as migrações e `seed_catalog` conforme o [guia Django](../apps/api/README.md).
+As rotas ficam sob `/api/planejador/sessoes/` e exigem JWT; Swagger e OpenAPI
+continuam em `/api/swagger/` e `/api/schema/`. A API usa a despensa PostgreSQL,
+com sessão cifrada persistida e versão obrigatória nas alterações. Não depende
+do CSV ausente. Um catálogo vazio ou incompleto retorna indisponibilidade.
+
+Perfil, opções, preferências e conversa pertencem ao titular da sessão. A chave
+de cifragem da sessão deriva de `DJANGO_SECRET_KEY`: mantenha-a estável e protegida.
+Trocar essa chave impede a leitura das sessões existentes. A cifragem do
+questionário permanece independente. Sessões expiram após 24 horas, com até três
+ativas por titular. Agende externamente o comando Django
+`limpar_sessoes_planejador` para remover as expiradas conforme a retenção definida.
+
+A conversa HTTP fica desativada por padrão. Para habilitá-la, configure em
+`infra/.env` `PLANEJADOR_LLM_HABILITADO=true` e `OPENAI_API_KEY`, então recrie o
+serviço `api`. Essas variáveis ficam apenas no servidor. O Gunicorn usa timeout
+de 420 segundos para acomodar até quatro passos do provedor; uma chamada LLM
+ocupa um worker durante a execução. A versão é comparada atomicamente ao salvar;
+mensagens simultâneas podem gerar custo antes do conflito `409`. Serialize os
+pedidos por sessão no consumidor. Fila e worker permanecem futuros.
+
+A CLI continua independente de HTTP e requer um catálogo CSV compatível:
+
+```powershell
 pnpm montador:conversa
 ```
 
-Ambos os atalhos carregam `infra/.env`. A API inicia em `127.0.0.1:8100`, com
-um worker e sem logs de acesso. Não possui autenticação; deve permanecer local.
-As sessões ficam em memória e as operações do motor são serializadas.
-`AI_API_MAX_SESSOES` limita o número de sessões. O health check é `/health` e o
-OpenAPI fica em `/docs`. Os testes não precisam de chave nem do catálogo completo:
+Para a CLI, configure `OPENAI_API_KEY`, `MONTADOR_ENTRADA` e `AI_API_DESPENSA` em
+`infra/.env`; o CSV completo não acompanha o repositório. O comando também aceita
+`--entrada caminho/perfil.json --despensa caminho/despensa.csv`.
+
+Validação sem chamadas pagas, usando fixtures e transporte do provedor simulado:
 
 ```powershell
 python -m pytest packages/agents/agent-planejador/tests -m "not catalogo"
-python -m pytest apps/ai-api/tests
-pnpm --filter @ratatouille/montador-agent test
-pnpm --filter @ratatouille/montador-agent typecheck
+node infra/scripts/with-env.mjs apps/api/env/Scripts/python.exe apps/api/manage.py test apps.tests.test_planning_api
 ```
 
-Veja os contratos e limitações no [guia da API temporária](../apps/ai-api/README.md)
-e no [guia do adaptador LLM](../packages/montador-agent/README.md).
+Veja os contratos no [guia Django](../apps/api/README.md#planejador-http) e no
+[guia do Planejador](../packages/agents/agent-planejador/README.md).
 
 Novos serviços opcionais podem ser agrupados com Compose Profiles quando houver
 implementações que justifiquem esses grupos. Até lá, a seleção por serviço mantém

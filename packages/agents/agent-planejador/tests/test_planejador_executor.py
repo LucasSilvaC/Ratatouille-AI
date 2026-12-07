@@ -83,7 +83,7 @@ def test_schemas_sao_validos_e_catalogo_nao_altera_contratos_internos():
     from ratatouille_agents.agents.planejador.tools.catalogo import listar_ferramentas
     ferramentas = listar_ferramentas()
     assert {item["name"] for item in ferramentas} == {
-        "metas", "dia", "opcoes", "escolher", "substitutos", "trocar", "estado", "novo_dia",
+        "metas", "dia", "opcoes", "escolher", "substitutos", "trocar", "estado", "explicar", "novo_dia",
     }
     for ferramenta in ferramentas:
         Draft202012Validator.check_schema(ferramenta["parameters"])

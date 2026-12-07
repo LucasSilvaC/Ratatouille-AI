@@ -1,6 +1,6 @@
 # API Django do RatatouilleAI
 
-Esta API fornece autenticação, catálogo alimentar, perguntas e respostas pelo
+Esta API fornece autenticação, catálogo alimentar, perguntas, respostas e planejamento pelo
 Django REST Framework (DRF). O ORM do Django administra o esquema no PostgreSQL
 e integra os modelos aos serializers, à autenticação e ao Django Admin.
 
@@ -12,6 +12,7 @@ Django na máquina com o PostgreSQL do Compose, use Python 3.14 e execute pela r
 ```powershell
 python -m venv apps/api/env
 apps/api/env/Scripts/python.exe -m pip install -r apps/api/requirements.txt
+apps/api/env/Scripts/python.exe -m pip install -e "packages/agents/agent-planejador[llm]"
 ```
 
 Para gravar respostas, configure o ARN e a chave pública em
@@ -42,7 +43,7 @@ que ainda não tem a despensa, importe-a após migrar:
 
 ```powershell
 $pythonApi = (Resolve-Path apps/api/env/Scripts/python.exe).Path
-node infra/scripts/with-env.mjs $pythonApi apps/api/manage.py importar_despensa packages/recommendation/src/dados/despensa.csv
+node infra/scripts/with-env.mjs $pythonApi apps/api/manage.py importar_despensa caminho/despensa.csv
 ```
 
 A carga reaproveita os códigos de `alimento` e preserva registros existentes.
@@ -70,14 +71,74 @@ node infra/scripts/with-env.mjs $pythonApi apps/api/manage.py gerar_planejamento
 Use `--refeicao dia` para gerar o dia inteiro e `--entrada perfil.json` para
 carregar um perfil próprio. Sem esse arquivo o comando usa o perfil de teste.
 
-Para comparar a carga inicial e a geração de almoço com PostgreSQL e CSV,
-execute pela raiz:
+O comando importa o pacote canônico `ratatouille_agents.agents.planejador`.
+O CSV completo não acompanha o repositório; a API HTTP usa a despensa já carregada
+no PostgreSQL, sem depender desse arquivo.
+
+## Planejador HTTP
+
+O Django importa o motor Python diretamente; não há FastAPI nem transporte HTTP
+interno. Instale o pacote no mesmo ambiente da API e aplique as migrações.
+Todas as rotas abaixo exigem JWT e limitam os recursos ao titular autenticado,
+inclusive quando o solicitante é staff.
+
+| Método e caminho sob `/api/planejador/sessoes/` | Entrada                                                       | Resultado                                        |
+| ----------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
+| `POST /`                                        | `entrada` validada pelo schema do Planejador; `data` opcional | Sessão e `versao` inicial                        |
+| `GET /{id}/`                                    | —                                                             | Metadados e versão atual                         |
+| `DELETE /{id}/`                                 | `versao`                                                      | Exclui a sessão                                  |
+| `POST /{id}/executar/`                          | `versao`, `ferramenta`, `argumentos`                          | Envelope v1 do executor                          |
+| `POST /{id}/mensagens/`                         | `versao`, `mensagem`                                          | Texto, dados canônicos, avisos e ações pendentes |
+| `POST /{id}/confirmacoes/`                      | `versao`, `acao_id`                                           | Executa uma ação pendente de uso único           |
+
+Por exemplo, crie uma sessão com `{"entrada": {...}}` e use o identificador e a
+versão retornados em um pedido `{"versao": 1, "ferramenta": "opcoes",
+"argumentos": {"refeicao": "almoco"}}`. Use a nova versão em cada pedido seguinte.
+Mudança concorrente ou versão antiga retorna `409`; sessão ausente, expirada ou
+de outro titular retorna `404`. Entradas inválidas retornam `400`; catálogo ou
+provedor indisponível retorna `503`, pelo handler central da API.
+
+As ferramentas são `metas`, `dia`, `opcoes`, `escolher`, `substitutos`, `trocar`,
+`explicar`, `estado` e `novo_dia`. As operações diretas executam imediatamente a
+instrução explícita do consumidor autenticado. Na conversa, `escolher`, `trocar`
+e `novo_dia` apenas propõem ações; o consumidor deve exibi-las e pedir confirmação
+antes de chamar `/confirmacoes/`. O modelo não confirma ações.
+Exiba sempre os dados e avisos canônicos, independentemente do texto da LLM.
+Operações diretas que mudam as opções ou preferências reiniciam o contexto da
+conversa e cancelam propostas anteriores. Consultas de metas, estado, explicação
+e substitutos preservam a proposta pendente.
+
+Sessões expiram após 24 horas, com até três sessões ativas por titular. Snapshots
+JSON versionados preservam o catálogo usado na criação, o perfil, as opções,
+preferências, histórico e confirmações entre requisições e processos. O conteúdo
+fica cifrado no banco com uma chave derivada de `DJANGO_SECRET_KEY`; mantenha-a
+estável e protegida. Alterar a chave impede recuperar sessões anteriores.
+Os retornos recebem `Cache-Control: private, no-store`. Não registre perfil,
+conversa ou respostas de ferramentas nos logs.
+
+O snapshot de catálogo permanece fixo durante a sessão; crie outra sessão para
+usar dados atualizados. O tamanho cifrado máximo é 32 MiB. Para remover sessões
+expiradas, execute `limpar_sessoes_planejador`; agende esse comando no ambiente
+conforme a retenção definida:
 
 ```powershell
-$pythonApi = (Resolve-Path apps/api/env/Scripts/python.exe).Path
-& $pythonApi -m pip install --editable packages/recommendation
-node infra/scripts/with-env.mjs $pythonApi apps/api/manage.py benchmark_planejador --refeicao almoco --repeticoes 10
+node infra/scripts/with-env.mjs apps/api/env/Scripts/python.exe apps/api/manage.py limpar_sessoes_planejador
 ```
+
+A conversa HTTP exige `PLANEJADOR_LLM_HABILITADO=true` e `OPENAI_API_KEY` em
+`infra/.env`; por padrão fica desativada. As rotas determinísticas têm limite de
+30 pedidos por minuto por usuário; mensagens e confirmações compartilham o limite
+de 10 pedidos por minuto. Exceder o limite retorna `429` e `Retry-After`.
+Há no máximo quatro passos do modelo por mensagem. O SDK e a chave ficam no servidor, com chamadas sequenciais.
+O processo não mantém transação de banco durante a espera pelo provedor. Ao
+salvar, compara a versão de forma atômica: apenas uma alteração concorrente é
+aceita. Duas mensagens simultâneas podem consumir chamadas ao provedor antes
+de uma delas receber `409`; o consumidor deve serializar pedidos por sessão.
+Confirmar uma ação já proposta não requer nova chamada à OpenAI nem a flag LLM.
+
+A entrada é um perfil explícito, validado para essa sessão. O cadastro alimentar
+cifrado não é decifrado nem sincronizado automaticamente. Integração com o web-app,
+Guardião clínico e worker continuam futuras. Alterar restrições requer nova sessão.
 
 - [Swagger](http://127.0.0.1:8000/api/swagger/) para ver e testar os endpoints.
 - [Esquema OpenAPI](http://127.0.0.1:8000/api/schema/) para consultar o contrato em formato estruturado.

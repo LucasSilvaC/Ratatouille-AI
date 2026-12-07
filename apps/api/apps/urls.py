@@ -3,7 +3,7 @@
 from django.conf import settings
 from django.contrib.auth.views import PasswordResetCompleteView
 from django.http import JsonResponse
-from django.urls import path
+from django.urls import include, path
 from django.views.decorators.http import require_safe
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import BasePermission
@@ -27,6 +27,7 @@ def health(_request):
 
 
 urlpatterns = [
+    path("planejador/", include("apps.planning.urls")),
     path("health/", health, name="health"),
     path(
         "schema/",
