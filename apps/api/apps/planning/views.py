@@ -1,5 +1,7 @@
 """Transporte autenticado do Planejador pela API Django."""
 
+from datetime import date
+
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from drf_spectacular.utils import extend_schema
@@ -14,10 +16,14 @@ from .application import (
     ConflitoSessao, EntradaInvalida, PlanejadorIndisponivel,
     PlanejamentoService, SessaoNaoEncontrada,
 )
+from .daily_service import PlanejamentoDiarioService
 from .serializers import (
-    ConfirmacaoSerializer, ConversaResultadoSerializer, ExecutarSerializer,
-    ExecucaoResultadoSerializer, MensagemSerializer, NovaSessaoSerializer,
-    SessaoSerializer, VersaoSerializer,
+    ConfirmacaoSerializer, ConversaResultadoSerializer, DiaEnvelopeSerializer,
+    EscolherDiaSerializer, ExecutarSerializer, ExecucaoResultadoSerializer,
+    GerarDiasSerializer, IntervaloDiasQuerySerializer, ListaDiasSerializer,
+    MensagemSerializer, NovaSessaoSerializer, PerfilEnvelopeSerializer,
+    SalvarPerfilSerializer, SessaoSerializer, SubstitutosDiaSerializer,
+    SubstitutosResultadoSerializer, TrocarDiaSerializer, VersaoSerializer,
 )
 
 
@@ -103,4 +109,90 @@ class ConfirmacaoView(PlanejamentoView):
     def post(self, request, sessao_id):
         return Response(self.call_service(
             "confirmar", sessao_id=sessao_id, **self.validated(ConfirmacaoSerializer),
+        ))
+
+
+def _parse_data_iso(raw):
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise ValidationError({"data": "Data inválida."}) from None
+
+
+class PlanejamentoDiarioBaseView(PlanejamentoView):
+    def call_daily_service(self, method, **kwargs):
+        try:
+            return getattr(PlanejamentoDiarioService(), method)(self.request.user.pk, **kwargs)
+        except SessaoNaoEncontrada:
+            raise NotFound() from None
+        except ConflitoSessao:
+            raise SessionConflict() from None
+        except EntradaInvalida:
+            raise ValidationError({"non_field_errors": "Entrada inválida."}) from None
+        except PlanejadorIndisponivel:
+            raise PlannerUnavailable() from None
+
+
+class PerfilPlanejadorView(PlanejamentoDiarioBaseView):
+    @extend_schema(responses=PerfilEnvelopeSerializer)
+    def get(self, request):
+        return Response(self.call_daily_service("obter_perfil"))
+
+    @extend_schema(request=SalvarPerfilSerializer, responses=PerfilEnvelopeSerializer)
+    def put(self, request):
+        return Response(self.call_daily_service("salvar_perfil", **self.validated(SalvarPerfilSerializer)))
+
+
+class DiasPlanejamentoView(PlanejamentoDiarioBaseView):
+    @extend_schema(
+        operation_id="planejador_dias_list",
+        parameters=[IntervaloDiasQuerySerializer],
+        responses=ListaDiasSerializer,
+    )
+    def get(self, request):
+        query = IntervaloDiasQuerySerializer(data=request.query_params.dict())
+        query.is_valid(raise_exception=True)
+        return Response(self.call_daily_service("listar_dias", **query.validated_data))
+
+
+class GerarDiasPlanejamentoView(PlanejamentoDiarioBaseView):
+    @extend_schema(request=GerarDiasSerializer, responses=ListaDiasSerializer)
+    def post(self, request):
+        return Response(self.call_daily_service("gerar_dias", **self.validated(GerarDiasSerializer)))
+
+
+class DiaPlanejamentoDetailView(PlanejamentoDiarioBaseView):
+    @extend_schema(responses=DiaEnvelopeSerializer)
+    def get(self, request, data):
+        return Response(self.call_daily_service("consultar_dia", data_dia=_parse_data_iso(data)))
+
+    @extend_schema(request=VersaoSerializer, responses={204: None})
+    def delete(self, request, data):
+        self.call_daily_service(
+            "excluir_dia", data_dia=_parse_data_iso(data), **self.validated(VersaoSerializer),
+        )
+        return Response(status=204)
+
+
+class DiaEscolherView(PlanejamentoDiarioBaseView):
+    @extend_schema(request=EscolherDiaSerializer, responses=DiaEnvelopeSerializer)
+    def post(self, request, data):
+        return Response(self.call_daily_service(
+            "escolher", data_dia=_parse_data_iso(data), **self.validated(EscolherDiaSerializer),
+        ))
+
+
+class DiaSubstitutosView(PlanejamentoDiarioBaseView):
+    @extend_schema(request=SubstitutosDiaSerializer, responses=SubstitutosResultadoSerializer)
+    def post(self, request, data):
+        return Response(self.call_daily_service(
+            "substitutos", data_dia=_parse_data_iso(data), **self.validated(SubstitutosDiaSerializer),
+        ))
+
+
+class DiaTrocarView(PlanejamentoDiarioBaseView):
+    @extend_schema(request=TrocarDiaSerializer, responses=DiaEnvelopeSerializer)
+    def post(self, request, data):
+        return Response(self.call_daily_service(
+            "trocar", data_dia=_parse_data_iso(data), **self.validated(TrocarDiaSerializer),
         ))

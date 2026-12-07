@@ -1,0 +1,324 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+import {
+  chooseMealOptionAction,
+  deleteDayAction,
+  generateWeekAction,
+  loadPlanningWorkspaceAction,
+  loadSubstitutesAction,
+  saveProfileAction,
+  swapIngredientAction,
+} from "../actions/planning.action";
+import {
+  avaliarCadastroLocal,
+  emptyCadastroForm,
+  getTodayIso,
+  getWeekStartIso,
+  shiftWeekIso,
+} from "../model/guardian-preview";
+import type {
+  CadastroForm,
+  GrupoAlimento,
+  MetodoEnergia,
+  PerfilPlanejador,
+  PlanejamentoDiario,
+  PlanningWorkspaceData,
+  PoliticaPlanejador,
+  RefeicaoChave,
+  ResultadoSubstitutos,
+  TipoNaoMisturar,
+} from "../model/planning.types";
+
+export type InitialWorkspaceInput =
+  { ok: true; data: PlanningWorkspaceData } | { ok: false; message: string };
+
+export interface SubstituteDialogState {
+  data: string;
+  refeicao: RefeicaoChave;
+  posicao: number;
+  grupo: GrupoAlimento;
+  originalLabel: string;
+  loading: boolean;
+  error: string;
+  resultado: ResultadoSubstitutos | null;
+}
+
+function indexDays(dias: PlanejamentoDiario[]): Record<string, PlanejamentoDiario> {
+  return Object.fromEntries(dias.map((dia) => [dia.data, dia]));
+}
+
+export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
+  const initialWeekStart = initialData.ok ? initialData.data.semana.inicio : getWeekStartIso();
+  const initialDays = initialData.ok ? indexDays(initialData.data.semana.dias) : {};
+  const initialPerfil = initialData.ok ? initialData.data.perfilEnvelope.perfil : null;
+  const hasSavedDays = Object.keys(initialDays).length > 0;
+
+  const [activeTab, setActiveTab] = useState<"cadastro" | "semana">(
+    hasSavedDays ? "semana" : "cadastro",
+  );
+  const [weekStart, setWeekStart] = useState(initialWeekStart);
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const today = getTodayIso();
+    return initialDays[today] ? today : (Object.keys(initialDays).sort()[0] ?? initialWeekStart);
+  });
+
+  const [profile, setProfile] = useState<PerfilPlanejador | null>(initialPerfil);
+  const [form, setForm] = useState<CadastroForm>(
+    () => initialPerfil?.cadastro ?? emptyCadastroForm(),
+  );
+  const [naoMisturar, setNaoMisturar] = useState<[TipoNaoMisturar, TipoNaoMisturar][]>(
+    () => initialPerfil?.nao_misturar ?? [],
+  );
+  const [metodo, setMetodo] = useState<MetodoEnergia>(() => initialPerfil?.metodo ?? "anjos");
+  const [politica, setPolitica] = useState<PoliticaPlanejador>("bandit");
+  const [daysByDate, setDaysByDate] = useState<Record<string, PlanejamentoDiario>>(initialDays);
+
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [error, setError] = useState(initialData.ok ? "" : initialData.message);
+  const [notice, setNotice] = useState("");
+  const [substituteDialog, setSubstituteDialog] = useState<SubstituteDialogState | null>(null);
+
+  const guardianPreview = useMemo(
+    () => avaliarCadastroLocal(form, naoMisturar, metodo),
+    [form, naoMisturar, metodo],
+  );
+
+  function applyProfile(saved: PerfilPlanejador | null) {
+    setProfile(saved);
+    if (saved) {
+      setForm(saved.cadastro);
+      setNaoMisturar(saved.nao_misturar);
+      setMetodo(saved.metodo);
+    }
+  }
+
+  async function refreshWeek(referenceDate = weekStart) {
+    setBusyAction("load");
+    setError("");
+    const result = await loadPlanningWorkspaceAction(referenceDate);
+    setBusyAction(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    applyProfile(result.data.perfilEnvelope.perfil);
+    const indexed = indexDays(result.data.semana.dias);
+    setWeekStart(result.data.semana.inicio);
+    setDaysByDate(indexed);
+    setSelectedDate((current) =>
+      current >= result.data.semana.inicio && current <= result.data.semana.fim
+        ? current
+        : result.data.semana.inicio,
+    );
+  }
+
+  async function saveProfile(): Promise<PerfilPlanejador | null> {
+    setBusyAction("save-profile");
+    setError("");
+    setNotice("");
+    const result = await saveProfileAction({
+      cadastro: form,
+      nao_misturar: naoMisturar,
+      metodo,
+      ...(profile ? { versao: profile.versao } : {}),
+    });
+    setBusyAction(null);
+    if (!result.ok) {
+      setError(result.message);
+      return null;
+    }
+    const saved = result.data.perfil;
+    applyProfile(saved);
+    if (saved?.avaliacao.status === "BLOQUEIA") {
+      setNotice("Cadastro salvo com restrição de atendimento pelo Guardião.");
+    } else {
+      setNotice("Perfil nutricional salvo com sucesso.");
+    }
+    return saved;
+  }
+
+  async function generateWeek(startDate = weekStart) {
+    setBusyAction("generate-week");
+    setError("");
+    setNotice("");
+    const result = await generateWeekAction({
+      data_inicio: startDate,
+      quantidade_dias: 7,
+      politica,
+    });
+    setBusyAction(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    const merged = indexDays(result.data.dias);
+    setDaysByDate((prev) => ({ ...prev, ...merged }));
+    setWeekStart(result.data.inicio);
+    setSelectedDate(result.data.dias[0]?.data ?? result.data.inicio);
+    setActiveTab("semana");
+    setNotice("Cardápio da semana gerado e salvo no servidor.");
+  }
+
+  async function saveProfileAndGenerateWeek() {
+    const saved = await saveProfile();
+    if (!saved || saved.avaliacao.status === "BLOQUEIA") return;
+    await generateWeek(weekStart);
+  }
+
+  async function generateSingleDay(dateIso: string) {
+    setBusyAction(`generate-day:${dateIso}`);
+    setError("");
+    setNotice("");
+    const result = await generateWeekAction({
+      data_inicio: dateIso,
+      quantidade_dias: 1,
+      politica,
+    });
+    setBusyAction(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setDaysByDate((prev) => ({ ...prev, ...indexDays(result.data.dias) }));
+    setSelectedDate(dateIso);
+    setNotice(`Dia ${dateIso} atualizado.`);
+  }
+
+  async function chooseOption(dateIso: string, refeicao: RefeicaoChave, posicao: number) {
+    const dia = daysByDate[dateIso];
+    if (!dia) return;
+    setBusyAction(`choose:${dateIso}:${refeicao}`);
+    setError("");
+    setNotice("");
+    const result = await chooseMealOptionAction({
+      data: dateIso,
+      versao: dia.versao,
+      refeicao,
+      posicao,
+    });
+    setBusyAction(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setDaysByDate((prev) => ({ ...prev, [dateIso]: result.data }));
+    setNotice("Opção registrada nas suas preferências.");
+  }
+
+  async function openSubstitutes(
+    dateIso: string,
+    refeicao: RefeicaoChave,
+    posicao: number,
+    grupo: GrupoAlimento,
+    originalLabel: string,
+  ) {
+    setSubstituteDialog({
+      data: dateIso,
+      refeicao,
+      posicao,
+      grupo,
+      originalLabel,
+      loading: true,
+      error: "",
+      resultado: null,
+    });
+    const result = await loadSubstitutesAction({
+      data: dateIso,
+      refeicao,
+      posicao,
+      grupo,
+      n: 6,
+    });
+    setSubstituteDialog((current) => {
+      if (!current) return null;
+      if (!result.ok) return { ...current, loading: false, error: result.message };
+      return { ...current, loading: false, resultado: result.data };
+    });
+  }
+
+  function closeSubstitutes() {
+    if (substituteDialog?.loading) return;
+    setSubstituteDialog(null);
+  }
+
+  async function confirmSwap(codigoNovo: string) {
+    if (!substituteDialog) return;
+    const dia = daysByDate[substituteDialog.data];
+    if (!dia) return;
+    setSubstituteDialog((current) => (current ? { ...current, loading: true, error: "" } : null));
+    const result = await swapIngredientAction({
+      data: substituteDialog.data,
+      versao: dia.versao,
+      refeicao: substituteDialog.refeicao,
+      posicao: substituteDialog.posicao,
+      grupo: substituteDialog.grupo,
+      codigo_novo: codigoNovo,
+    });
+    if (!result.ok) {
+      setSubstituteDialog((current) =>
+        current ? { ...current, loading: false, error: result.message } : null,
+      );
+      return;
+    }
+    setDaysByDate((prev) => ({ ...prev, [result.data.data]: result.data }));
+    setSubstituteDialog(null);
+    setNotice("Substituição validada e salva no planejamento diário.");
+  }
+
+  async function deleteDay(dateIso: string) {
+    const dia = daysByDate[dateIso];
+    if (!dia) return;
+    setBusyAction(`delete:${dateIso}`);
+    setError("");
+    const result = await deleteDayAction(dateIso, dia.versao);
+    setBusyAction(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setDaysByDate((prev) => {
+      const next = { ...prev };
+      delete next[dateIso];
+      return next;
+    });
+    setNotice(`Planejamento de ${dateIso} removido.`);
+  }
+
+  return {
+    activeTab,
+    setActiveTab,
+    weekStart,
+    selectedDate,
+    setSelectedDate,
+    profile,
+    form,
+    setForm,
+    naoMisturar,
+    setNaoMisturar,
+    metodo,
+    setMetodo,
+    politica,
+    setPolitica,
+    daysByDate,
+    busyAction,
+    error,
+    notice,
+    guardianPreview,
+    substituteDialog,
+    saveProfile,
+    saveProfileAndGenerateWeek,
+    generateWeek,
+    generateSingleDay,
+    chooseOption,
+    openSubstitutes,
+    closeSubstitutes,
+    confirmSwap,
+    deleteDay,
+    refreshWeek,
+    prevWeek: () => refreshWeek(shiftWeekIso(weekStart, -1)),
+    nextWeek: () => refreshWeek(shiftWeekIso(weekStart, 1)),
+    goToCurrentWeek: () => refreshWeek(getWeekStartIso()),
+  };
+}

@@ -63,7 +63,7 @@ test("cadastro, login, renovação e recuperação funcionam com o Django", asyn
   await expect(page.getByRole("heading", { name: "Sua alimentação, do seu jeito." })).toBeVisible();
   await page.getByRole("link", { name: "Formulário alimentar" }).click();
   await expect(page).toHaveURL(/\/formulario$/);
-  await expect(page.getByLabel("Nome (obrigatório)")).toBeVisible();
+  await expect(page.getByLabel("Nome", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "RatatouilleAI, início" }).click();
   await page.getByRole("link", { name: "Novos ingredientes" }).click();
   await expect(page).toHaveURL(/\/novos-ingredientes$/);

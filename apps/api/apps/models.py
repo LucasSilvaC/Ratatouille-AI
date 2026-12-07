@@ -1,4 +1,4 @@
-﻿"""Define os modelos do ORM, suas tabelas, relações e restrições de integridade."""
+"""Define os modelos do ORM, suas tabelas, relações e restrições de integridade."""
 
 from uuid import uuid4
 import json
@@ -29,6 +29,50 @@ class SessaoPlanejador(models.Model):
 
     class Meta:
         db_table = "planejador_sessoes"
+
+
+class PerfilPlanejador(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="perfil_planejador",
+    )
+    versao = models.PositiveIntegerField(default=1)
+    restricoes_versao = models.PositiveIntegerField(default=1)
+    sessao_ativa = models.ForeignKey(
+        SessaoPlanejador, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    status_guardiao = models.CharField(max_length=16)
+    conteudo_cifrado = models.TextField()
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "planejador_perfis"
+
+
+class PlanejamentoDiario(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid4, editable=False)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="planejamentos_diarios",
+    )
+    data = models.DateField()
+    versao = models.PositiveIntegerField(default=1)
+    perfil_versao = models.PositiveIntegerField(default=1)
+    regiao = models.CharField(max_length=32)
+    energia_dia_kcal = models.FloatField()
+    metodo_energia = models.CharField(max_length=16)
+    conteudo_cifrado = models.TextField()
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "planejamentos_diarios"
+        indexes = [models.Index(fields=["usuario", "data"], name="idx_pd_usuario_data")]
+        constraints = [
+            models.UniqueConstraint(
+                fields=("usuario", "data"), name="planejamento_diario_usuario_data_unico",
+            )
+        ]
 
 
 def novo_uuid():

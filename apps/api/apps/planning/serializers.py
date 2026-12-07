@@ -106,3 +106,70 @@ class ConversaResultadoSerializer(serializers.Serializer):
     sessao_id = serializers.UUIDField()
     versao = serializers.IntegerField()
     resultado = ConversaSerializer()
+
+
+class SalvarPerfilSerializer(StrictSerializer):
+    cadastro = serializers.DictField()
+    nao_misturar = serializers.ListField(
+        child=serializers.ListField(child=JsonStringField(), min_length=2, max_length=2),
+        required=False,
+        default=list,
+    )
+    metodo = serializers.ChoiceField(choices=["anjos", "eer2023"], required=False, default="anjos")
+    versao = JsonIntegerField(min_value=0, required=False)
+
+
+class PerfilEnvelopeSerializer(serializers.Serializer):
+    existe = serializers.BooleanField()
+    perfil = serializers.JSONField(allow_null=True)
+
+
+class GerarDiasSerializer(StrictSerializer):
+    data_inicio = serializers.DateField()
+    quantidade_dias = JsonIntegerField(min_value=1, max_value=14, required=False, default=7)
+    politica = serializers.ChoiceField(
+        choices=["bandit", "fixa", "aleatoria"], required=False, default="bandit",
+    )
+
+
+class IntervaloDiasQuerySerializer(StrictSerializer):
+    inicio = serializers.DateField()
+    fim = serializers.DateField()
+
+
+class ListaDiasSerializer(serializers.Serializer):
+    dias = serializers.ListField(child=serializers.JSONField())
+
+
+class DiaEnvelopeSerializer(serializers.Serializer):
+    dia = serializers.JSONField()
+
+
+class EscolherDiaSerializer(VersaoSerializer):
+    refeicao = serializers.ChoiceField(choices=["cafe_da_manha", "almoco", "lanche", "jantar"])
+    posicao = JsonIntegerField(min_value=0, max_value=2)
+
+
+class SubstitutosDiaSerializer(StrictSerializer):
+    refeicao = serializers.ChoiceField(choices=["cafe_da_manha", "almoco", "lanche", "jantar"])
+    posicao = JsonIntegerField(min_value=0, max_value=2)
+    grupo = serializers.ChoiceField(
+        choices=["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
+    )
+    n = JsonIntegerField(min_value=1, max_value=20, required=False, default=5)
+
+
+class TrocarDiaSerializer(VersaoSerializer):
+    refeicao = serializers.ChoiceField(choices=["cafe_da_manha", "almoco", "lanche", "jantar"])
+    posicao = JsonIntegerField(min_value=0, max_value=2)
+    grupo = serializers.ChoiceField(
+        choices=["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
+    )
+    codigo_novo = JsonStringField(min_length=1, max_length=32)
+
+
+class SubstitutosResultadoSerializer(serializers.Serializer):
+    original = serializers.JSONField()
+    gaveta_no_mapa = serializers.JSONField(allow_null=True)
+    substitutos = serializers.ListField(child=serializers.JSONField())
+    barrados_pela_trava = serializers.IntegerField()
