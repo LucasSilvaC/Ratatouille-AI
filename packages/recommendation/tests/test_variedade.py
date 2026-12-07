@@ -99,7 +99,7 @@ def test_sorteio_so_traz_itens_de_prato():
     """O sorteio não traz temperos, farinhas, cereal cru nem pratos de dois grupos, em nenhuma região."""
     import re
 
-    from ratatouille_recommendation.montador import NAO_FAZ_PAPEL, sem_acento
+    from ratatouille_recommendation.montador import faz_papel_no_grupo, nome_sem_preparo, sem_acento
     from ratatouille_recommendation.restricoes import tipos_do_alimento
 
     for regiao in ("Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"):
@@ -108,8 +108,9 @@ def test_sorteio_so_traz_itens_de_prato():
             for refeicao in ("cafe_da_manha", "almoco", "lanche", "jantar"):
                 for grupo in ("proteina", "carboidrato", "leguminosa", "legumes", "fruta"):
                     t = m.itens(refeicao, grupo, rng=np.random.default_rng(semente))
-                    for nome in t[t.novidade].descricao.map(lambda x: re.split(r", \(|, [cs]/ ", sem_acento(x))[0]):
-                        assert not NAO_FAZ_PAPEL.search(nome), nome
+                    for descricao in t[t.novidade].descricao:
+                        assert faz_papel_no_grupo(descricao, grupo), descricao
+                        nome = nome_sem_preparo(descricao)
                         if grupo not in ("legumes", "fruta"):
                             assert not re.search(r"\bcrua?\b", nome), nome
                         if grupo == "leguminosa":
@@ -157,3 +158,39 @@ def test_fatia_minima_e_calculada_por_regiao():
     """A regra usa os registros da POF de cada região: mandioca e tapioca ficam no café do Norte."""
     norte = MontadorIngredientes(regiao="Norte").itens("cafe_da_manha", "carboidrato", rng=np.random.default_rng(0))
     assert "raiz" in set(norte.subtipo)
+
+
+@pytest.mark.parametrize("descricao, grupo, fica", [
+    # o preparo ("refogado (c/ óleo, cebola e alho)", "c/ casca") não conta: o alimento fica
+    ("Carne, frango, inteiro, refogada (c/ óleo, cebola e alho), c/ sal", "proteina", True),
+    ("Couve, manteiga, refogada (c/ óleo, cebola e alho), c/ sal", "legumes", True),
+    ("Peixe, água salgada, pescada, ensopado (c/ cebola, tomate e pimentão), c/ óleo, c/ sal", "proteina", True),
+    ("Pera, ´Park´,  c/ casca, in natura, Pyrus communis L.", "fruta", True),
+    ("Crustáceo, camarão, Sete Barbas, sem cabeça, com casca, frito, s/ sal", "proteina", True),
+    # palavra inteira: coalho não é alho, pimentão não é pimenta, batata salsa é batata
+    ("Queijo, coalho", "proteina", True),
+    ("Pimentão, verde, cru, Capsicum annuum L.", "legumes", True),
+    ("Batata, baroa (mandioquinha, batata salsa), s/ casca, cozida", "carboidrato", True),
+    ("Alho-poró, cozido, drenado, s/ óleo, s/ sal", "legumes", True),
+    ("Pão de alho, assado, (pão francês, maionese, alho)", "carboidrato", True),
+    ("Orelha-de-padre, semente, seca, cozida, s/ óleo, c/ sal", "leguminosa", True),
+    # temperos, petiscos, cascas e crus continuam fora
+    ("Alho, refogado (c/ óleo de soja), s/ sal", "legumes", False),
+    ("Salsa, cozida, drenada, s/ óleo, s/ sal", "legumes", False),
+    ("Pimenta, branca, em grão, Piper nigrum", "legumes", False),
+    ("Cheiro-verde (50% cebolinha verde, 50% salsa), cozido, s/ óleo, s/ sal", "legumes", False),
+    ("Cominho, semente, Cuminum cyminum", "legumes", False),
+    ("Laranja, casca, in natura, Citrus spp.", "fruta", False),
+    ("Milho, pipoca, preparada, c/ óleo de soja, c/ açúcar", "carboidrato", False),
+    ("Aveia, flocos, finos, Avena sativa", "carboidrato", False),
+    ("Macarrão, trigo, seco, cru (média de diferentes marcas)", "carboidrato", False),
+    ("Pão, de queijo, industrializado, assado", "carboidrato", False),
+    # prato de proteína que já traz o carboidrato
+    ("Paella de frutos do mar, c/ sal, (arroz polido, frutos do mar - camarão, lula)", "proteina", False),
+    ("Sushi, (arroz para sushi (c/ vinagre de arroz, açúcar e sal), alga nori, salmão e cream cheese)",
+     "proteina", False),
+])
+def test_faz_papel_no_grupo_olha_o_alimento_e_nao_o_preparo(descricao, grupo, fica):
+    from ratatouille_recommendation.montador import faz_papel_no_grupo
+
+    assert faz_papel_no_grupo(descricao, grupo) is fica
