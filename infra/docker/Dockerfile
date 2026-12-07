@@ -1,4 +1,4 @@
-FROM python:3.14-slim AS api
+FROM python:3.15-slim AS api
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
