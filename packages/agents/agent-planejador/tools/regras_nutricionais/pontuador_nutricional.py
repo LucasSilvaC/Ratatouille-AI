@@ -8,12 +8,14 @@ import numpy as np
 from .validador_seguranca import eh_frito
 
 PESOS_BEM_ESTAR = {
-    "energia": 0.20,
-    "proteina": 0.20,
-    "fibra": 0.20,
-    "sodio": 0.15,
+    "energia": 0.15,
+    "carboidrato": 0.15,
+    "proteina": 0.10,
+    "fibra": 0.15,
+    "micronutrientes": 0.15,
+    "sodio": 0.10,
     "gordura": 0.10,
-    "qualidade": 0.15,
+    "qualidade": 0.10,
 }
 MAPA_NUTRISCORE = {"A": 1.0, "B": 0.75, "C": 0.5, "D": 0.25, "E": 0.0}
 NUTRISCORE_PADRAO = 0.5
@@ -53,15 +55,28 @@ class CalculadoraBemEstar:
         classificacoes_nova: Sequence[Sequence[int | float]],
         itens_por_combinacao: Sequence[Sequence[Mapping]],
         metas: Mapping[str, float],
+        carboidratos_g: np.ndarray | None = None,
+        micronutrientes: Mapping[str, np.ndarray] | None = None,
     ) -> np.ndarray:
         """Retorna vetor de notas de bem-estar arredondadas para 4 casas decimais."""
         meta_energia = max(float(metas["energia_kcal"]), 1e-6)
-        meta_proteina = max(float(metas["proteina_g"]), 1e-6)
+        meta_proteina = max(float(metas.get("proteina_g_min", metas["proteina_g"])), 1e-6)
+        meta_carboidrato = max(float(metas.get("carboidrato_g", 0.60 * meta_energia / 4)), 1e-6)
         meta_fibra = max(float(metas["fibra_g"]), 1e-6)
         limite_sodio = max(float(metas["sodio_mg_max"]), 1e-6)
-        limite_gordura = max(float(metas.get("gordura_g_max", 0.35 * meta_energia / 9)), 1e-6)
+        limite_gordura = max(float(metas.get("gordura_g_max", 0.30 * meta_energia / 9)), 1e-6)
+        minimo_gordura = max(float(metas.get("gordura_g_min", 0.20 * meta_energia / 9)), 1e-6)
 
         nota_energia = 1.0 - np.minimum(np.abs(energias_kcal / meta_energia - 1.0), 1.0)
+        nota_carboidrato = (
+            1.0 - np.minimum(np.abs(carboidratos_g / meta_carboidrato - 1.0), 1.0)
+            if carboidratos_g is not None else np.ones(len(energias_kcal))
+        )
+        notas_micros = [
+            np.minimum(valores / metas[nutriente], 1.0)
+            for nutriente, valores in (micronutrientes or {}).items() if metas.get(nutriente)
+        ]
+        nota_micronutrientes = np.mean(notas_micros, axis=0) if notas_micros else np.ones(len(energias_kcal))
         nota_proteina = np.minimum(proteinas_g / meta_proteina, 1.0)
         nota_fibra = np.minimum(fibras_g / meta_fibra, 1.0)
         nota_sodio = np.where(
@@ -70,9 +85,10 @@ class CalculadoraBemEstar:
             np.maximum(0.0, 1.0 - (sodios_mg - limite_sodio) / limite_sodio),
         )
         nota_gordura = np.where(
-            lipidios_g <= limite_gordura,
-            1.0,
+            lipidios_g > limite_gordura,
             np.maximum(0.0, 1.0 - (lipidios_g - limite_gordura) / limite_gordura),
+            np.where(lipidios_g < minimo_gordura,
+                     np.maximum(0.0, lipidios_g / minimo_gordura), 1.0),
         )
         nota_qualidade = np.array(
             [
@@ -84,8 +100,10 @@ class CalculadoraBemEstar:
         pesos = self.pesos
         pontuacao_total = (
             pesos["energia"] * nota_energia
+            + pesos["carboidrato"] * nota_carboidrato
             + pesos["proteina"] * nota_proteina
             + pesos["fibra"] * nota_fibra
+            + pesos["micronutrientes"] * nota_micronutrientes
             + pesos["sodio"] * nota_sodio
             + pesos["gordura"] * nota_gordura
             + pesos["qualidade"] * nota_qualidade

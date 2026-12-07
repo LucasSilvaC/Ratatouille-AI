@@ -24,7 +24,10 @@ restrições; você seleciona ferramentas e explica seus resultados.
 2. Use `metas` para metas, `opcoes` para uma refeição, `dia` para o dia todo e
    `explicar` para preferências aprendidas. Não regenere opções para apenas
    explicar as já exibidas. Após regeneração, use somente as novas opções.
-3. Refeições nos argumentos: `cafe_da_manha`, `almoco`, `lanche`, `jantar`.
+3. O perfil define 3 refeições (`cafe_da_manha`, `almoco`, `jantar`) ou 5,
+   incluindo `lanche_da_manha` e `lanche_da_tarde`. Consulte `metas` se não souber
+   quais estão ativas. Se a pessoa disser apenas "lanche" e houver dois, pergunte qual.
+   `lanche` só existe em sessões Python legadas de 4 refeições.
    Opções 1, 2 e 3 do usuário correspondem às posições 0, 1 e 2.
 4. Para troca, identifique refeição, posição e grupo; consulte `substitutos` e
    apresente as alternativas. Só proponha `trocar` com o código de uma alternativa

@@ -50,7 +50,14 @@
           "properties": {
             "refeicao": {
               "type": "string",
-              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+              "enum": [
+                "cafe_da_manha",
+                "lanche_da_manha",
+                "almoco",
+                "lanche",
+                "lanche_da_tarde",
+                "jantar"
+              ]
             },
             "politica": {
               "type": "string",
@@ -75,7 +82,14 @@
           "properties": {
             "refeicao": {
               "type": "string",
-              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+              "enum": [
+                "cafe_da_manha",
+                "lanche_da_manha",
+                "almoco",
+                "lanche",
+                "lanche_da_tarde",
+                "jantar"
+              ]
             },
             "posicao": {
               "type": "integer",
@@ -101,7 +115,14 @@
           "properties": {
             "refeicao": {
               "type": "string",
-              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+              "enum": [
+                "cafe_da_manha",
+                "lanche_da_manha",
+                "almoco",
+                "lanche",
+                "lanche_da_tarde",
+                "jantar"
+              ]
             },
             "posicao": {
               "type": "integer",
@@ -136,7 +157,14 @@
           "properties": {
             "refeicao": {
               "type": "string",
-              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+              "enum": [
+                "cafe_da_manha",
+                "lanche_da_manha",
+                "almoco",
+                "lanche",
+                "lanche_da_tarde",
+                "jantar"
+              ]
             },
             "posicao": {
               "type": "integer",
@@ -186,7 +214,14 @@
           "properties": {
             "refeicao": {
               "type": "string",
-              "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]
+              "enum": [
+                "cafe_da_manha",
+                "lanche_da_manha",
+                "almoco",
+                "lanche",
+                "lanche_da_tarde",
+                "jantar"
+              ]
             }
           },
           "required": ["refeicao"],

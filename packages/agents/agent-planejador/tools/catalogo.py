@@ -1,7 +1,8 @@
 """Contratos independentes de provedor para as operações permitidas do agente."""
 from copy import deepcopy
+from .regras_nutricionais.classificador_alimentos import GRUPOS_REFEICAO
 
-REFEICAO = {"type": "string", "enum": ["cafe_da_manha", "almoco", "lanche", "jantar"]}
+REFEICAO = {"type": "string", "enum": list(GRUPOS_REFEICAO)}
 POLITICA = {"type": "string", "enum": ["bandit", "fixa", "aleatoria"]}
 POSICAO = {"type": "integer", "minimum": 0, "maximum": 2}
 GRUPO = {"type": "string", "enum": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]}

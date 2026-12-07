@@ -15,7 +15,7 @@ def test_executor_calcula_metas_sem_llm_e_sem_catalogo_local():
     agente = Planejador.da_entrada({"dados_dri": PERFIL}, despensa=despensa, data=date(2026, 12, 3))
     metas = ExecutorPlanejador(agente).executar("metas")
     assert metas["dia"]["energia_kcal"] > 0
-    assert set(metas["refeicoes"]) == {"cafe_da_manha", "almoco", "lanche", "jantar"}
+    assert set(metas["refeicoes"]) == {"cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"}
 
 
 def test_executor_rejeita_ferramentas_e_argumentos_fora_do_contrato():

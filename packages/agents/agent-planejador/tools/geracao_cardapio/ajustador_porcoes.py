@@ -7,17 +7,21 @@ import numpy as np
 
 from ..regras_nutricionais.classificador_alimentos import GRUPOS_FLV
 from ..regras_nutricionais.validador_seguranca import SODIO_VETO
+from ..regras_nutricionais.metas_dri import FAIXA_GORDURA
 
 FATOR_MIN, FATOR_MAX = 0.5, 1.75
 KCAL_REFERENCIA = 2000
-ESCALA_MIN, ESCALA_MAX = 0.75, 1.6
+ESCALA_MIN, ESCALA_MAX = 0.6, 1.6
+FRACAO_POF = {"cafe_da_manha": 0.20, "almoco": 0.35, "lanche": 0.15, "jantar": 0.30}
 FAIXAS_MACRO = {
     "proteina_g": (0.10, 0.35, 4),
     "carboidrato_total_g": (0.45, 0.65, 4),
-    "lipidios_g": (0.20, 0.35, 9),
+    "lipidios_g": (*FAIXA_GORDURA, 9),
 }
 FLV_DIA_G = 400
 TOLERANCIA = 0.02
+ENERGIA_TOLERANCIA = 0.05
+PESO_PORCAO = 0.1
 MIN_COMBINACOES = 20
 
 
@@ -33,7 +37,7 @@ def calcular_intervalo_carboidrato(
     metas: Mapping[str, float],
     aplicar_faixas_macros: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Calcula [limite_inf, limite_sup] de f_c mantendo a energia na meta e retorna o f_c para f_p = 1."""
+    """Calcula intervalo de f_c e alvo que equilibra carboidrato na meta e porções típicas."""
     idx_proteina = grupos.index("proteina")
     idx_carboidrato = grupos.index("carboidrato")
     indices_fixos = [idx for idx in range(len(grupos)) if idx not in (idx_proteina, idx_carboidrato)]
@@ -87,8 +91,26 @@ def calcular_intervalo_carboidrato(
         limite_sup = np.minimum(limite_sup, sup_local)
         limite_sup = np.where(inviavel_constante, -np.inf, limite_sup)
 
-    alvo_proteina_unitaria = (energia_restante - energia_proteina) / energia_carboidrato
-    return limite_inf, limite_sup, alvo_proteina_unitaria
+    alvo_carboidrato = (energia_restante - energia_proteina) / energia_carboidrato
+    if metas.get("carboidrato_g"):
+        meta_carboidrato = float(metas["carboidrato_g"])
+        carboidratos_itens = nutrientes_por_100g["carboidrato_total_g"] * porcoes_g
+        termo_constante = (
+            carboidratos_itens[:, indices_fixos].sum(1)
+            + carboidratos_itens[:, idx_proteina] * energia_restante / energia_proteina
+        )
+        coef_carboidrato = (
+            carboidratos_itens[:, idx_carboidrato]
+            - carboidratos_itens[:, idx_proteina] * energia_carboidrato / energia_proteina
+        )
+        proteina_constante = energia_restante / energia_proteina
+        proteina_coeficiente = -energia_carboidrato / energia_proteina
+        # Mínimo da função quadrática: desvio relativo do carboidrato + desvios das duas porções.
+        alvo_carboidrato = (
+            coef_carboidrato * (meta_carboidrato - termo_constante) / meta_carboidrato**2
+            + PESO_PORCAO * (1 - proteina_coeficiente * (proteina_constante - 1))
+        ) / (coef_carboidrato**2 / meta_carboidrato**2 + PESO_PORCAO * (1 + proteina_coeficiente**2))
+    return limite_inf, limite_sup, alvo_carboidrato
 
 
 def verificar_faixas_nutricionais(
@@ -99,7 +121,8 @@ def verificar_faixas_nutricionais(
 ) -> np.ndarray:
     """Verifica quais combinações arredondadas respeitam proteína, macros, FLV e sódio."""
     energia_total = np.maximum(totais["energia_kcal"], 1e-6)
-    aprovadas = totais["proteina_g"] >= (1.0 - TOLERANCIA) * obter_proteina_minima(metas)
+    aprovadas = np.abs(energia_total / metas["energia_kcal"] - 1) <= ENERGIA_TOLERANCIA
+    aprovadas &= totais["proteina_g"] >= (1.0 - TOLERANCIA) * obter_proteina_minima(metas)
 
     if aplicar_faixas_macros:
         for nutriente, (frac_min, frac_max, kcal_por_g) in FAIXAS_MACRO.items():

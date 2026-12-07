@@ -184,3 +184,15 @@ def test_snapshot_persiste_opcoes_mas_reconstroi_cache_de_combinacoes():
         entrada, json.loads(json.dumps(snapshot)), despensa=despensa, chave_pessoa="pessoa-1"
     )
     assert restaurado.dia() == agente.dia()
+def test_snapshot_legado_sem_programacao_restaura_quatro_refeicoes():
+    from ratatouille_agents.agents.planejador import Planejador
+    from ratatouille_agents.agents.planejador.sessao import exportar_planejador, restaurar_planejador
+    from test_planejador_executor import PERFIL, despensa_controlada
+
+    entrada = {"dados_dri": PERFIL}
+    despensa = despensa_controlada()
+    legado = Planejador(PERFIL, despensa=despensa, refeicoes_por_dia=4)
+    snapshot = exportar_planejador(legado)
+    snapshot.pop("refeicoes_por_dia", None)
+    restaurado = restaurar_planejador(entrada, snapshot, despensa=despensa, chave_pessoa="teste")
+    assert restaurado.refeicoes == ["cafe_da_manha", "almoco", "lanche", "jantar"]

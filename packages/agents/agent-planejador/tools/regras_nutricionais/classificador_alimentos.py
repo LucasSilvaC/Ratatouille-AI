@@ -6,17 +6,27 @@ import unicodedata
 
 GRUPOS_REFEICAO = {
     "cafe_da_manha": ["carboidrato", "proteina", "fruta"],
+    "lanche_da_manha": ["carboidrato", "proteina", "fruta"],
     "almoco": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
     "lanche": ["carboidrato", "proteina", "fruta"],
+    "lanche_da_tarde": ["carboidrato", "proteina", "fruta"],
     "jantar": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
 }
 NOMES_REFEICAO = {
     "cafe_da_manha": "Café da manhã",
+    "lanche_da_manha": "Lanche da manhã",
     "almoco": "Almoço",
     "lanche": "Lanche",
+    "lanche_da_tarde": "Lanche da tarde",
     "jantar": "Jantar",
 }
 GRUPOS_FLV = ("legumes", "fruta")
+NAO_FAZ_PAPEL = re.compile(
+    r"pipoca|pimenta|aveia|farelo|farinha|semente|cevada|chia|louro|cebolinha|salsa|"
+    r"coentro|alho|gengibre|oregano|manjericao|\bcasca\b|chips|salgadinho|snack|\bbarra\b|picles|"
+    r"nestogeno|pao, de queijo"
+)
+CRU_SO_EM = {"legumes", "fruta"}
 
 # Subtipos aprendidos pelo bandit: a ordem NÃO deve mudar para não invalidar estados salvos.
 SUBTIPOS = {
@@ -91,6 +101,18 @@ def serve_no_prato(descricao: str) -> bool:
     if CRU_PERMITIDO.match(nome_normalizado):
         return not re.search(r"suco|doce|compota|calda|geleia|cristalizad|desidratad|frit", nome_normalizado)
     return not FORA_DO_PRATO.search(nome_normalizado)
+
+
+def faz_papel_no_grupo(descricao: str, grupo: str) -> bool:
+    """Filtra temperos, petiscos, crus inadequados e pratos que ocupam outro grupo."""
+    nome = re.split(r", \(|, [cs]/ ", normalizar_texto(descricao))[0]
+    if NAO_FAZ_PAPEL.search(nome):
+        return False
+    if grupo not in CRU_SO_EM and re.search(r"\bcrua?\b|\bcrus\b", nome):
+        return False
+    if grupo == "proteina" and re.search(r"\barroz\b|macarr|massa", nome):
+        return False
+    return True
 
 
 def classificar_subtipo(grupo: str, descricao: str) -> str:

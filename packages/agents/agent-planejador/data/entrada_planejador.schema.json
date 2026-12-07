@@ -70,6 +70,27 @@
       "default": "Brasil",
       "description": "Define quais alimentos aparecem (os mais comidos na região, pela POF)."
     },
+    "refeicoes_por_dia": {
+      "enum": [3, 5],
+      "default": 5,
+      "description": "3: café da manhã, almoço e jantar. 5: inclui lanche da manhã e da tarde."
+    },
+    "refeicoes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"]
+      },
+      "oneOf": [
+        {
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "enum": ["cafe_da_manha", "almoco", "jantar"] }
+        },
+        { "minItems": 5, "maxItems": 5 }
+      ],
+      "description": "As 3 principais ou as 5 refeições, em qualquer ordem. Substitui refeicoes_por_dia."
+    },
     "restricoes": {
       "type": "array",
       "uniqueItems": true,

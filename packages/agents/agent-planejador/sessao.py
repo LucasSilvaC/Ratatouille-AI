@@ -96,6 +96,7 @@ def exportar_planejador(agente: Planejador) -> dict:
         "versao": 1,
         "data": agente.data.isoformat(),
         "variar": agente.variar,
+        "refeicoes_por_dia": len(agente.refeicoes),
         "rng": _codificar(agente.avaliador.rng.bit_generator.state),
         "bandit": agente.estado(),
         "mostradas": _codificar(_mostradas_persistiveis(agente)),
@@ -112,20 +113,27 @@ def restaurar_planejador(
     entrada: dict, estado: dict, *, despensa: pd.DataFrame, chave_pessoa: str
 ) -> Planejador:
     try:
-        if not isinstance(estado, dict) or set(estado) != {
-            "versao", "data", "variar", "rng", "bandit", "mostradas"
-        }:
+        campos_obrigatorios = {"versao", "data", "variar", "rng", "bandit", "mostradas"}
+        if not isinstance(estado, dict) or not campos_obrigatorios.issubset(estado) or (
+            set(estado) - campos_obrigatorios - {"refeicoes_por_dia"}
+        ):
             raise ValueError("campos inválidos")
         if type(estado["versao"]) is not int or estado["versao"] != 1:
             raise ValueError("versão inválida")
         if type(estado["variar"]) is not bool or not isinstance(estado["bandit"], dict):
             raise ValueError("estado inválido")
         validar_entrada_planejador(entrada)
+        quantidade_refeicoes = estado.get("refeicoes_por_dia", 4)
+        if type(quantidade_refeicoes) is not int or quantidade_refeicoes not in (3, 4, 5):
+            raise ValueError("programação inválida")
         agente = Planejador.da_entrada(
-            entrada, despensa=despensa, chave_pessoa=chave_pessoa,
+            {"refeicoes_por_dia": quantidade_refeicoes, **entrada},
+            despensa=despensa, chave_pessoa=chave_pessoa,
             data=date.fromisoformat(estado["data"]), variar=estado["variar"],
             estado_bandit=estado["bandit"],
         )
+        if len(agente.refeicoes) != quantidade_refeicoes:
+            raise ValueError("programação incompatível")
         if agente.estado() != estado["bandit"]:
             raise ValueError("preferências incompatíveis")
         for matriz, vetor in agente.avaliador.bandit.modelos.values():

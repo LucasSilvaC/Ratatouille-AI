@@ -30,6 +30,7 @@ from .ajustador_porcoes import (
     FATOR_MAX,
     FATOR_MIN,
     FLV_DIA_G,
+    FRACAO_POF,
     KCAL_REFERENCIA,
     MIN_COMBINACOES,
     TOLERANCIA,
@@ -43,10 +44,14 @@ from .despensa import (
     POPULARES_POR_GRUPO as POPULARES,
     TOP_POR_GRUPO,
     carregar_camadas_despensa,
+    refeicao_na_despensa,
     selecionar_itens_grupo,
 )
 
-NUTRIENTES = ["energia_kcal", "proteina_g", "carboidrato_total_g", "lipidios_g", "fibra_g", "sodio_mg"]
+NUTRIENTES = [
+    "energia_kcal", "proteina_g", "carboidrato_total_g", "lipidios_g", "fibra_g", "sodio_mg",
+    "ferro_mg", "vit_b12_mcg",
+]
 
 
 class SemOpcoesSeguras(ValueError):
@@ -134,9 +139,8 @@ class MontadorIngredientes:
         indices = indices[np.array([len(set(linha)) == len(linha) for linha in codigos_matriz])]
         indices, qtd_nao_misturar = self._filtrar_nao_misturar(indices, tabelas_grupos, nao_misturar, refeicao)
 
-        escala = float(
-            np.clip(metas["energia_kcal"] / (metas.get("fracao", 0.3) * KCAL_REFERENCIA), ESCALA_MIN, ESCALA_MAX)
-        )
+        fracao_pof = FRACAO_POF.get(refeicao_na_despensa(refeicao), metas.get("fracao", 0.3))
+        escala = float(np.clip(metas["energia_kcal"] / (fracao_pof * KCAL_REFERENCIA), ESCALA_MIN, ESCALA_MAX))
         porcoes_base = escala * np.column_stack(
             [tabela.porcao_g.to_numpy()[indices[:, idx_g]] for idx_g, tabela in enumerate(tabelas_grupos)]
         )
@@ -267,7 +271,12 @@ class MontadorIngredientes:
         gramas = np.array([item["gramas"] for item in itens], dtype=float)
         linha = {"itens": [itens]}
         for nutriente in NUTRIENTES:
-            linha[nutriente] = [round(float((subtabela[nutriente].fillna(0).to_numpy() / 100 * gramas).sum()), 1)]
+            valores = (
+                pd.Series(0.0, index=subtabela.index)
+                if nutriente in ("ferro_mg", "vit_b12_mcg") and nutriente not in subtabela
+                else subtabela[nutriente]
+            )
+            linha[nutriente] = [round(float((valores.fillna(0).to_numpy() / 100 * gramas).sum()), 1)]
         df = pd.DataFrame(linha)
         df["desvio_energia"] = (df.energia_kcal / metas["energia_kcal"] - 1.0).round(3)
         df["codigos"] = [frozenset(codigos)]

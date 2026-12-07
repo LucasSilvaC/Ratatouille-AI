@@ -49,7 +49,7 @@ def test_argumentos_invalidos_voltam_como_erro_sem_aprender_uma_escolha():
         RespostaModelo(
             chamadas=(
                 ChamadaFerramenta(
-                    "c1", "escolher", '{"refeicao":"lanche","posicao":-1}'
+                    "c1", "escolher", '{"refeicao":"lanche_da_tarde","posicao":-1}'
                 ),
             )
         ),
@@ -157,7 +157,7 @@ def test_ferramentas_nao_podem_contornar_contrato(nome, argumentos):
 def test_sem_opcoes_seguras_chega_ao_modelo_sem_inventar_alimentos():
     modelo = ModeloRoteirizado(
         RespostaModelo(
-            chamadas=(ChamadaFerramenta("c1", "opcoes", '{"refeicao":"lanche"}'),)
+            chamadas=(ChamadaFerramenta("c1", "opcoes", '{"refeicao":"lanche_da_tarde"}'),)
         ),
         RespostaModelo(texto="Não há opções permitidas para esta refeição."),
     )

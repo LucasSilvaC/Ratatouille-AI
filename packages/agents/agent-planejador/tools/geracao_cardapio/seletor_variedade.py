@@ -4,12 +4,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 CRITERIOS_DIVERSIDADE = (
-    (2, True, True),
-    (2, True, False),
-    (2, False, True),
-    (2, False, False),
-    (1, False, False),
-    (0, False, False),
+    (2, True, True, True),
+    (2, True, True, False),
+    (2, True, False, True),
+    (2, True, False, False),
+    (2, False, False, True),
+    (2, False, False, False),
+    (1, False, False, False),
+    (0, False, False, False),
 )
 
 
@@ -21,15 +23,17 @@ def selecionar_opcoes_variadas(
     flags_novidade: Sequence[bool],
     quantidade: int = 3,
     garantir_novidade: bool = True,
+    proteinas_do_dia: Sequence[str] = (),
 ) -> list[int]:
     """Seleciona até `quantidade` índices priorizando diversidade de alimentos e uma novidade."""
     indices_selecionados: list[int] = []
+    ja_exibidas = set(proteinas_do_dia)
 
-    for minimo_itens_distintos, exigir_proteina_distinta, exigir_carboidrato_distinto in CRITERIOS_DIVERSIDADE:
+    for minimo_itens_distintos, exigir_proteina_distinta, exigir_nova_no_dia, exigir_carboidrato_distinto in CRITERIOS_DIVERSIDADE:
         for indice in indices_ordenados:
             if len(indices_selecionados) == quantidade:
                 break
-            if indice in indices_selecionados:
+            if indice in indices_selecionados or (exigir_nova_no_dia and subtipos_proteina[indice] in ja_exibidas):
                 continue
             atende_diversidade = all(
                 len(codigos_por_combinacao[indice] - codigos_por_combinacao[selecionado]) >= minimo_itens_distintos

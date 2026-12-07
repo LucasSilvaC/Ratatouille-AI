@@ -47,7 +47,9 @@ from .tools.geracao_cardapio.montador_combinacoes import (
     serve_no_prato,
     subtipo,
 )
-from .tools.regras_nutricionais.metas_dri import calcular_dri
+from .tools.regras_nutricionais.metas_dri import REPARTICOES, calcular_dri
+from .tools.regras_nutricionais.restricoes_alimentares import EntradaInvalida
+from .tools.geracao_cardapio.despensa import refeicao_na_despensa
 from .state import EstadoPlanejador
 from .memory import MemoriaPreferencias
 
@@ -59,10 +61,31 @@ ROTULO_GRUPO = {
     "fruta": "Fruta",
 }
 GENERICOS = {"carne", "peixe", "pao", "farinha", "biscoito", "queijo", "leite", "iogurte", "bebida", "oleo"}
-CAMPOS_ENTRADA = {"nome", "dados_dri", "regiao", "restricoes", "nao_misturar", "nao_gosta", "avisos"}
+CAMPOS_ENTRADA = {
+    "nome", "dados_dri", "regiao", "restricoes", "nao_misturar", "nao_gosta", "avisos",
+    "refeicoes_por_dia", "refeicoes",
+}
+AVISO_B12_VEGANO = (
+    "Numa dieta vegana, a meta de vitamina B12 depende de alimentos fortificados ou de suplemento. "
+    "Converse com um nutricionista."
+)
 
 
-def metas_do_perfil(dados_dri: dict) -> dict:
+def refeicoes_por_dia_da_lista(refeicoes) -> int:
+    """Aceita apenas as três principais ou as cinco refeições completas, sem repetição."""
+    lista = list(refeicoes)
+    escolhidas = set(lista)
+    if len(escolhidas) != len(lista):
+        raise EntradaInvalida("refeicoes não pode ter valores repetidos")
+    for quantidade in (3, 5):
+        if escolhidas == set(REPARTICOES[quantidade]):
+            return quantidade
+    raise EntradaInvalida("refeicoes deve conter as 3 principais ou as 5 refeições do dia")
+
+
+def metas_do_perfil(
+    dados_dri: dict, refeicoes_por_dia: int | None = None, vegetariano: bool = False,
+) -> dict:
     """Metas do dia e de cada refeição pela calculadora DRI (EER 2023 ou Anjos)."""
     return calcular_dri(
         dados_dri["sexo"],
@@ -74,6 +97,8 @@ def metas_do_perfil(dados_dri: dict) -> dict:
         amamentando=bool(dados_dri.get("amamentando")),
         metodo=dados_dri.get("metodo"),
         pal=dados_dri.get("pal"),
+        refeicoes_por_dia=refeicoes_por_dia,
+        vegetariano=vegetariano,
     )
 
 
@@ -81,6 +106,18 @@ def _gerar_semente_deterministica(chave_pessoa: str, data_referencia: date, refe
     """Gera semente determinística via CRC32 para pessoa, data e refeição."""
     identificador = f"{chave_pessoa}|{data_referencia.isoformat()}|{refeicao}"
     return zlib.crc32(identificador.encode())
+
+
+def metas_da_entrada(entrada: dict) -> dict:
+    """Calcula metas e avisos canônicos sem carregar o catálogo nem construir uma sessão."""
+    quantidade = entrada.get("refeicoes_por_dia")
+    if entrada.get("refeicoes") is not None:
+        quantidade = refeicoes_por_dia_da_lista(entrada["refeicoes"])
+    restricoes = set(entrada.get("restricoes", ()))
+    metas = metas_do_perfil(entrada["dados_dri"], quantidade, bool({"vegetariano", "vegano"} & restricoes))
+    if "vegano" in restricoes:
+        metas["avisos"].append(AVISO_B12_VEGANO)
+    return metas
 
 
 def _calcular_percentual(valor: float, meta: float) -> int | None:
@@ -114,10 +151,15 @@ def _formatar_opcao_resposta(opcao: pd.Series, metas_refeicao: dict) -> dict:
             "gordura_g": opcao.lipidios_g,
             "fibra_g": opcao.fibra_g,
             "sodio_mg": opcao.sodio_mg,
+            "ferro_mg": opcao.get("ferro_mg"),
+            "vit_b12_mcg": opcao.get("vit_b12_mcg"),
         },
         "percentual_da_meta": {
             "energia": _calcular_percentual(opcao.energia_kcal, metas_refeicao["energia_kcal"]),
             "proteina": _calcular_percentual(opcao.proteina_g, metas_refeicao["proteina_g"]),
+            "carboidrato": _calcular_percentual(opcao.carboidrato_total_g, metas_refeicao["carboidrato_g"]),
+            "ferro": _calcular_percentual(opcao.get("ferro_mg", 0), metas_refeicao.get("ferro_mg")),
+            "vit_b12": _calcular_percentual(opcao.get("vit_b12_mcg", 0), metas_refeicao.get("vit_b12_mcg")),
             "fibra": _calcular_percentual(opcao.fibra_g, metas_refeicao["fibra_g"]),
             "sodio_do_limite": _calcular_percentual(opcao.sodio_mg, metas_refeicao["sodio_mg_max"]),
         },
@@ -182,6 +224,8 @@ class Planejador:
         data: date | None = None,
         variar: bool = True,
         chave_pessoa: str | None = None,
+        refeicoes_por_dia: int | None = None,
+        refeicoes=None,
     ):
         """restricoes  : nomes de RESTRICAO (restricoes.py), ex. ["sem_porco", "sem_frutos_do_mar"]
         nao_misturar : pares de TIPOS que não vão no mesmo prato, ex. [["carne", "laticinio"]]
@@ -193,7 +237,12 @@ class Planejador:
         chave_pessoa : identificador estável da pessoa para o sorteio (o ID do usuário); sem ele, usa o perfil."""
         self.avaliador = AvaliadorIngredientes(restricoes, nao_gosta, nao_misturar=nao_misturar)
         self.avisos = [str(aviso) for aviso in avisos]
-        self.metas = metas_do_perfil(dados_dri)
+        if refeicoes is not None:
+            refeicoes_por_dia = refeicoes_por_dia_da_lista(refeicoes)
+        self.metas = metas_da_entrada({
+            "dados_dri": dados_dri, "refeicoes_por_dia": refeicoes_por_dia,
+            "restricoes": self.avaliador.restricoes,
+        })
         self.montador = MontadorIngredientes(despensa, regiao=regiao)
         self._despensa_origem = despensa
         self.memoria = MemoriaPreferencias(self.avaliador.bandit)
@@ -225,6 +274,8 @@ class Planejador:
             regiao=entrada.get("regiao") or "Brasil",
             nao_misturar=entrada.get("nao_misturar", []),
             avisos=entrada.get("avisos", []),
+            refeicoes_por_dia=entrada.get("refeicoes_por_dia"),
+            refeicoes=entrada.get("refeicoes"),
             **kwargs,
         )
 
@@ -267,8 +318,12 @@ class Planejador:
         except SemOpcoesSeguras as erro:
             self.mostradas.pop(refeicao, None)
             return self._sem_opcoes(refeicao, metas_refeicao, str(erro), {})
+        proteinas_do_dia = {
+            item["subtipo"] for nome, opcoes in self.mostradas.items() if nome != refeicao
+            for itens in opcoes.itens for item in itens if item["grupo"] == "proteina"
+        }
         opcoes_selecionadas, resumo_avaliacao = self.avaliador.tres_opcoes(
-            combinacoes, refeicao, metas_refeicao, politica
+            combinacoes, refeicao, metas_refeicao, politica, proteinas_do_dia=proteinas_do_dia,
         )
         self.mostradas[refeicao] = opcoes_selecionadas
         avaliacao = {
@@ -367,7 +422,7 @@ class Planejador:
                 despensa_completa = pd.read_csv(ARQ_DESPENSA, usecols=["refeicao", "grupo", "codigo", "camada"])
             camada = despensa_completa.get("camada", pd.Series("nucleo", index=despensa_completa.index))
             self._despensa_nucleo = despensa_completa[camada == "nucleo"]
-        filtro = (self._despensa_nucleo.refeicao == refeicao) & (self._despensa_nucleo.grupo == grupo)
+        filtro = (self._despensa_nucleo.refeicao == refeicao_na_despensa(refeicao)) & (self._despensa_nucleo.grupo == grupo)
         return set(self._despensa_nucleo[filtro].codigo)
 
     def _obter_item_da_opcao(self, refeicao: str, posicao: int, grupo: str) -> dict:

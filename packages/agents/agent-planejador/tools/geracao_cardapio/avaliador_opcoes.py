@@ -101,6 +101,11 @@ class AvaliadorIngredientes:
             classificacoes_nova=combinacoes.nova,
             itens_por_combinacao=combinacoes.itens,
             metas=metas,
+            carboidratos_g=combinacoes.carboidrato_total_g.to_numpy(dtype=float),
+            micronutrientes={
+                nutriente: combinacoes[nutriente].to_numpy(dtype=float)
+                for nutriente in ("ferro_mg", "vit_b12_mcg") if nutriente in combinacoes
+            },
         )
 
     # ---------------------------------------------------------------- características (o que o bandit vê)
@@ -142,7 +147,19 @@ class AvaliadorIngredientes:
             return elegiveis.bem_estar.to_numpy()
         return self.rng.random(len(elegiveis))
 
-    def tres_opcoes(self, combinacoes: pd.DataFrame, refeicao: str, metas: dict, politica: str = "bandit"):
+    @staticmethod
+    def metade_de_cima_por_proteina(aprovadas: pd.DataFrame) -> pd.DataFrame:
+        """Corta pela mediana de cada subtipo, preservando proteínas com notas menores."""
+        tipos = aprovadas.itens.map(
+            lambda itens: next((item["subtipo"] for item in itens if item["grupo"] == "proteina"), "")
+        )
+        medianas = aprovadas.bem_estar.groupby(tipos).transform("median")
+        return aprovadas[aprovadas.bem_estar >= medianas]
+
+    def tres_opcoes(
+        self, combinacoes: pd.DataFrame, refeicao: str, metas: dict, politica: str = "bandit",
+        proteinas_do_dia=(),
+    ):
         """Devolve (as 3 opções, resumo da avaliação). politica: bandit, fixa (só bem-estar) ou aleatoria."""
         avaliadas = self.avaliar(combinacoes, refeicao, metas)
         aprovadas = avaliadas[avaliadas.motivo_veto.isna()]
@@ -155,7 +172,7 @@ class AvaliadorIngredientes:
             resumo["saudaveis"] = 0
             return aprovadas, resumo
 
-        elegiveis = aprovadas[aprovadas.bem_estar >= aprovadas.bem_estar.median()]
+        elegiveis = self.metade_de_cima_por_proteina(aprovadas)
         resumo["saudaveis"] = len(elegiveis)
 
         pontuacoes = self._pontuar_elegiveis(elegiveis, refeicao, politica)
@@ -179,6 +196,7 @@ class AvaliadorIngredientes:
             flags_novidade=flags_novidade,
             quantidade=3,
             garantir_novidade=self.garantir_novidade,
+            proteinas_do_dia=proteinas_do_dia,
         )
 
         opcoes = elegiveis.iloc[indices_selecionados].copy()

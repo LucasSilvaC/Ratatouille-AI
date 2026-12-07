@@ -24,7 +24,6 @@ packages/agents/agent-planejador/
   models/        # protocolo do modelo e adaptador OpenAI
   prompts/       # instruções da conversa, incluídas no pacote instalado
   dialogo/       # resultado estruturado, confirmações e histórico limitado
-  cliente.py     # fachada JSON com perfil validado e envelope de resultado v1
   sessao.py      # snapshots JSON versionados para restauração entre pedidos
   data/          # schema de entrada e artefatos TBCA/SOM
   __main__.py    # CLI JSON
@@ -54,10 +53,9 @@ python -m ratatouille_agents.agents.planejador entrada.json --despensa caminho/d
 ```
 
 `entrada.json` segue [`entrada_planejador.schema.json`](data/entrada_planejador.schema.json).
-O **catálogo `despensa.csv` está ausente**, desde antes da migração. Forneça uma
-despensa compatível por `--despensa`/`despensa=DataFrame`, ou recoloque o catálogo
-em `data/despensa.csv`.
-Os artefatos SOM não substituem a despensa POF. Não há catálogo fictício de produção.
+O catálogo POF/TBCA acompanha o pacote em `data/despensa.csv`, com ferro e B12,
+e é usado pela CLI por padrão. Para fornecer outro catálogo compatível, use
+`--despensa`/`despensa=DataFrame`. A API Django continua usando o PostgreSQL.
 
 ## Contrato para consumidores Python e JSON
 
@@ -167,6 +165,28 @@ de adultos. Gestantes, lactantes e menores de 18 continuam fora do escopo.
 Com PAL, Anjos é o padrão e usa seu valor exato; sem PAL, o padrão é EER 2023.
 EER explícito com PAL informa o enquadramento em categoria.
 
+O perfil aceita `refeicoes_por_dia: 3` (café, almoço e jantar) ou `5` (padrão,
+com `lanche_da_manha` e `lanche_da_tarde`). `refeicoes` pode trazer a lista
+completa de uma dessas programações, em qualquer ordem, e tem precedência sobre
+o número. Outras combinações são recusadas. Os lanches usam o catálogo POF de
+`lanche`, com sementes e porções próprias. A repartição de 4 refeições permanece
+no Python e em snapshots legados; novos perfis JSON aceitam apenas 3 ou 5.
+
+As referências de planejamento são 60% da energia de carboidrato, 15% de proteína
+e 25% de gordura, com faixa de gordura de 20–30%. O solver equilibra a meta de
+carboidrato com porções típicas e verifica a energia após arredondar as gramas.
+Proteína precisa atingir o mínimo; excedê-lo não aumenta sua nota. Ferro e B12
+entram nas metas, totais e percentuais e na pontuação de bem-estar. Vegetarianos
+e veganos recebem meta de ferro multiplicada por 1,8; veganos recebem aviso de
+B12. Em catálogos antigos, micronutrientes ausentes entram como zero, sem estimativa.
+Essas regras não constituem validação clínica.
+
+A seleção preserva a metade superior de bem-estar dentro de cada tipo de proteína
+e prioriza tipos ainda não exibidos nas outras refeições do dia. A despensa filtra
+itens inadequados ao grupo e arroz/massa fora das refeições principais. O sorteio
+prioriza a cauda da POF e limita normalmente a diversidade a um item de proteína
+ou leguminosa; se faltar núcleo, completa com outros itens permitidos de diversidade.
+
 As ferramentas são `metas`, `dia`, `opcoes`, `escolher`, `substitutos`, `trocar`,
 `estado`, `explicar` e `novo_dia`. `executor.ferramentas()` fornece os contratos independentes
 de provedor. Escolha e troca exigem opções já exibidas na mesma sessão;
@@ -237,15 +257,21 @@ Não é preciso subir um servidor HTTP para a CLI. Veja o [guia central de infra
 
 ```powershell
 python -m pytest packages/agents/agent-planejador/tests -m "not catalogo"
-python -m pytest packages/agents/agent-planejador/tests -m catalogo  # exige despensa.csv completo
-python -m pytest packages/agents/agent-planejador/tests             # suíte completa, sem ocultar a ausência
+python -m pytest packages/agents/agent-planejador/tests -m catalogo
+python -m pytest packages/agents/agent-planejador/tests
 ```
 
 Os testes novos usam uma despensa reduzida construída com registros reais da TBCA.
-O marcador `catalogo` seleciona os 30 casos que dependem do arquivo ausente,
-incluindo o novo exemplo de entrada do Guardião;
-não há skip automático. Para treinar novamente o SOM, instale
+O marcador `catalogo` seleciona testes que usam a despensa completa versionada.
+A suíte integral pode ser executada sem fornecer outro CSV. Para treinar novamente o SOM, instale
 `packages/agents/agent-planejador[som]` e execute `python packages/agents/agent-planejador/scripts/treinar_som.py`.
+
+Para comparar saídas de duas versões, colete cada uma em seu próprio checkout e
+ambiente com `scripts/comparar_saidas.py coletar --rotulo nome --saida arquivo.json`.
+Use a mesma `--data-inicio 2026-12-01` e `--dias 7` nas duas coletas. Depois execute
+`scripts/comparar_saidas.py graficos antes.json depois.json --pasta comparacao`;
+esse segundo modo requer `matplotlib` no ambiente. Ambos os comandos são precedidos
+por `python packages/agents/agent-planejador/` quando executados pela raiz.
 
 ## Exemplos anteriores
 
