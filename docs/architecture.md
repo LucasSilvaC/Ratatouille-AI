@@ -2,7 +2,7 @@
 
 ## Estado atual e destino
 
-O monorepo contém o web-app Next.js em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo, questionários e sessões do Planejador. `packages/agents/agent-planejador` implementa o motor determinístico, suas ferramentas nutricionais, ML clássico e conversa LLM opcional. O Django importa o pacote diretamente, fornece o catálogo PostgreSQL e persiste as sessões cifradas. O conteúdo anterior (Nutripédia RAG e protótipos) permanece isolado em `packages/agents/example`. O CSV completo está ausente, mas não é necessário ao transporte Django quando a despensa do banco está provisionada. A integração do agente ao web-app e o worker continuam futuros; não há validação clínica.
+O monorepo contém o web-app Next.js em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo, questionários e sessões do Planejador. `packages/agents/agent-planejador` implementa o motor determinístico, suas ferramentas nutricionais, ML clássico e conversa LLM opcional. O Django importa o pacote diretamente, fornece o catálogo PostgreSQL e persiste as sessões cifradas. O conteúdo anterior (Nutripédia RAG e protótipos) permanece isolado em `packages/agents/example`. O catálogo CSV acompanha o pacote para uso local; o transporte Django usa o banco provisionado. A integração do agente ao web-app e o worker continuam futuros; não há validação clínica.
 
 ```text
 apps/
@@ -68,6 +68,12 @@ pacote Python. A conversa usa o `ExecutorPlanejador` diretamente, preservando o
 motor independente do SDK e do framework HTTP. O transporte fica em
 `apps/api/apps/planning/`, usando DRF. O perfil aceita idade
 a partir de 18 e PAL contínuo, usando Anjos por padrão quando PAL é informado.
+O perfil define três ou cinco refeições (padrão cinco), com lanches separados.
+O cadastro Django traduz seus nomes para o contrato do pacote e recusa outras
+combinações. A calculadora, a montagem e a avaliação usam as mesmas metas de
+gordura, carboidrato, ferro e B12. Snapshots novos registram a programação;
+snapshots anteriores continuam com quatro refeições. Catálogos anteriores podem
+omitir ferro/B12, tratados como zero até atualização dos dados pelo responsável.
 Uma instância pertence a uma pessoa/sessão e não oferece execução concorrente.
 `sessao.py` exporta/restaura snapshots JSON versionados. O Django armazena o
 conteúdo cifrado, vinculado ao titular autenticado, com versão para detectar

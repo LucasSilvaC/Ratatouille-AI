@@ -97,7 +97,7 @@ Execute as migrações e `seed_catalog` conforme o [guia Django](../apps/api/REA
 As rotas ficam sob `/api/planejador/sessoes/` e exigem JWT; Swagger e OpenAPI
 continuam em `/api/swagger/` e `/api/schema/`. A API usa a despensa PostgreSQL,
 com sessão cifrada persistida e versão obrigatória nas alterações. Não depende
-do CSV ausente. Um catálogo vazio ou incompleto retorna indisponibilidade.
+do CSV local versionado. Um catálogo vazio ou incompleto retorna indisponibilidade.
 
 Perfil, opções, preferências e conversa pertencem ao titular da sessão. A chave
 de cifragem da sessão deriva de `DJANGO_SECRET_KEY`: mantenha-a estável e protegida.
@@ -121,13 +121,13 @@ pnpm montador:conversa
 ```
 
 Para a CLI, configure `OPENAI_API_KEY`, `MONTADOR_ENTRADA` e `AI_API_DESPENSA` em
-`infra/.env`; o CSV completo não acompanha o repositório. O comando também aceita
+`infra/.env`; a CLI usa `packages/agents/agent-planejador/data/despensa.csv` por padrão. O comando também aceita
 `--entrada caminho/perfil.json --despensa caminho/despensa.csv`.
 
 Validação sem chamadas pagas, usando fixtures e transporte do provedor simulado:
 
 ```powershell
-python -m pytest packages/agents/agent-planejador/tests -m "not catalogo"
+python -m pytest packages/agents/agent-planejador/tests
 node infra/scripts/with-env.mjs apps/api/env/Scripts/python.exe apps/api/manage.py test apps.tests.test_planning_api
 ```
 
