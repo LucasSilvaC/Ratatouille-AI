@@ -1,14 +1,16 @@
-"""Consulta cada condição do cadastro e exporta resultados para avaliação manual.
+"""Consulta declarações do Guardião e registra sugestões para avaliação manual.
 
 Uso na raiz do repositório, com os extras `rag`, `openai` e `evaluation` instalados:
     .\\.venv\\Scripts\\python.exe .\\packages\\agents\\evals\\guardiao\\avaliar.py
 
-O arquivo XLSX é salvo em evals/guardiao/resultados/ (fora do Git).
+O XLSX é salvo em evals/guardiao/resultados/ (fora do Git). Com --matriz, as colunas de
+sugestão da matriz editável são atualizadas sem alterar as decisões aprovadas.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 from datetime import datetime
 from html.parser import HTMLParser
 import json
@@ -76,11 +78,37 @@ CABECALHOS = (
     "Referência manual (não ativa)",
     "Observação da avaliação manual",
     "Comparação com referência manual",
+    "Categoria",
 )
 
 LARGURAS = (
     16, 32, 68, 20, 24, 18, 14, 72, 72, 22, 24, 20, 65, 65, 65, 24,
-    30, 30, 60, 28, 60, 38,
+    30, 30, 60, 28, 60, 38, 22,
+)
+
+ARQUIVO_MATRIZ = PASTA / "matriz_politicas_guardiao.csv"
+ROTULOS_ESTILO = {
+    "onivora": "onívora",
+    "semivegetariana": "semivegetariana",
+    "ovolactovegetariana": "ovolactovegetariana",
+    "lactovegetariana": "lactovegetariana",
+    "vegana": "vegana",
+    "pescetariana": "pescetariana",
+    "mediterranea": "mediterrânea",
+}
+CATEGORIAS_MATRIZ = {
+    "Alergia": CategoriaConsultaNutripedia.ALERGIA,
+    "Intolerancia": CategoriaConsultaNutripedia.INTOLERANCIA,
+    "Estilo alimentar": CategoriaConsultaNutripedia.ESTILO_ALIMENTAR,
+    "Condicao de saude": CategoriaConsultaNutripedia.CONDICAO_SAUDE,
+    "Condicao fora do cadastro": CategoriaConsultaNutripedia.CONDICAO_SAUDE,
+}
+CAMPOS_RESULTADO_MATRIZ = (
+    "Estado da avaliação LLM",
+    "Justificativa da sugestão LLM",
+    "Regras sugeridas pela LLM",
+    "Fontes da sugestão LLM",
+    "Comparação com referência manual",
 )
 
 
@@ -141,6 +169,48 @@ def construir_casos(
     return casos
 
 
+def construir_casos_matriz(
+    caminho: Path = ARQUIVO_MATRIZ,
+) -> list[dict[str, Any]]:
+    casos: list[dict[str, Any]] = []
+    with caminho.open(encoding="utf-8-sig", newline="") as arquivo:
+        leitor = csv.DictReader(arquivo, delimiter=";")
+        for indice, linha in enumerate(leitor):
+            categoria_nome = linha.get("Categoria", "")
+            categoria = CATEGORIAS_MATRIZ.get(categoria_nome)
+            declaracao = linha.get("Declaracao do formulario", "").strip()
+            if categoria is None:
+                raise ValueError(
+                    f"Categoria desconhecida na linha {indice + 2}: {categoria_nome}"
+                )
+            if not declaracao:
+                raise ValueError(f"Declaração vazia na linha {indice + 2}")
+
+            if categoria == CategoriaConsultaNutripedia.ESTILO_ALIMENTAR:
+                declaracao = ROTULOS_ESTILO.get(declaracao, declaracao)
+            elif declaracao == "Outra (texto livre)":
+                declaracao = f"{categoria.value} não especificada (texto livre)"
+
+            casos.append(
+                {
+                    "grupo": categoria_nome,
+                    "condicao": declaracao,
+                    "categoria": categoria,
+                    "indice_matriz": indice,
+                    "classificacao_esperada": linha.get(
+                        "Expectativa manual anterior (nao ativa)", ""
+                    ),
+                    "observacao_manual": "",
+                    "estado_avaliacao": linha.get(
+                        "Estado da avaliação LLM", ""
+                    ),
+                }
+            )
+    if not casos:
+        raise ValueError(f"Nenhuma declaração encontrada na matriz: {caminho}")
+    return casos
+
+
 def _comparar_com_referencia(linha: dict[str, Any]) -> str:
     esperada = linha["Referência manual (não ativa)"]
     if not esperada:
@@ -173,9 +243,13 @@ def avaliar_caso(
     consultar_nutripedia,
     extrair_sugestao,
 ) -> dict[str, Any]:
+    categoria = caso.get(
+        "categoria",
+        CategoriaConsultaNutripedia.CONDICAO_SAUDE,
+    )
     pergunta = (
         "Quais orientações alimentares e cuidados gerais a bibliografia "
-        f"apresenta para {CategoriaConsultaNutripedia.CONDICAO_SAUDE}: "
+        f"apresenta para {categoria.value}: "
         f"{caso['condicao']}?"
     )
     linha: dict[str, Any] = {
@@ -201,6 +275,7 @@ def avaliar_caso(
         "Referência manual (não ativa)": caso.get("classificacao_esperada", ""),
         "Observação da avaliação manual": caso.get("observacao_manual", ""),
         "Comparação com referência manual": "",
+        "Categoria": categoria.value,
     }
 
     try:
@@ -238,7 +313,7 @@ def avaliar_caso(
         return linha
 
     resposta_guardiao = RespostaNutripediaGuardiao(
-        categoria=CategoriaConsultaNutripedia.CONDICAO_SAUDE,
+        categoria=categoria,
         declaracao=caso["condicao"],
         texto=resposta.texto,
         modelo=resposta.modelo,
@@ -275,6 +350,84 @@ def avaliar_caso(
     )
     linha["Comparação com referência manual"] = _comparar_com_referencia(linha)
     return linha
+
+
+def _fontes_resumidas(texto_json: str) -> str:
+    if not texto_json:
+        return ""
+    fontes = json.loads(texto_json)
+    descricoes = []
+    for fonte in fontes:
+        descricao = fonte["documento"]
+        if fonte.get("pagina") is not None:
+            descricao += f", p. {fonte['pagina']}"
+        if descricao not in descricoes:
+            descricoes.append(descricao)
+    return "; ".join(descricoes)
+
+
+def _regras_resumidas(texto_json: str) -> str:
+    if not texto_json:
+        return ""
+    regras = json.loads(texto_json)
+    linhas = []
+    for regra in regras:
+        fontes = _fontes_resumidas(
+            json.dumps(regra.get("fontes", []), ensure_ascii=False)
+        )
+        linhas.append(
+            f"{regra['descricao']}" + (f" [{fontes}]" if fontes else "")
+        )
+    return "\n".join(linhas)
+
+
+def atualizar_matriz_csv(
+    caso: dict[str, Any],
+    resultado: dict[str, Any],
+    caminho: Path = ARQUIVO_MATRIZ,
+) -> None:
+    with caminho.open(encoding="utf-8-sig", newline="") as arquivo:
+        leitor = csv.DictReader(arquivo, delimiter=";")
+        campos = list(leitor.fieldnames or [])
+        linhas = list(leitor)
+    for campo in CAMPOS_RESULTADO_MATRIZ:
+        if campo not in campos:
+            campos.append(campo)
+    indice = caso["indice_matriz"]
+    if indice >= len(linhas):
+        raise ValueError(f"A linha {indice + 2} da matriz não existe mais.")
+
+    linha = linhas[indice]
+    linha["Estado da avaliação LLM"] = resultado["Estado da avaliação"]
+    linha["Sugestao LLM - politica"] = resultado["Classificação sugerida"]
+    linha["Justificativa da sugestão LLM"] = resultado["Justificativa da sugestão"]
+    linha["Regras sugeridas pela LLM"] = _regras_resumidas(
+        resultado["Regras sugeridas"]
+    )
+    fontes_sugestao = resultado["Fontes da sugestão"]
+    if not fontes_sugestao:
+        fontes_sugestao = resultado["Fontes e trechos da Nutripédia"]
+    linha["Fontes da sugestão LLM"] = _fontes_resumidas(fontes_sugestao)
+    linha["Comparação com referência manual"] = resultado[
+        "Comparação com referência manual"
+    ]
+    if not linha.get("Observacoes"):
+        linha["Observacoes"] = (
+            "IDs do Planejador não são gerados pelo extrator; exigem mapeamento "
+            "e validação determinística."
+        )
+
+    temporario = caminho.with_suffix(".csv.tmp")
+    with temporario.open("w", encoding="utf-8-sig", newline="") as arquivo:
+        escritor = csv.DictWriter(
+            arquivo,
+            fieldnames=campos,
+            delimiter=";",
+            extrasaction="ignore",
+        )
+        escritor.writeheader()
+        escritor.writerows(linhas)
+    temporario.replace(caminho)
 
 
 def exportar_planilha(linhas: list[dict[str, Any]], destino: Path) -> None:
@@ -343,21 +496,68 @@ def exportar_planilha(linhas: list[dict[str, Any]], destino: Path) -> None:
 
 
 def main() -> None:
-    argparse.ArgumentParser(description=__doc__).parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--matriz",
+        action="store_true",
+        help="Avalia as declarações da matriz e atualiza apenas as colunas da LLM.",
+    )
+    parser.add_argument(
+        "--limite",
+        type=int,
+        help="Limita o número de linhas da matriz a consultar (útil para retomada/teste).",
+    )
+    argumentos = parser.parse_args()
+    if argumentos.limite is not None and argumentos.limite < 1:
+        parser.error("--limite precisa ser maior que zero")
+    if argumentos.limite is not None and not argumentos.matriz:
+        parser.error("--limite só pode ser usado com --matriz")
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if not obter_valor_env("GEMINI_API_KEY"):
         raise SystemExit("GEMINI_API_KEY não está configurada em infra/.env.")
     if not obter_valor_env("OPENAI_API_KEY"):
         raise SystemExit("OPENAI_API_KEY não está configurada em infra/.env.")
 
-    casos = construir_casos()
+    if argumentos.matriz:
+        todos_casos = construir_casos_matriz()
+        estados_concluidos = {"CONCLUIDA", "SEM_COBERTURA", "SEM_FONTES"}
+        pendentes = [
+            caso
+            for caso in todos_casos
+            if caso["estado_avaliacao"] not in estados_concluidos
+        ]
+        casos = pendentes
+        if argumentos.limite is not None:
+            casos = casos[:argumentos.limite]
+        print(
+            f"Matriz: {len(todos_casos) - len(pendentes)} já avaliadas, "
+            f"{len(pendentes)} pendentes, {len(casos)} nesta execução.",
+            flush=True,
+        )
+        if not casos:
+            print("Nenhuma linha pendente para avaliar.")
+            return
+    else:
+        casos = construir_casos()
     agora = datetime.now().strftime("%Y%m%d_%H%M%S")
     destino = PASTA_RESULTADOS / f"avaliacao_guardiao_{agora}.xlsx"
-    if destino.exists():
+    if not argumentos.matriz and destino.exists():
         raise SystemExit(f"O arquivo de saída já existe: {destino}")
 
     nutripedia = criar_nutripedia()
-    gerador = GeradorGemini(obter_valor_env("GEMINI_API_KEY"))
+    if argumentos.matriz:
+        gerador = GeradorGemini(
+            obter_valor_env("GEMINI_API_KEY"),
+            modelos=(
+                "gemini-3.5-flash-lite",
+                "gemini-3.1-flash-lite",
+                "gemini-3.5-flash",
+            ),
+            tentativas=1,
+            pausa=0,
+        )
+    else:
+        gerador = GeradorGemini(obter_valor_env("GEMINI_API_KEY"))
     extrator = ExtratorPoliticaOpenAI()
     consultar = lambda pergunta: responder(nutripedia, gerador, pergunta, K)
     linhas: list[dict[str, Any]] = []
@@ -365,16 +565,24 @@ def main() -> None:
     for indice, caso in enumerate(casos, start=1):
         linha = avaliar_caso(caso, consultar, extrator)
         linhas.append(linha)
-        exportar_planilha(linhas, destino)
+        if argumentos.matriz:
+            atualizar_matriz_csv(caso, linha)
+        else:
+            exportar_planilha(linhas, destino)
         print(
-            f"[{indice}/{len(casos)}] {caso['condicao']}: "
+            f"[{indice}/{len(casos)}] {caso['categoria'].value if 'categoria' in caso else 'condição de saúde'} "
+            f"{caso['condicao']}: "
             f"{linha['Estado da avaliação']}",
             flush=True,
         )
         if indice < len(casos):
-            time.sleep(PAUSA_ENTRE_CONSULTAS)
+            pausa = 2 if argumentos.matriz else PAUSA_ENTRE_CONSULTAS
+            time.sleep(pausa)
 
-    print(f"Planilha salva em {destino}")
+    if argumentos.matriz:
+        print(f"Matriz atualizada em {ARQUIVO_MATRIZ}")
+    else:
+        print(f"Planilha salva em {destino}")
 
 
 if __name__ == "__main__":

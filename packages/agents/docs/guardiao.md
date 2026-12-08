@@ -117,10 +117,20 @@ A cópia sanitizada da planilha de avaliação fica em
 e está versionada. A planilha local completa, com trechos de referência, fica na mesma pasta
 de resultados e não é versionada.
 
-**Próxima etapa:** revisar e alinhar o contrato Guardião → Planejador descrito em
-[`contrato-guardiao-planejador.md`](contrato-guardiao-planejador.md), definir quais estados e
-restrições podem ser consumidos pelo Montador e então liberar um teste de integração com
-`packages/recommendation`. Essa integração ainda não está liberada nem implementada.
+O contrato de entrada atual do Planejador e os testes da branch do Montador estão descritos em
+[`contrato-guardiao-planejador.md`](contrato-guardiao-planejador.md). Eles permitem testar o
+Montador com JSON construído para o schema, mas ainda não testam a conversão de um resultado
+real do Guardião.
+
+O arquivo editável para revisar políticas e seus mapeamentos é
+[`matriz_politicas_guardiao.csv`](../evals/guardiao/matriz_politicas_guardiao.csv). Ele não
+altera o comportamento do sistema; sugestões da LLM continuam separadas das políticas
+aprovadas, que precisam de validação determinística antes de chegar ao Planejador.
+
+**Próxima etapa:** definir e implementar o adaptador Guardião → Planejador, incluindo a
+barreira de status e o mapeamento validado de estilo alimentar e restrições. Até isso estar
+testado, `ResultadoGuardiao` não deve ser enviado diretamente ao Montador; `PENDENTE` e
+`NAO_PERMITIDO` nunca podem gerar plano.
 
 ## 5. Fluxo conceitual inicial
 

@@ -66,6 +66,9 @@ def test_extrator_usa_modelo_luna_e_mapeia_fontes_originais():
     assert cliente.argumentos["text_format"].__name__ == "_SugestaoEstruturada"
     assert "rascunho para avaliação" in cliente.argumentos["instructions"]
     trecho = json.loads(cliente.argumentos["input"])["trechos"][0]
+    entrada = json.loads(cliente.argumentos["input"])
+    assert entrada["categoria"] == "condição de saúde"
+    assert entrada["declaracao"] == "Condição fictícia"
     assert trecho["documento"] == "ficha.md"
     assert trecho["pagina"] == 3
     assert sugestao.estado == "PENDENTE_AVALIACAO"

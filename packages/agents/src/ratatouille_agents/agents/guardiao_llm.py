@@ -33,7 +33,8 @@ Inclua apenas regras alimentares explicitamente apoiadas pelos trechos; cada reg
 citar pelo menos um índice de fonte. As fontes da justificativa também devem ser citadas por
 índice. Não invente referências.
 
-Isto é apenas um rascunho para avaliação; não aprove, aplique nem comunique uma decisão."""
+Isto é apenas um rascunho para avaliação; não aprove, aplique nem comunique uma decisão.
+Não invente IDs do Planejador: a saída não é uma regra operacional."""
 
 
 class _RegraEstruturada(BaseModel):
@@ -86,6 +87,8 @@ class ExtratorPoliticaOpenAI:
 
         entrada = json.dumps(
             {
+                "categoria": resposta.categoria.value,
+                "declaracao": resposta.declaracao,
                 "resposta_nutripedia": resposta.texto,
                 "trechos": [
                     {

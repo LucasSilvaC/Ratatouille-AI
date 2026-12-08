@@ -1,33 +1,40 @@
 # Contrato de integração: Guardião → Planejador
 
-**Estado:** rascunho de revisão. A seção “interface atual” descreve o código existente; as
-demais seções registram requisitos e propostas ainda não implementados.
+**Estado:** rascunho de integração. A interface de entrada do Planejador e o suporte a PAL
+contínuo e idade a partir de 18 anos estão implementados. A conversão do resultado do
+Guardião para essa entrada ainda não está implementada; as demais seções registram
+requisitos e propostas que dependem de alinhamento.
 
 ## Interface atual do Planejador
 
-O Planejador recebe um objeto JSON por `Planejador.da_entrada(...)`. O schema atual permite
-`nome`, `dados_dri`, `regiao`, `restricoes`, `nao_misturar`, `nao_gosta` e `avisos`; somente
-`dados_dri` é obrigatório.
+O Planejador recebe um objeto JSON por `Planejador.da_entrada(...)`. O schema está em
+[`entrada_planejador.schema.json`](../../recommendation/src/ratatouille_recommendation/dados/entrada_planejador.schema.json).
+`dados_dri` é obrigatório; os demais campos são opcionais.
 
-- `restricoes` aceita somente os IDs fixos definidos em `restricoes.py`. Um ID desconhecido
-  é rejeitado; não deve ser enviado como texto livre.
+- `dados_dri` exige `sexo`, `idade`, `altura_cm`, `peso_kg` e uma destas opções: `atividade`
+  ou `pal`. Aceita idade a partir de 18 anos; abaixo de 18, gestação e amamentação são
+  recusadas. Aos 18, a calculadora usa equações de adultos e devolve um aviso.
+- `pal` aceita valores de `1,40` a `2,40` em passos de `0,01`. Com PAL, o método padrão é
+  `anjos` e usa o valor contínuo. Se `metodo` for `eer2023`, o PAL é enquadrado numa categoria
+  e essa aproximação aparece nos avisos.
+- `atividade` aceita `inativo`, `sedentario`, `pouco_ativo`, `ativo` ou `muito_ativo`.
+  Também é possível informar `metodo`, `gestante` e `amamentando` em `dados_dri`.
+- `refeicoes` aceita as três refeições principais ou as cinco refeições suportadas pelo
+  Montador. `refeicoes_por_dia` aceita `3` ou `5`; se os dois forem enviados, a lista define
+  o cronograma. Combinações com `ceia` ou quatro refeições não são aceitas.
+- `regiao` aceita Brasil e as cinco regiões; a integração deve validar esse enum antes do
+  envio, em vez de depender do fallback interno para Brasil.
+- `restricoes` aceita somente os IDs fechados definidos em
+  [`restricoes.py`](../../recommendation/src/ratatouille_recommendation/restricoes.py).
+  Um ID desconhecido é rejeitado; não deve ser enviado texto livre.
+- `nao_misturar` aceita pares de tipos conhecidos pelo Avaliador. `nao_gosta` aceita termos
+  para comparação com nomes de alimentos; não substitui uma restrição de segurança.
 - `avisos` são devolvidos ao consumidor, mas não são usados para filtrar alimentos. Portanto,
   aviso não substitui restrição.
-- As regras conhecidas são aplicadas deterministicamente pelo Planejador antes e depois da
-  montagem; as substituições também reutilizam as restrições existentes.
-- `dados_dri.atividade` recebe atualmente uma categoria textual (`inativo`, `pouco_ativo`,
-  `ativo` ou `muito_ativo`), não um PAL numérico contínuo. O método EER usa coeficientes por
-  categoria; o método Anjos usa valores NAF fixos por categoria.
-- A decisão para o Guardião é receber um PAL contínuo de `1,40` a `2,40`, enquanto a interface
-  mostra somente a categoria correspondente. O incremento escolhido é `0,01`. Isso exige
-  alterar o contrato e os cálculos do Planejador; o valor não pode ser reduzido silenciosamente
-  a uma categoria se deve afetar o resultado.
-- O campo numérico do contrato e a metodologia de cálculo compatível com PAL contínuo ainda
-  precisam ser definidos e validados antes de integrar.
-- A calculadora atual rejeita idade inferior a 19 anos. A decisão de entrada do Guardião
-  é aceitar a partir de 18 anos completos, e o Planejador deverá ser atualizado para isso. O
-  código consultado neste workspace ainda rejeita idades abaixo de 19; sincronizar a atualização
-  antes da integração e não tratar o limite atual como a decisão final do produto.
+- As restrições reconhecidas são aplicadas deterministicamente na montagem, na avaliação e
+  nas substituições. Se não houver opção segura, o Planejador retorna
+  `sem_opcoes_seguras: true` e uma lista `opcoes` vazia; não relaxa restrições para completar
+  o cardápio.
 
 Referências atuais:
 
@@ -35,6 +42,41 @@ Referências atuais:
 - [`Planejador.da_entrada`](../../recommendation/src/ratatouille_recommendation/planejador.py)
 - [`restricoes.py`](../../recommendation/src/ratatouille_recommendation/restricoes.py)
 - [`test_entrada.py`](../../recommendation/tests/test_entrada.py)
+- [`test_contrato_guardiao.py`](../../recommendation/tests/test_contrato_guardiao.py)
+
+Os testes de entrada e de contrato validam o schema, exemplos de entrada, PAL, idade,
+restrições fechadas e resultados sem opções seguras.
+
+## Estado da integração com o Guardião
+
+O formato de entrada do Planejador já pode ser testado diretamente com
+`Planejador.da_entrada(...)`, mas os testes atuais constroem esse JSON manualmente. Eles não
+serializam um `ResultadoGuardiao` real nem chamam o Guardião. Portanto, o contrato do
+Planejador está implementado; o adaptador Guardião → Planejador ainda não está liberado.
+
+Para editar os mapeamentos e decisões, use a
+[`matriz_politicas_guardiao.csv`](../evals/guardiao/matriz_politicas_guardiao.csv). Ela é um
+instrumento de revisão e não é consumida pelo runtime. A LLM pode preencher sugestões de
+política e IDs; não pode aprová-las nem ativá-las diretamente. O adaptador só poderá enviar
+regras aprovadas depois de validar deterministicamente o status e os IDs aceitos pelo
+Planejador. As expectativas manuais anteriores ficam registradas separadamente e não são
+políticas ativas.
+
+Antes de conectar os resultados reais, o adaptador precisa:
+
+- só chamar o Planejador quando `status_atendimento` for `PERMITIDO` ou `COM_CUIDADOS`;
+  `PENDENTE` e `NAO_PERMITIDO` não podem gerar plano;
+- converter idade a partir de `data_nascimento`, `sexo_biologico`, PAL, região e refeições
+  para os campos e enums esperados pelo schema;
+- mapear `estilo_alimentar` e cada declaração para IDs de `restricoes.py` apenas quando a
+  correspondência estiver definida e validada; texto livre ou mapeamento ambíguo não pode
+  virar um filtro silencioso;
+- transformar restrições estruturadas do Guardião em IDs aceitos pelo Montador. Os objetos
+  `ingredientes_excluidos` ainda não fazem parte do schema do Planejador.
+
+Enquanto esse adaptador não existir, o colega pode testar o Montador usando os exemplos
+válidos do schema e `test_contrato_guardiao.py`, mas isso não valida o fluxo ponta a ponta
+com uma resposta do Guardião.
 
 ## Dados alimentares já disponíveis
 

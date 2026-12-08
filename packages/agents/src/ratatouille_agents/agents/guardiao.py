@@ -129,6 +129,7 @@ class CategoriaConsultaNutripedia(StrEnum):
     ALERGIA = "alergia"
     INTOLERANCIA = "intolerância"
     CONDICAO_SAUDE = "condição de saúde"
+    ESTILO_ALIMENTAR = "estilo alimentar"
 
 
 class EstadoPendenciaGuardiao(StrEnum):
