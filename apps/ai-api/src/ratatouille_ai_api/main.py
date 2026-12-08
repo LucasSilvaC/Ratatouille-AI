@@ -4,6 +4,7 @@ Cada pessoa tem uma sessão: um Planejador criado a partir do JSON de entrada (o
 entrada_planejador.schema.json). As rotas são as tarefas que o agente pode puxar:
 
   POST /montador/sessoes                       cria a sessão (entrada + data opcional)
+  POST /montador/sessoes/guardiao              cria a sessão a partir de ResultadoGuardiao validado
   POST /montador/sessoes/{id}/opcoes           as 3 opções de uma refeição
   POST /montador/sessoes/{id}/dia              as 3 opções de todas as refeições do dia
   POST /montador/sessoes/{id}/substitutos      alimentos parecidos com um item, pelo mapa SOM
@@ -25,6 +26,10 @@ Contrato Guardião → Planejador (packages/agents/docs/contrato-guardiao-planej
   O Guardião só cria a sessão quando o status permite o planejamento (não chamar com política bloqueada,
   risco pendente ou alergênico não resolvido).
 
+  `/montador/sessoes/guardiao` aplica esse bloqueio e exige políticas ATENDE aprovadas. A rota
+  `/montador/sessoes` continua aceitando entradas diretas para testes do Planejador e não substitui
+  essa validação.
+
 Nenhuma rota decide alimento por conta própria: tudo vem do Planejador. As sessões ficam em memória
 (um processo, sem persistência); em produção, guardar o estado do bandit (rota /estado) por usuário e
 recriar a sessão com estado_bandit.
@@ -34,14 +39,18 @@ import json
 import os
 import uuid
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from ratatouille_agents.agents.guardiao import CadastroGuardiao, ResultadoGuardiao
 from ratatouille_recommendation.dri import ForaDoEscopo
 from ratatouille_recommendation.planejador import Planejador
 from ratatouille_recommendation.restricoes import EntradaInvalida
+
+from ratatouille_ai_api.integracao_guardiao import criar_planejador_do_guardiao
 
 Refeicao = Literal["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"]
 Grupo = Literal["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]
@@ -58,6 +67,34 @@ class NovaSessao(BaseModel):
     data: date | None = None
     chave_pessoa: str | None = Field(None, description="ID estável do usuário (semente do sorteio)")
     estado_bandit: dict | None = Field(None, description="o que /estado devolveu numa sessão anterior")
+
+
+class NovaSessaoGuardiao(BaseModel):
+    resultado_guardiao: ResultadoGuardiao
+    data: date | None = None
+    chave_pessoa: str | None = Field(None, description="ID estável do usuário (semente do sorteio)")
+    estado_bandit: dict | None = Field(None, description="o que /estado devolveu numa sessão anterior")
+
+    @field_validator("resultado_guardiao", mode="before")
+    @classmethod
+    def validar_perfil_serializado(cls, valor):
+        if not isinstance(valor, dict):
+            return valor
+        resultado = dict(valor)
+        perfil_serializado = resultado.get("perfil_validado")
+        if not isinstance(perfil_serializado, dict):
+            return resultado
+
+        perfil_dados = dict(perfil_serializado)
+        imc_serializado = perfil_dados.pop("imc", None)
+        faixa_serializada = perfil_dados.pop("faixa_imc", None)
+        perfil = CadastroGuardiao.model_validate(perfil_dados)
+        if imc_serializado is not None and Decimal(str(imc_serializado)) != perfil.imc:
+            raise ValueError("imc serializado não corresponde ao cadastro validado")
+        if faixa_serializada is not None and faixa_serializada != perfil.faixa_imc.value:
+            raise ValueError("faixa_imc serializada não corresponde ao cadastro validado")
+        resultado["perfil_validado"] = perfil_dados
+        return resultado
 
 
 class PedidoRefeicao(BaseModel):
@@ -132,6 +169,25 @@ def criar_sessao(pedido: NovaSessao):
                                   estado_bandit=pedido.estado_bandit)
         if len(SESSOES) >= MAX_SESSOES:
             SESSOES.pop(next(iter(SESSOES)))                # descarta a mais antiga
+        sessao_id = uuid.uuid4().hex
+        SESSOES[sessao_id] = p
+        return {"sessao_id": sessao_id, "data": p.data, "refeicoes": p.refeicoes,
+                "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "metodo_energia": p.metas["metodo"],
+                "restricoes": sorted(p.avaliador.restricoes), **_avisos(p)}
+    return _executar(criar)
+
+
+@app.post("/montador/sessoes/guardiao")
+def criar_sessao_do_guardiao(pedido: NovaSessaoGuardiao):
+    def criar():
+        p = criar_planejador_do_guardiao(
+            pedido.resultado_guardiao,
+            data=pedido.data,
+            chave_pessoa=pedido.chave_pessoa,
+            estado_bandit=pedido.estado_bandit,
+        )
+        if len(SESSOES) >= MAX_SESSOES:
+            SESSOES.pop(next(iter(SESSOES)))
         sessao_id = uuid.uuid4().hex
         SESSOES[sessao_id] = p
         return {"sessao_id": sessao_id, "data": p.data, "refeicoes": p.refeicoes,

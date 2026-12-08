@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
+    "ratatouille-agents",
     "ratatouille-recommendation",
 ]
 
@@ -16,6 +17,7 @@ dev = [
 ]
 
 [tool.uv.sources]
+ratatouille-agents = { path = "../../packages/agents", editable = true }
 ratatouille-recommendation = { path = "../../packages/recommendation", editable = true }
 
 [build-system]

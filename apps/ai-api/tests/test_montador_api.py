@@ -97,3 +97,237 @@ def test_tres_refeicoes_por_dia():
 def test_novo_dia_muda_a_data():
     sid = nova_sessao()["sessao_id"]
     assert cliente.post(f"/montador/sessoes/{sid}/novo-dia").json()["data"] == "2026-12-02"
+
+
+def test_sessao_de_guardiao_bloqueia_sem_aprovacao_e_aceita_politica_aprovada(
+    monkeypatch,
+):
+    from ratatouille_agents.agents.guardiao_api import analisar_cadastro
+
+    from ratatouille_ai_api import integracao_guardiao
+
+    resultado = analisar_cadastro(
+        {
+            "data_nascimento": "1990-01-01",
+            "regiao": "Sudeste",
+            "altura_cm": 165,
+            "peso_kg": 62,
+            "sexo_biologico": "F",
+            "atividade_pal": "1.70",
+            "estilo_alimentar": "onivora",
+            "alergias": [],
+            "intolerancias": [],
+            "condicoes_saude": [],
+            "refeicoes": ["cafe_da_manha", "almoco", "jantar"],
+        }
+    )
+    payload = {"resultado_guardiao": resultado.model_dump(mode="json")}
+
+    sem_aprovacao = cliente.post("/montador/sessoes/guardiao", json=payload)
+    assert sem_aprovacao.status_code == 422
+    assert "não há política aprovada" in sem_aprovacao.json()["detail"]
+
+    monkeypatch.setattr(
+        integracao_guardiao,
+        "carregar_politicas_aprovadas",
+        lambda: {
+            ("estilo alimentar", "onivora"): integracao_guardiao.PoliticaAprovadaGuardiao(
+                estado_revisao="APROVADA",
+                politica="ATENDE",
+                fonte_criterio_aprovacao="Revisão humana documentada.",
+            )
+        },
+    )
+    liberada = cliente.post("/montador/sessoes/guardiao", json=payload)
+    assert liberada.status_code == 200, liberada.text
+    assert liberada.json()["refeicoes"] == ["cafe_da_manha", "almoco", "jantar"]
+
+    from ratatouille_agents.agents.guardiao import (
+        ProvenienciaRestricao,
+        RestricaoGuardiao,
+        TipoOrigemRestricao,
+    )
+
+    resultado_id_invalido = resultado.model_copy(
+        update={
+            "restricoes": [
+                RestricaoGuardiao(
+                    identificador="alergia_mostarda",
+                    proveniencia=ProvenienciaRestricao(
+                        tipo=TipoOrigemRestricao.DECLARACAO_USUARIO,
+                        referencia="declaração do cadastro",
+                    ),
+                )
+            ]
+        }
+    )
+    rejeitada = cliente.post(
+        "/montador/sessoes/guardiao",
+        json={"resultado_guardiao": resultado_id_invalido.model_dump(mode="json")},
+    )
+    assert rejeitada.status_code == 422
+    assert "restrição desconhecida" in rejeitada.json()["detail"]
+
+    resultado_id_sem_aprovacao = resultado.model_copy(
+        update={
+            "restricoes": [
+                RestricaoGuardiao(
+                    identificador="vegano",
+                    proveniencia=ProvenienciaRestricao(
+                        tipo=TipoOrigemRestricao.REGRA_DETERMINISTICA,
+                        referencia="regra não aprovada",
+                    ),
+                )
+            ]
+        }
+    )
+    rejeitada = cliente.post(
+        "/montador/sessoes/guardiao",
+        json={
+            "resultado_guardiao": resultado_id_sem_aprovacao.model_dump(mode="json")
+        },
+    )
+    assert rejeitada.status_code == 422
+    assert "sem correspondência aprovada na matriz" in rejeitada.json()["detail"]
+
+
+def test_sessao_de_guardiao_recusa_status_pendente():
+    from ratatouille_agents.agents.guardiao_api import analisar_cadastro
+
+    resultado = analisar_cadastro(
+        {
+            "data_nascimento": "1990-01-01",
+            "regiao": "Sudeste",
+            "altura_cm": 165,
+            "peso_kg": 62,
+            "sexo_biologico": "F",
+            "atividade_pal": "1.70",
+            "estilo_alimentar": "onivora",
+            "alergias": ["Mostarda"],
+            "intolerancias": [],
+            "condicoes_saude": [],
+            "refeicoes": ["cafe_da_manha", "almoco", "jantar"],
+        }
+    )
+    resposta = cliente.post(
+        "/montador/sessoes/guardiao",
+        json={"resultado_guardiao": resultado.model_dump(mode="json")},
+    )
+    assert resposta.status_code == 422
+    assert "status PENDENTE" in resposta.json()["detail"]
+
+
+def test_sessao_de_guardiao_recusa_status_nao_permitido():
+    from ratatouille_agents.agents.guardiao_api import analisar_cadastro
+
+    resultado = analisar_cadastro(
+        {
+            "data_nascimento": "1990-01-01",
+            "regiao": "Sudeste",
+            "altura_cm": 165,
+            "peso_kg": 40,
+            "sexo_biologico": "F",
+            "atividade_pal": "1.70",
+            "estilo_alimentar": "onivora",
+            "alergias": [],
+            "intolerancias": [],
+            "condicoes_saude": [],
+            "refeicoes": ["cafe_da_manha", "almoco", "jantar"],
+        }
+    )
+    resposta = cliente.post(
+        "/montador/sessoes/guardiao",
+        json={"resultado_guardiao": resultado.model_dump(mode="json")},
+    )
+    assert resposta.status_code == 422
+    assert "status NAO_PERMITIDO" in resposta.json()["detail"]
+
+
+def test_sessao_de_guardiao_recusa_alergia_sem_restricao_aplicavel(monkeypatch):
+    from datetime import date
+    from decimal import Decimal
+
+    from ratatouille_agents.agents.guardiao import (
+        CadastroGuardiao,
+        JustificativaGuardiao,
+        ResultadoGuardiao,
+        StatusAtendimento,
+    )
+
+    from ratatouille_ai_api import integracao_guardiao
+
+    perfil = CadastroGuardiao(
+        data_nascimento=date(1990, 1, 1),
+        regiao="Sudeste",
+        altura_cm=165,
+        peso_kg=62,
+        sexo_biologico="F",
+        atividade_pal=Decimal("1.70"),
+        estilo_alimentar="onivora",
+        alergias=["Mostarda"],
+        intolerancias=[],
+        condicoes_saude=[],
+        refeicoes=["cafe_da_manha", "almoco", "jantar"],
+    )
+    resultado = ResultadoGuardiao(
+        perfil_validado=perfil,
+        status_atendimento=StatusAtendimento.COM_CUIDADOS,
+        justificativa=JustificativaGuardiao(resumo="Revisão concluída."),
+    )
+    monkeypatch.setattr(
+        integracao_guardiao,
+        "carregar_politicas_aprovadas",
+        lambda: {
+            ("estilo alimentar", "onivora"): integracao_guardiao.PoliticaAprovadaGuardiao(
+                estado_revisao="APROVADA",
+                politica="ATENDE",
+                fonte_criterio_aprovacao="Revisão humana documentada.",
+            ),
+            ("alergia", "mostarda"): integracao_guardiao.PoliticaAprovadaGuardiao(
+                estado_revisao="APROVADA",
+                politica="ATENDE",
+                fonte_criterio_aprovacao="Revisão humana documentada.",
+            ),
+        },
+    )
+
+    resposta = cliente.post(
+        "/montador/sessoes/guardiao",
+        json={"resultado_guardiao": resultado.model_dump(mode="json")},
+    )
+    assert resposta.status_code == 422
+    assert "não tem restrição aplicável" in resposta.json()["detail"]
+
+
+def test_matriz_ativa_somente_aprovacao_manual(tmp_path):
+    from ratatouille_ai_api.integracao_guardiao import carregar_politicas_aprovadas
+
+    matriz = tmp_path / "matriz.csv"
+    matriz.write_text(
+        "Categoria;Declaracao do formulario;Sugestao LLM - politica;"
+        "Politica aprovada (manual);IDs Planejador aprovados;"
+        "Fonte/criterio de aprovacao;Estado da revisao\n"
+        "Estilo alimentar;onivora;ATENDE;;;;PENDENTE\n"
+        "Estilo alimentar;semivegetariana;NAO_ATENDE;ATENDE;[];"
+        "Revisão humana documentada;APROVADA\n"
+        "Intolerancia;Lactose;ATENDE;ATENDE;[\"sem_lactose\"];"
+        "Revisão humana documentada;APROVADA\n"
+        "Condicao de saude;Asma;ATENDE;ATENDE;[];"
+        "Revisão humana documentada;APROVADA\n"
+        "Condicao fora do cadastro;HIV;ATENDE;ATENDE;[];"
+        "Revisão humana documentada;APROVADA\n",
+        encoding="utf-8-sig",
+    )
+
+    politicas = carregar_politicas_aprovadas(matriz)
+
+    assert set(politicas) == {
+        ("estilo alimentar", "semivegetariana"),
+        ("intolerância", "lactose"),
+        ("condição de saúde", "asma"),
+        ("condição de saúde", "hiv"),
+    }
+    assert politicas[("estilo alimentar", "semivegetariana")].politica == "ATENDE"
+    assert politicas[("intolerância", "lactose")].ids_planejador_aprovados == (
+        "sem_lactose",
+    )

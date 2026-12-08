@@ -49,34 +49,41 @@ restrições fechadas e resultados sem opções seguras.
 
 ## Estado da integração com o Guardião
 
-O formato de entrada do Planejador já pode ser testado diretamente com
-`Planejador.da_entrada(...)`, mas os testes atuais constroem esse JSON manualmente. Eles não
-serializam um `ResultadoGuardiao` real nem chamam o Guardião. Portanto, o contrato do
-Planejador está implementado; o adaptador Guardião → Planejador ainda não está liberado.
+O formato de entrada do Planejador pode ser testado diretamente com
+`Planejador.da_entrada(...)`. A ponte HTTP descrita abaixo também aceita um
+`ResultadoGuardiao` real; as políticas ainda dependem de aprovação explícita.
 
 Para editar os mapeamentos e decisões, use a
-[`matriz_politicas_guardiao.csv`](../evals/guardiao/matriz_politicas_guardiao.csv). Ela é um
-instrumento de revisão e não é consumida pelo runtime. A LLM pode preencher sugestões de
-política e IDs; não pode aprová-las nem ativá-las diretamente. O adaptador só poderá enviar
-regras aprovadas depois de validar deterministicamente o status e os IDs aceitos pelo
-Planejador. As expectativas manuais anteriores ficam registradas separadamente e não são
-políticas ativas.
+[`matriz_politicas_guardiao.csv`](../evals/guardiao/matriz_politicas_guardiao.csv). Ela guarda
+as propostas e as decisões manuais; o runtime lê somente os campos de aprovação manual. A LLM
+pode preencher sugestões de política e IDs, mas não pode aprová-las nem ativá-las diretamente.
+As expectativas manuais anteriores ficam registradas separadamente e não são políticas ativas.
 
-Antes de conectar os resultados reais, o adaptador precisa:
+Para testar o Planejador sem o Guardião, use os exemplos válidos do schema e
+`test_contrato_guardiao.py`. Isso continua sendo um teste isolado, diferente da rota integrada.
 
-- só chamar o Planejador quando `status_atendimento` for `PERMITIDO` ou `COM_CUIDADOS`;
-  `PENDENTE` e `NAO_PERMITIDO` não podem gerar plano;
-- converter idade a partir de `data_nascimento`, `sexo_biologico`, PAL, região e refeições
-  para os campos e enums esperados pelo schema;
-- mapear `estilo_alimentar` e cada declaração para IDs de `restricoes.py` apenas quando a
-  correspondência estiver definida e validada; texto livre ou mapeamento ambíguo não pode
-  virar um filtro silencioso;
-- transformar restrições estruturadas do Guardião em IDs aceitos pelo Montador. Os objetos
-  `ingredientes_excluidos` ainda não fazem parte do schema do Planejador.
+### Ponte HTTP disponível
 
-Enquanto esse adaptador não existir, o colega pode testar o Montador usando os exemplos
-válidos do schema e `test_contrato_guardiao.py`, mas isso não valida o fluxo ponta a ponta
-com uma resposta do Guardião.
+A API de IA agora oferece `POST /montador/sessoes/guardiao`, que recebe um
+`ResultadoGuardiao` e cria uma sessão somente se o status for `PERMITIDO` ou `COM_CUIDADOS`.
+Ela converte PAL, sexo, idade, região, refeições, avisos e IDs de restrições; rejeita
+declarações sem política aprovada, políticas diferentes de `ATENDE`, IDs desconhecidos ou sem
+correspondência aprovada, e `ingredientes_excluidos`, que o Planejador ainda não aplica.
+Sugestões da Nutripédia/LLM nunca são lidas como aprovação.
+
+O runtime lê a própria matriz por `carregar_politicas_aprovadas`, em
+`apps/ai-api/src/ratatouille_ai_api/integracao_guardiao.py`, e considera somente as colunas
+manuais. Para ativar uma declaração, revise a linha e preencha `Estado da revisao` como
+`APROVADA`, `Politica aprovada (manual)`, `IDs Planejador aprovados` como uma lista JSON
+(por exemplo, `["vegano"]`) e `Fonte/criterio de aprovacao`. As colunas de sugestão da LLM
+nunca são usadas como autorização. Atualmente, nenhuma política está aprovada; portanto, a
+rota integrada falha fechada até que exista ao menos a política aprovada para o estilo
+declarado. A rota
+`POST /montador/sessoes` continua disponível para testes isolados com entrada manual e não
+passa pelo Guardião.
+
+Esta ponte integra os pacotes Python por meio de `apps/ai-api`; não integra o web-app, que
+continua sem conexão com esses pacotes.
 
 ## Dados alimentares já disponíveis
 
