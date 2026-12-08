@@ -97,7 +97,7 @@ def test_prato_pronto_que_ja_mistura_e_vetado():
 
 def test_montador_nao_junta_par_proibido():
     metas = Planejador(MULHER).metas["refeicoes"]["cafe_da_manha"]
-    m = MontadorIngredientes(regiao="Sudeste")
+    m = MontadorIngredientes(regiao="Nordeste")      # lá o café tem pão de milho com queijo e carne
     livre = m.combinacoes("cafe_da_manha", metas)
     sem = m.combinacoes("cafe_da_manha", metas, nao_misturar=[("ave", "laticinio"), ("carne", "laticinio")])
     assert sem.attrs["descartadas"]["nao_misturar"] > 0

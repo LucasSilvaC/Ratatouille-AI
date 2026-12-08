@@ -7,11 +7,14 @@ batem as metas da DRI, e faz três coisas:
   1. TRAVA       veta combinações com alérgeno ou restrição da pessoa (regras de restricoes.py),
                  com alimento de que ela não gosta, ou com sódio acima de 1,25 × o limite da refeição.
   2. BEM-ESTAR   nota de 0 a 1 em relação às metas da refeição:
-                   20% energia perto da meta, 20% proteína atingida, 20% fibra atingida,
-                   15% sódio dentro do limite, 10% gordura dentro da faixa da DRI (até 35% da energia),
-                   15% qualidade dos itens (Nutri-Score, menos 0,25 por item ultraprocessado (NOVA 4) e
+                   15% energia perto da meta, 15% carboidrato perto da meta (o prato é montado em torno
+                   dele), 10% proteína mínima atingida (passar do mínimo não dá ponto a mais), 15% fibra
+                   atingida, 15% micronutrientes (ferro e vitamina B12 atingidos, média dos dois),
+                   10% sódio dentro do limite, 10% gordura entre 20% e 30% da energia,
+                   10% qualidade dos itens (Nutri-Score, menos 0,25 por item ultraprocessado (NOVA 4) e
                    menos 0,2 por item frito, que o Guia Alimentar recomenda evitar).
-                 Só a metade de cima das aprovadas segue.
+                 Só a metade de cima das aprovadas segue, contada dentro de cada tipo de proteína (para
+                 nenhum tipo sumir da lista).
   3. BANDIT      LinUCB escolhe as 3 opções que a pessoa vê e aprende com a escolha:
                    nota = θᵀx + α·√(xᵀA⁻¹x) + λ·bem-estar,   θ = A⁻¹b
                    escolhida: recompensa 1; as outras duas: 0;   A ← A + xxᵀ,  b ← b + r·x
@@ -19,8 +22,9 @@ batem as metas da DRI, e faz três coisas:
                  se tem fritura, a energia relativa à meta, o bem-estar e um viés. O método (LinUCB, a
                  dedução de θ e a incerteza) está resumido no README do pacote.
                  As 3 opções são variadas: pelo menos 2 alimentos diferentes entre si e, se der, proteínas
-                 de tipos diferentes e carboidratos diferentes. Se o Montador sorteou alimentos (novidade),
-                 uma das 3 traz pelo menos um deles.
+                 de tipos diferentes, de tipos que ainda não apareceram nas outras refeições do dia, e
+                 carboidratos diferentes. A variedade de proteína vem antes da de carboidrato. Se o Montador
+                 sorteou alimentos (novidade), uma das 3 traz pelo menos um deles.
 
 O estado do bandit (A e b de cada refeição) sai em estado() e volta em carregar(), para salvar por usuário.
 """
@@ -34,7 +38,9 @@ import pandas as pd
 from .montador import GRUPOS_REFEICAO, SODIO_VETO, SUBTIPOS, sem_acento
 from .restricoes import RESTRICAO, par_proibido, tipos_do_alimento, validar_entrada
 
-PESOS_BEM_ESTAR = {"energia": 0.20, "proteina": 0.20, "fibra": 0.20, "sodio": 0.15, "gordura": 0.10, "qualidade": 0.15}
+PESOS_BEM_ESTAR = {"energia": 0.15, "carboidrato": 0.15, "proteina": 0.10, "fibra": 0.15, "micronutrientes": 0.15,
+                   "sodio": 0.10, "gordura": 0.10, "qualidade": 0.10}
+MICRONUTRIENTES = {"ferro_mg": "ferro_mg", "vit_b12_mcg": "vit_b12_mcg"}     # coluna do prato: meta da refeição
 NUTRISCORE = {"A": 1.0, "B": 0.75, "C": 0.5, "D": 0.25, "E": 0.0}
 DESCONTO_FRITURA = 0.2      # por item frito, na nota de qualidade
 
@@ -94,17 +100,25 @@ class AvaliadorIngredientes:
         return float(np.clip(np.mean(notas) - DESCONTO_FRITURA * fritos, 0, 1))
 
     def bem_estar(self, df, metas):
-        energia = 1 - np.minimum(np.abs(df.energia_kcal / metas["energia_kcal"] - 1), 1)
-        prot = np.minimum(df.proteina_g / max(metas["proteina_g"], 1e-6), 1)
-        fibra = np.minimum(df.fibra_g / max(metas["fibra_g"], 1e-6), 1)
+        perto = lambda v, m: 1 - np.minimum(np.abs(v / max(m, 1e-6) - 1), 1)
+        atinge = lambda v, m: np.minimum(v / max(m, 1e-6), 1)
+        energia = perto(df.energia_kcal, metas["energia_kcal"])
+        carb = perto(df.carboidrato_total_g, metas.get("carboidrato_g", 0.6 * metas["energia_kcal"] / 4))
+        prot = atinge(df.proteina_g, metas.get("proteina_g_min", metas["proteina_g"]))
+        fibra = atinge(df.fibra_g, metas["fibra_g"])
+        micros = [atinge(df[c], metas[m]) for c, m in MICRONUTRIENTES.items() if c in df and metas.get(m)]
+        micro = np.mean(micros, axis=0) if micros else np.ones(len(df))
         lim = metas["sodio_mg_max"]
         sodio = np.where(df.sodio_mg <= lim, 1, np.maximum(0, 1 - (df.sodio_mg - lim) / lim))
-        gmax = metas.get("gordura_g_max", 0.35 * metas["energia_kcal"] / 9)
-        gordura = np.where(df.lipidios_g <= gmax, 1, np.maximum(0, 1 - (df.lipidios_g - gmax) / gmax))
+        gmax = metas.get("gordura_g_max", 0.30 * metas["energia_kcal"] / 9)
+        gmin = metas.get("gordura_g_min", 0.20 * metas["energia_kcal"] / 9)
+        gordura = np.where(df.lipidios_g > gmax, np.maximum(0, 1 - (df.lipidios_g - gmax) / gmax),
+                           np.where(df.lipidios_g < gmin, np.maximum(0, 1 - (gmin - df.lipidios_g) / gmin), 1))
         qual = np.array([self._qualidade(ns, nv, it) for ns, nv, it in zip(df.nutriscore, df.nova, df.itens)])
         w = PESOS_BEM_ESTAR
-        return (w["energia"] * energia + w["proteina"] * prot + w["fibra"] * fibra + w["sodio"] * sodio
-                + w["gordura"] * gordura + w["qualidade"] * qual).round(4)
+        return (w["energia"] * energia + w["carboidrato"] * carb + w["proteina"] * prot + w["fibra"] * fibra
+                + w["micronutrientes"] * micro + w["sodio"] * sodio + w["gordura"] * gordura
+                + w["qualidade"] * qual).round(4)
 
     # ---------------------------------------------------------------- características (o que o bandit vê)
     @staticmethod
@@ -143,8 +157,18 @@ class AvaliadorIngredientes:
         df["x"] = list(self._caracteristicas(df, refeicao, metas))
         return df
 
-    def tres_opcoes(self, combinacoes: pd.DataFrame, refeicao: str, metas: dict, politica: str = "bandit"):
-        """Devolve (as 3 opções, resumo da avaliação). politica: bandit, fixa (só bem-estar) ou aleatoria."""
+    @staticmethod
+    def metade_de_cima_por_proteina(aprovadas):
+        """A metade de cima do bem-estar DENTRO de cada tipo de proteína: um tipo inteiro (ex.: frango, com menos
+        ferro que a carne de boi) não some da lista só por perder no bem-estar para os outros."""
+        tipo_prot = aprovadas.itens.map(lambda it: next((i["subtipo"] for i in it if i["grupo"] == "proteina"), ""))
+        return aprovadas[aprovadas.bem_estar >= aprovadas.bem_estar.groupby(tipo_prot).transform("median")]
+
+    def tres_opcoes(self, combinacoes: pd.DataFrame, refeicao: str, metas: dict, politica: str = "bandit",
+                    proteinas_do_dia=()):
+        """Devolve (as 3 opções, resumo da avaliação). politica: bandit, fixa (só bem-estar) ou aleatoria.
+        proteinas_do_dia: tipos de proteína (aves, boi, peixe...) já mostrados nas outras refeições do dia;
+        se der, as opções trazem outros."""
         df = self.avaliar(combinacoes, refeicao, metas)
         aprovadas = df[df.motivo_veto.isna()]
         resumo = {"combinacoes": len(df), "vetadas": int(df.motivo_veto.notna().sum()),
@@ -152,7 +176,7 @@ class AvaliadorIngredientes:
         if aprovadas.empty:
             resumo["saudaveis"] = 0
             return aprovadas, resumo
-        ok = aprovadas[aprovadas.bem_estar >= aprovadas.bem_estar.median()]
+        ok = self.metade_de_cima_por_proteina(aprovadas)
         resumo["saudaveis"] = len(ok)
         X = np.stack(ok.x.to_numpy())
         if politica == "bandit":
@@ -169,14 +193,17 @@ class AvaliadorIngredientes:
         tipo = lambda g: [next((i["subtipo"] for i in it if i["grupo"] == g), "") for it in ok.itens]
         item = lambda g: [next((i["codigo"] for i in it if i["grupo"] == g), "") for it in ok.itens]
         prot, carb = tipo("proteina"), item("carboidrato")
+        ja_hoje = set(proteinas_do_dia)
         escolhidas: list[int] = []
-        # variedade, do mais exigente ao menos: alimentos diferentes, proteína de outro tipo, outro carboidrato
-        for minimo, prot_dif, carb_dif in ((2, True, True), (2, True, False), (2, False, True), (2, False, False),
-                                           (1, False, False), (0, False, False)):
+        # variedade, do mais exigente ao menos: alimentos diferentes, proteína de outro tipo (e, antes de tudo,
+        # de um tipo que não apareceu hoje), outro carboidrato
+        for minimo, prot_dif, novo_hoje, carb_dif in (
+                (2, True, True, True), (2, True, True, False), (2, True, False, True), (2, True, False, False),
+                (2, False, False, True), (2, False, False, False), (1, False, False, False), (0, False, False, False)):
             for i in ordem:
                 if len(escolhidas) == 3:
                     break
-                if i in escolhidas:
+                if i in escolhidas or (novo_hoje and prot[i] in ja_hoje):
                     continue
                 if all(len(cods[i] - cods[j]) >= minimo and (not prot_dif or prot[i] != prot[j])
                        and (not carb_dif or carb[i] != carb[j]) for j in escolhidas):
