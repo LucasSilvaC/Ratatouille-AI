@@ -28,11 +28,12 @@ def test_construir_casos_inclui_cadastro_e_extras_sem_duplicar():
         ("Asma", "HIV"),
     )
 
-    assert casos == [
-        {"grupo": "Cadastro", "condicao": "Hipertensão"},
-        {"grupo": "Cadastro", "condicao": "Asma"},
-        {"grupo": "Fora do cadastro", "condicao": "HIV"},
+    assert [(caso["grupo"], caso["condicao"]) for caso in casos] == [
+        ("Cadastro", "Hipertensão"),
+        ("Cadastro", "Asma"),
+        ("Fora do cadastro", "HIV"),
     ]
+    assert all(caso["classificacao_esperada"] == "" for caso in casos)
 
 
 def test_construir_casos_cobre_as_25_condicoes_do_formulario():
@@ -42,6 +43,88 @@ def test_construir_casos_cobre_as_25_condicoes_do_formulario():
     assert len(condicoes) == 25
     assert len(casos) == 29
     assert sum(caso["grupo"] == "Fora do cadastro" for caso in casos) == 4
+
+
+def test_referencias_manuais_cobrem_os_cinco_casos_sem_virar_politica():
+    casos = avaliar_guardiao.construir_casos()
+    esperados = {
+        caso["condicao"]: caso["classificacao_esperada"]
+        for caso in casos
+        if caso["classificacao_esperada"]
+    }
+
+    assert esperados == {
+        "Retocolite ulcerativa": "NAO_ATENDE",
+        "Cirrose": "NAO_ATENDE",
+        "Fenilcetonúria": "NAO_ATENDE",
+        "Disfagia": "NAO_ATENDE",
+        "Pós-bariátrica": "NAO_ATENDE",
+    }
+
+
+def test_caso_sem_cobertura_nao_finge_que_luna_avaliou_a_referencia():
+    caso = next(
+        caso
+        for caso in avaliar_guardiao.construir_casos()
+        if caso["condicao"] == "Retocolite ulcerativa"
+    )
+    resposta = SimpleNamespace(
+        texto="A bibliografia consultada não cobre o assunto.",
+        modelo="gemini-teste",
+        fontes=[],
+        recusou=True,
+        citou_fonte=False,
+    )
+    chamadas_luna = []
+    linha = avaliar_guardiao.avaliar_caso(
+        caso,
+        lambda _: resposta,
+        lambda resposta: chamadas_luna.append(resposta),
+    )
+
+    assert linha["Referência manual (não ativa)"] == "NAO_ATENDE"
+    assert linha["Estado da avaliação"] == "SEM_COBERTURA"
+    assert linha["Comparação com referência manual"] == (
+        "SEM AVALIAÇÃO DO LUNA — SEM_COBERTURA"
+    )
+    assert chamadas_luna == []
+
+
+def test_divergencia_do_luna_e_comparada_sem_mudar_a_sugestao():
+    caso = next(
+        caso
+        for caso in avaliar_guardiao.construir_casos()
+        if caso["condicao"] == "Disfagia"
+    )
+    trecho = SimpleNamespace(
+        arquivo="disfagia.md",
+        pagina=2,
+        texto="Trecho bibliográfico citado.",
+    )
+    resposta = SimpleNamespace(
+        texto="Resposta bibliográfica [1].",
+        modelo="gemini-teste",
+        fontes=[SimpleNamespace(trecho=trecho)],
+        recusou=False,
+        citou_fonte=True,
+    )
+    sugestao = SugestaoPoliticaGuardiao(
+        politica_sugerida=ClassificacaoPoliticaSugerida.ATENDE,
+        fundamentacao=FundamentacaoSugestaoPolitica.EXPLICITA,
+        justificativa="Sugestão de teste do modelo.",
+        fontes=[ReferenciaFonte(documento="disfagia.md", pagina=2)],
+        modelo="gpt-6-luna",
+    )
+
+    linha = avaliar_guardiao.avaliar_caso(
+        caso,
+        lambda _: resposta,
+        lambda _: sugestao,
+    )
+
+    assert linha["Referência manual (não ativa)"] == "NAO_ATENDE"
+    assert linha["Classificação sugerida"] == "ATENDE"
+    assert linha["Comparação com referência manual"] == "DIVERGENTE"
 
 
 def test_avaliacao_exporta_sugestao_e_deixa_campos_manuais_vazios(tmp_path):
@@ -85,4 +168,6 @@ def test_avaliacao_exporta_sugestao_e_deixa_campos_manuais_vazios(tmp_path):
     assert planilha["B2"].value == "Hipertensão"
     assert planilha["K2"].value == "INCONCLUSIVO"
     assert planilha["R2"].value is None
+    assert planilha["T2"].value is None
+    assert planilha["V2"].value is None
     assert "Como avaliar" in livro.sheetnames

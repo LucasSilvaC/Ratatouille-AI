@@ -95,6 +95,33 @@ Os requisitos de integração estão em
 [`contrato-rag-guardiao.md`](contrato-rag-guardiao.md). A implementação do RAG é de
 responsabilidade de outra pessoa e não será alterada pelo trabalho do Guardião.
 
+### Estado do protótipo e avaliação manual — 2026-12-08
+
+O fluxo local está em `prototipos/guardiao/`: `servidor_local.py` conecta o formulário em
+`cadastro.html` à API do Guardião. Os contratos e a coordenação estão em
+`src/ratatouille_agents/agents/guardiao.py` e `guardiao_api.py`; a extração de sugestão do
+GPT-6 Luna fica em `guardiao_llm.py`. A sugestão segue como rascunho e não altera o status,
+as restrições ou a decisão de atendimento.
+
+A avaliação em lote está em [`../evals/guardiao/avaliar.py`](../evals/guardiao/avaliar.py).
+As cinco expectativas manuais informadas para Retocolite ulcerativa, Cirrose,
+Fenilcetonúria, Disfagia e Pós-bariátrica estão em
+[`../evals/guardiao/expectativas_manuais.json`](../evals/guardiao/expectativas_manuais.json).
+Elas são referências de teste, não política ativa. A comparação marca Disfagia e
+Pós-bariátrica como divergências observadas; as outras três ficam sem avaliação do Luna por
+falta de cobertura/fontes da Nutripédia. Não foi feita uma nova chamada paga aos modelos
+para registrar essas anotações.
+
+A cópia sanitizada da planilha de avaliação fica em
+[`../evals/guardiao/resultados/avaliacao_guardiao_20261207_153833_sanitizada.xlsx`](../evals/guardiao/resultados/avaliacao_guardiao_20261207_153833_sanitizada.xlsx)
+e está versionada. A planilha local completa, com trechos de referência, fica na mesma pasta
+de resultados e não é versionada.
+
+**Próxima etapa:** revisar e alinhar o contrato Guardião → Planejador descrito em
+[`contrato-guardiao-planejador.md`](contrato-guardiao-planejador.md), definir quais estados e
+restrições podem ser consumidos pelo Montador e então liberar um teste de integração com
+`packages/recommendation`. Essa integração ainda não está liberada nem implementada.
+
 ## 5. Fluxo conceitual inicial
 
 1. Receber o cadastro e validar formato e campos obrigatórios.

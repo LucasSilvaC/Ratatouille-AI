@@ -13,6 +13,8 @@ sem efeito sobre a decisão de atendimento. Políticas estruturadas aprovadas e 
 Planejador continuam pendentes. A visão do Guardião está documentada em
 [`docs/guardiao.md`](docs/guardiao.md); os protótipos em HTML e Python ficam em
 [`prototipos/guardiao`](prototipos/guardiao/README.md).
+As expectativas de avaliação manual do Luna e a planilha versionada ficam em
+[`evals/guardiao`](evals/guardiao/).
 
 ## Nutripédia
 

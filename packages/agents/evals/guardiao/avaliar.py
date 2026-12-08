@@ -19,6 +19,7 @@ from typing import Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from ratatouille_agents.agents.guardiao import (
@@ -42,6 +43,7 @@ from ratatouille_agents.tools.nutripedia import (
 
 PASTA = Path(__file__).resolve().parent
 FORMULARIO = PASTA.parents[1] / "prototipos" / "guardiao" / "cadastro.html"
+ARQUIVO_EXPECTATIVAS = PASTA / "expectativas_manuais.json"
 PASTA_RESULTADOS = PASTA / "resultados"
 PAUSA_ENTRE_CONSULTAS = 4
 CONDICOES_EXTRAS = (
@@ -71,9 +73,15 @@ CABECALHOS = (
     "Avaliação manual da resposta RAG",
     "Avaliação manual da sugestão Luna",
     "Correções e observações",
+    "Referência manual (não ativa)",
+    "Observação da avaliação manual",
+    "Comparação com referência manual",
 )
 
-LARGURAS = (16, 32, 68, 20, 24, 18, 14, 72, 72, 22, 24, 20, 65, 65, 65, 24, 30, 30, 60)
+LARGURAS = (
+    16, 32, 68, 20, 24, 18, 14, 72, 72, 22, 24, 20, 65, 65, 65, 24,
+    30, 30, 60, 28, 60, 38,
+)
 
 
 class _LeitorCondicoes(HTMLParser):
@@ -100,21 +108,56 @@ def carregar_condicoes_cadastro(caminho: Path = FORMULARIO) -> list[str]:
 def construir_casos(
     condicoes_cadastro: list[str] | None = None,
     condicoes_extras: tuple[str, ...] = CONDICOES_EXTRAS,
-) -> list[dict[str, str]]:
-    cadastradas = condicoes_cadastro or carregar_condicoes_cadastro()
+    expectativas: dict[str, dict[str, str]] | None = None,
+) -> list[dict[str, Any]]:
+    cadastradas = (
+        carregar_condicoes_cadastro()
+        if condicoes_cadastro is None
+        else condicoes_cadastro
+    )
+    if expectativas is None:
+        expectativas = json.loads(ARQUIVO_EXPECTATIVAS.read_text(encoding="utf-8"))
+    expectativas_por_nome = {
+        nome.casefold(): expectativa
+        for nome, expectativa in expectativas.items()
+    }
     conhecidas = {condicao.casefold() for condicao in cadastradas}
     extras = [
         condicao
         for condicao in condicoes_extras
         if condicao.casefold() not in conhecidas
     ]
-    return [
+    casos = [
         {"grupo": "Cadastro", "condicao": condicao}
         for condicao in cadastradas
     ] + [
         {"grupo": "Fora do cadastro", "condicao": condicao}
         for condicao in extras
     ]
+    for caso in casos:
+        expectativa = expectativas_por_nome.get(caso["condicao"].casefold(), {})
+        caso["classificacao_esperada"] = expectativa.get("classificacao", "")
+        caso["observacao_manual"] = expectativa.get("observacao", "")
+    return casos
+
+
+def _comparar_com_referencia(linha: dict[str, Any]) -> str:
+    esperada = linha["Referência manual (não ativa)"]
+    if not esperada:
+        return ""
+    observada = linha["Classificação sugerida"]
+    if observada:
+        return (
+            "COMPATÍVEL"
+            if observada == esperada
+            else "DIVERGENTE"
+        )
+    estado = linha["Estado da avaliação"]
+    if estado in {"SEM_COBERTURA", "SEM_FONTES"}:
+        return f"SEM AVALIAÇÃO DO LUNA — {estado}"
+    if estado in {"ERRO_RAG", "ERRO_LUNA"}:
+        return estado
+    return "SEM AVALIAÇÃO DO LUNA"
 
 
 def _serializar_fontes(fontes: list[ReferenciaFonte]) -> str:
@@ -155,12 +198,16 @@ def avaliar_caso(
         "Avaliação manual da resposta RAG": "",
         "Avaliação manual da sugestão Luna": "",
         "Correções e observações": "",
+        "Referência manual (não ativa)": caso.get("classificacao_esperada", ""),
+        "Observação da avaliação manual": caso.get("observacao_manual", ""),
+        "Comparação com referência manual": "",
     }
 
     try:
         resposta = consultar_nutripedia(pergunta)
     except Exception as erro:
         linha["Tipo do erro técnico"] = type(erro).__name__
+        linha["Comparação com referência manual"] = _comparar_com_referencia(linha)
         return linha
 
     fontes = [
@@ -184,8 +231,10 @@ def avaliar_caso(
         }
     )
     if resposta.recusou:
+        linha["Comparação com referência manual"] = _comparar_com_referencia(linha)
         return linha
     if not resposta.citou_fonte or not fontes:
+        linha["Comparação com referência manual"] = _comparar_com_referencia(linha)
         return linha
 
     resposta_guardiao = RespostaNutripediaGuardiao(
@@ -204,6 +253,7 @@ def avaliar_caso(
     except Exception as erro:
         linha["Estado da avaliação"] = "ERRO_LUNA"
         linha["Tipo do erro técnico"] = type(erro).__name__
+        linha["Comparação com referência manual"] = _comparar_com_referencia(linha)
         return linha
 
     linha.update(
@@ -223,6 +273,7 @@ def avaliar_caso(
             "Fontes da sugestão": _serializar_fontes(sugestao.fontes),
         }
     )
+    linha["Comparação com referência manual"] = _comparar_com_referencia(linha)
     return linha
 
 
@@ -240,7 +291,7 @@ def exportar_planilha(linhas: list[dict[str, Any]], destino: Path) -> None:
         celula.fill = preenchimento
         celula.alignment = Alignment(wrap_text=True, vertical="top")
     for indice, largura in enumerate(LARGURAS, start=1):
-        resultados.column_dimensions[chr(64 + indice)].width = largura
+        resultados.column_dimensions[get_column_letter(indice)].width = largura
     resultados.freeze_panes = "A2"
     resultados.auto_filter.ref = resultados.dimensions
     for linha in resultados.iter_rows(min_row=2):
@@ -262,6 +313,8 @@ def exportar_planilha(linhas: list[dict[str, Any]], destino: Path) -> None:
         ("Objetivo", "Avaliar manualmente a resposta da Nutripédia e a sugestão do GPT-6 Luna."),
         ("Escopo", "Inclui as condições atuais do cadastro e quatro termos fora dele."),
         ("Importante", "Sugestões são rascunhos; não são política aprovada, orientação clínica nem decisão de atendimento."),
+        ("Referências manuais", "As expectativas informadas pela avaliadora servem somente para comparar resultados; não são aplicadas pelo Guardião."),
+        ("Sem documentação", "SEM AVALIAÇÃO DO LUNA indica que não havia cobertura/fontes para chamar o modelo; não significa que o modelo confirmou a expectativa."),
         ("Privacidade", "O teste consulta somente o nome da condição; nenhum perfil de pessoa é enviado."),
         ("Resposta RAG", "Compare a resposta original com os trechos e fontes recuperados. Marque se está apoiada e citada."),
         ("Sugestão Luna", "Compare classificação, fundamentação e cada regra sugerida com a resposta RAG e as fontes."),
