@@ -97,3 +97,26 @@ def test_tres_refeicoes_por_dia():
 def test_novo_dia_muda_a_data():
     sid = nova_sessao()["sessao_id"]
     assert cliente.post(f"/montador/sessoes/{sid}/novo-dia").json()["data"] == "2026-12-02"
+
+
+def test_ingredientes_excluidos_evitar_e_ver_menos():
+    excluidos = [{"identificador": "laranja", "motivo": "refluxo", "fonte": "fichas/doencas/refluxo.md"}]
+    r = cliente.post("/montador/sessoes", json={"entrada": {**ENTRADA, "ingredientes_excluidos": excluidos},
+                                                "data": "2026-12-01", "chave_pessoa": "u1"})
+    assert r.status_code == 200, r.text
+    s = r.json()
+    sid = s["sessao_id"]
+    assert s["preferencias"]["evitar"][0] == {"termo": "laranja", "origem": "guardiao", "motivo": "refluxo",
+                                              "fonte": "fichas/doencas/refluxo.md"}
+    r = cliente.post(f"/montador/sessoes/{sid}/evitar", json={"termo": "Limão"})
+    assert r.status_code == 200 and r.json()["pedido"]["termo"] == "limao"
+    r = cliente.post(f"/montador/sessoes/{sid}/ver-menos", json={"termo": "batata"})
+    assert r.status_code == 200 and r.json()["pedido"] == {"termo": "batata", "nivel": 1}
+    dia = cliente.post(f"/montador/sessoes/{sid}/dia").json()
+    assert {e["termo"] for e in dia["preferencias"]["evitar"]} == {"laranja", "limao"}
+    nomes = " ".join(i["alimento"].lower() for ref in dia["refeicoes"].values()
+                     for op in ref["opcoes"] for i in op["itens"])
+    assert "laranja" not in nomes and "limão" not in nomes
+    estado = cliente.get(f"/montador/sessoes/{sid}/estado").json()
+    assert estado["_preferencias"] == {"evitar": ["limao"], "ver_menos": {"batata": 1}}
+    assert cliente.post(f"/montador/sessoes/{sid}/evitar", json={"termo": "limão; tudo"}).status_code == 422

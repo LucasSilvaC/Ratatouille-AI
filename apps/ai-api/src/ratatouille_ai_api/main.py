@@ -11,7 +11,9 @@ entrada_planejador.schema.json). As rotas são as tarefas que o agente pode puxa
   POST /montador/sessoes/{id}/escolher         registra a opção escolhida (o Avaliador aprende)
   POST /montador/sessoes/{id}/explicar         o que o Avaliador aprendeu sobre a pessoa
   POST /montador/sessoes/{id}/novo-dia         passa para o dia seguinte (novos alimentos sorteados)
-  GET  /montador/sessoes/{id}/estado           o estado do bandit (A e b) para guardar por usuário
+  POST /montador/sessoes/{id}/evitar           a pessoa pediu para não ver mais um alimento (sai de tudo)
+  POST /montador/sessoes/{id}/ver-menos        a pessoa gosta pouco de um alimento (continua, aparece menos)
+  GET  /montador/sessoes/{id}/estado           o estado do bandit (A e b) e os pedidos da conversa, por usuário
 
 Contrato Guardião → Planejador (packages/agents/docs/contrato-guardiao-planejador.md):
   * a entrada só aceita os campos do schema (nome, dados_dri, regiao, restricoes, nao_misturar, nao_gosta,
@@ -21,7 +23,10 @@ Contrato Guardião → Planejador (packages/agents/docs/contrato-guardiao-planej
     opções (`avisos`), separados dos avisos da calculadora (`avisos_metas`), para o agente sempre mostrar;
   * se uma refeição não tem opção que respeite as restrições, a resposta é explícita
     (sem_opcoes_seguras=true, opcoes=[]): nenhuma restrição é relaxada;
-  * as trocas (substitutos/trocar) reaplicam as mesmas restrições.
+  * as trocas (substitutos/trocar) reaplicam as mesmas restrições;
+  * `ingredientes_excluidos` do Guardião ({"identificador", "motivo"?, "fonte"?}) saem como uma restrição;
+  * toda resposta de opções traz `preferencias`: o que está sendo evitado (com origem e motivo) e o que aparece
+    menos, para o app e o agente mostrarem à pessoa.
   O Guardião só cria a sessão quando o status permite o planejamento (não chamar com política bloqueada,
   risco pendente ou alergênico não resolvido).
 
@@ -83,6 +88,10 @@ class PedidoEscolha(BaseModel):
     posicao: int = Posicao
 
 
+class PedidoAlimento(BaseModel):
+    termo: str = Field(min_length=2, max_length=40, description="o alimento como a pessoa falou, ex.: limão")
+
+
 class PedidoNovoDia(BaseModel):
     data: date | None = None
 
@@ -116,8 +125,9 @@ def _executar(f):
 
 
 def _avisos(p: Planejador) -> dict:
-    """Os avisos que acompanham toda resposta de opções: os do Guardião e os da calculadora, separados."""
-    return {"avisos": p.avisos, "avisos_metas": p.metas.get("avisos", [])}
+    """O que acompanha toda resposta de opções: os avisos do Guardião e os da calculadora, separados, e os
+    pedidos em vigor (o que está sendo evitado e o que aparece menos)."""
+    return {"avisos": p.avisos, "avisos_metas": p.metas.get("avisos", []), "preferencias": p.preferencias()}
 
 
 @app.get("/health")
@@ -197,6 +207,18 @@ def novo_dia(sessao_id: str, pedido: PedidoNovoDia | None = None):
     p = _sessao(sessao_id)
     p.novo_dia(pedido.data if pedido else None)
     return {"data": p.data.isoformat()}
+
+
+@app.post("/montador/sessoes/{sessao_id}/evitar")
+def evitar(sessao_id: str, pedido: PedidoAlimento):
+    p = _sessao(sessao_id)
+    return _executar(lambda: p.evitar_alimento(pedido.termo))
+
+
+@app.post("/montador/sessoes/{sessao_id}/ver-menos")
+def ver_menos(sessao_id: str, pedido: PedidoAlimento):
+    p = _sessao(sessao_id)
+    return _executar(lambda: p.preferir_menos(pedido.termo))
 
 
 @app.get("/montador/sessoes/{sessao_id}/estado")

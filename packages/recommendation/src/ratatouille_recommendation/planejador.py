@@ -51,6 +51,7 @@ ROTULO_GRUPO = {"proteina": "Proteína", "carboidrato": "Carboidrato", "legumino
                 "fruta": "Fruta"}
 GENERICOS = {"carne", "peixe", "pao", "farinha", "biscoito", "queijo", "leite", "iogurte", "bebida", "oleo"}
 CAMPOS_ENTRADA = {"nome", "dados_dri", "regiao", "restricoes", "nao_misturar", "nao_gosta", "avisos",
+                  "ingredientes_excluidos",
                   "refeicoes_por_dia", "refeicoes"}
 AVISO_B12_VEGANO = ("A vitamina B12 só existe em alimentos de origem animal: numa dieta vegana, a meta de B12 "
                     "depende de alimentos fortificados ou de suplemento. Converse com um nutricionista.")
@@ -82,7 +83,7 @@ class Planejador:
     def __init__(self, dados_dri: dict, restricoes=(), nao_gosta=(), regiao: str = "Brasil",
                  nao_misturar=(), avisos=(), estado_bandit: dict | None = None, despensa: pd.DataFrame | None = None,
                  data: date | None = None, variar: bool = True, chave_pessoa: str | None = None,
-                 refeicoes_por_dia: int | None = None, refeicoes=None):
+                 refeicoes_por_dia: int | None = None, refeicoes=None, ingredientes_excluidos=()):
         """restricoes  : nomes de RESTRICAO (restricoes.py), ex. ["sem_porco", "sem_frutos_do_mar"]
         nao_misturar : pares de TIPOS que não vão no mesmo prato, ex. [["carne", "laticinio"]]
         nao_gosta    : alimentos recusados (palavras do nome)
@@ -92,10 +93,21 @@ class Planejador:
                        opções; outro dia (novo_dia) traz outros. variar=False: só os mais comidos.
         chave_pessoa : identificador estável da pessoa para o sorteio (o ID do usuário); sem ele, usa o perfil.
         refeicoes_por_dia: 3 (café, almoço, jantar) ou 5 (com lanche da manhã e da tarde); padrão 5.
-        refeicoes    : a lista de refeições do Guardião (as 3 ou as 5); substitui refeicoes_por_dia."""
+        refeicoes    : a lista de refeições do Guardião (as 3 ou as 5); substitui refeicoes_por_dia.
+        ingredientes_excluidos: alimentos que o Guardião manda tirar, cada um {"identificador": "limão",
+                       "motivo"?, "fonte"?} (os campos relacao e proveniencia do Guardião são aceitos e
+                       ignorados). Saem como uma restrição: no Montador, no Avaliador e nas trocas."""
         if refeicoes is not None:
             refeicoes_por_dia = refeicoes_por_dia_da_lista(refeicoes)
         self.avaliador = AvaliadorIngredientes(restricoes, nao_gosta, nao_misturar=nao_misturar)
+        for ing in ingredientes_excluidos or ():
+            if not isinstance(ing, dict) or not ing.get("identificador"):
+                raise EntradaInvalida("cada item de ingredientes_excluidos precisa de identificador")
+            try:
+                self.avaliador.evitar_alimento(ing["identificador"], motivo=ing.get("motivo"), origem="guardiao",
+                                               fonte=ing.get("fonte"))
+            except ValueError as erro:
+                raise EntradaInvalida(f"ingredientes_excluidos: {erro}") from erro
         self.avisos = [str(a) for a in avisos]
         vegetariano = bool({"vegetariano", "vegano"} & set(self.avaliador.restricoes))
         self.metas = metas_do_perfil(dados_dri, refeicoes_por_dia, vegetariano=vegetariano)
@@ -122,7 +134,7 @@ class Planejador:
                    nao_gosta=entrada.get("nao_gosta", []), regiao=entrada.get("regiao") or "Brasil",
                    nao_misturar=entrada.get("nao_misturar", []), avisos=entrada.get("avisos", []),
                    refeicoes_por_dia=entrada.get("refeicoes_por_dia"), refeicoes=entrada.get("refeicoes"),
-                   **kwargs)
+                   ingredientes_excluidos=entrada.get("ingredientes_excluidos", []), **kwargs)
 
     @property
     def refeicoes(self):
@@ -193,8 +205,26 @@ class Planejador:
         return self.mostradas[refeicao].iloc[posicao]
 
     def estado(self) -> dict:
-        """O que o Avaliador aprendeu (A e b por refeição), em listas, para guardar por usuário."""
+        """O que o Avaliador aprendeu (A e b por refeição) e os pedidos feitos na conversa, para guardar por
+        usuário."""
         return self.avaliador.estado()
+
+    # ---------------------------------------------------------------- pedidos feitos na conversa
+    def evitar_alimento(self, termo: str) -> dict:
+        """A pessoa pediu para não ver mais um alimento: ele sai de todas as opções e trocas a partir de agora
+        (as combinações são refeitas). Só o termo dado, sem expandir para outros alimentos."""
+        pedido = self.avaliador.evitar_alimento(termo, origem="conversa")
+        self._combinacoes = {}
+        return {"pedido": pedido, "preferencias": self.preferencias()}
+
+    def preferir_menos(self, termo: str) -> dict:
+        """A pessoa gosta pouco de um alimento: ele continua permitido, mas aparece menos."""
+        pedido = self.avaliador.preferir_menos(termo)
+        return {"pedido": pedido, "preferencias": self.preferencias()}
+
+    def preferencias(self) -> dict:
+        """O que está sendo evitado (pelo Guardião ou a pedido) e o que aparece menos, para mostrar à pessoa."""
+        return self.avaliador.preferencias()
 
     def explicar(self, refeicao: str, top: int = 5):
         """Os maiores e os menores pesos aprendidos pelo bandit (o que a pessoa prefere e o que evita)."""
@@ -244,7 +274,8 @@ class Planejador:
         if item is None:
             raise ValueError(f"a opção {posicao} de {refeicao} não tem item do grupo {grupo}")
         res = self.som.substituir(item["alimento"], n=15 * n, restricoes=self.avaliador.restricoes,
-                                  evitar=self.avaliador.nao_gosta, codigo=item["codigo"])
+                                  evitar=[*self.avaliador.nao_gosta, *self.avaliador.evitar],
+                                  codigo=item["codigo"])
         comuns = self._comuns(refeicao, grupo)
         vistos, candidatos = {self._mesmo_alimento(item["alimento"])}, []
         for x in res.get("substitutos", []):

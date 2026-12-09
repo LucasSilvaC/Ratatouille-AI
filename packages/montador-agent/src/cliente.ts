@@ -17,6 +17,21 @@ export interface SessaoCriada {
   restricoes: string[];
   avisos: string[];
   avisos_metas: string[];
+  preferencias: Preferencias;
+}
+
+/** Pedido de evitar um alimento: do Guardião (ingredientes_excluidos, com motivo e fonte) ou da conversa. */
+export interface AlimentoEvitado {
+  termo: string;
+  origem: "guardiao" | "conversa";
+  motivo: string;
+  fonte?: string;
+}
+
+/** O que está sendo evitado e o que aparece menos; vem em toda resposta de opções. */
+export interface Preferencias {
+  evitar: AlimentoEvitado[];
+  ver_menos: { termo: string; nivel: number }[];
 }
 
 export interface ClienteMontador {
