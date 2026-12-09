@@ -55,6 +55,13 @@ function clienteFalso(respostas: Record<string, unknown>) {
       restricoes: [],
       avisos: [],
       avisos_metas: [],
+      preferencias: { evitar: [], ver_menos: [], criterios_excluidos: [] },
+      metas_macro: {
+        origem: "padrao",
+        faixas_pct: { carboidrato: [45, 65], proteina: [10, 35], gordura: [20, 30] },
+        metas_pct: { carboidrato: 60, proteina: 15, gordura: 25 },
+        fichas: [],
+      },
     }),
     tarefa: async (sessaoId, tarefa, corpo) => {
       chamadas.push({ sessaoId, tarefa, corpo });
@@ -109,6 +116,48 @@ describe("agente do Montador", () => {
     expect(r.text).toContain("lanche");
   });
 
+  it("evitar_alimento e preferir_menos passam só o termo dito pela pessoa", async () => {
+    const { cliente, chamadas } = clienteFalso({
+      evitar: { pedido: { termo: "limao", origem: "conversa", motivo: "pedido na conversa" } },
+      "ver-menos": { pedido: { termo: "batata", nivel: 1 } },
+    });
+    const { modelo } = llmRoteirizada([
+      { ferramenta: "evitar_alimento", entrada: { termo: "limão" } },
+      { ferramenta: "preferir_menos", entrada: { termo: "batata" } },
+      { texto: "Pronto: limão não aparece mais e batata vai aparecer menos." },
+    ]);
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "não quero mais limão, e batata eu não curto muito",
+    });
+    expect(chamadas).toEqual([
+      { sessaoId: "s1", tarefa: "evitar", corpo: { termo: "limão" } },
+      { sessaoId: "s1", tarefa: "ver-menos", corpo: { termo: "batata" } },
+    ]);
+  });
+
+  it("as instruções proíbem prometer exclusão sem ferramenta e expandir categorias", async () => {
+    const { INSTRUCOES } = await import("../src/agente");
+    expect(INSTRUCOES).toContain("Só diga que algo foi feito");
+    expect(INSTRUCOES).toContain("sem ter chamado\n  evitar_alimento com sucesso");
+    expect(INSTRUCOES).toContain("Nunca transforme uma categoria");
+    expect(INSTRUCOES).toContain("para o Guardião avaliar");
+    expect(INSTRUCOES).toContain("Você não muda faixas nem\n  porcentagens");
+  });
+
+  it("o erro de evitar_alimento volta para a LLM (ela não pode dizer que excluiu)", async () => {
+    const { cliente } = clienteFalso({
+      evitar: new ErroMontador(422, "termo inválido: 'ácidos e cítricos'"),
+    });
+    const { modelo, prompts } = llmRoteirizada([
+      { ferramenta: "evitar_alimento", entrada: { termo: "ácidos e cítricos" } },
+      { texto: "Não consegui: me diga quais alimentos você quer evitar." },
+    ]);
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "tira os ácidos",
+    });
+    expect(JSON.stringify(prompts[1])).toContain("termo inválido");
+  });
+
   it("recusa argumentos fora do contrato antes de chamar a API", async () => {
     const { cliente, chamadas } = clienteFalso({});
     const { modelo } = llmRoteirizada([
@@ -137,7 +186,9 @@ describe("agente do Montador", () => {
       { ferramenta: "opcoes_refeicao", entrada: { refeicao: "lanche_da_tarde" } },
       { texto: "Não há opção de lanche que respeite as restrições do seu perfil." },
     ]);
-    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({ prompt: "e o lanche?" });
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "e o lanche?",
+    });
 
     const segundo = JSON.stringify(prompts[1]);
     expect(segundo).toContain("sem_opcoes_seguras");

@@ -1,3 +1,4 @@
+import numpy as np
 from fastapi.testclient import TestClient
 
 from ratatouille_ai_api.main import app
@@ -331,3 +332,62 @@ def test_matriz_ativa_somente_aprovacao_manual(tmp_path):
     assert politicas[("intolerância", "lactose")].ids_planejador_aprovados == (
         "sem_lactose",
     )
+
+
+def test_ingredientes_excluidos_evitar_e_ver_menos():
+    excluidos = [{"identificador": "laranja", "motivo": "refluxo", "fonte": "fichas/doencas/refluxo.md"}]
+    r = cliente.post("/montador/sessoes", json={"entrada": {**ENTRADA, "ingredientes_excluidos": excluidos},
+                                                "data": "2026-12-01", "chave_pessoa": "u1"})
+    assert r.status_code == 200, r.text
+    s = r.json()
+    sid = s["sessao_id"]
+    assert s["preferencias"]["evitar"][0] == {"termo": "laranja", "origem": "guardiao", "motivo": "refluxo",
+                                              "fonte": "fichas/doencas/refluxo.md"}
+    r = cliente.post(f"/montador/sessoes/{sid}/evitar", json={"termo": "Limão"})
+    assert r.status_code == 200 and r.json()["pedido"]["termo"] == "limao"
+    r = cliente.post(f"/montador/sessoes/{sid}/ver-menos", json={"termo": "batata"})
+    assert r.status_code == 200 and r.json()["pedido"] == {"termo": "batata", "nivel": 1}
+    dia = cliente.post(f"/montador/sessoes/{sid}/dia").json()
+    assert {e["termo"] for e in dia["preferencias"]["evitar"]} == {"laranja", "limao"}
+    nomes = " ".join(i["alimento"].lower() for ref in dia["refeicoes"].values()
+                     for op in ref["opcoes"] for i in op["itens"])
+    assert "laranja" not in nomes and "limão" not in nomes
+    estado = cliente.get(f"/montador/sessoes/{sid}/estado").json()
+    assert estado["_preferencias"] == {"evitar": ["limao"], "ver_menos": {"batata": 1}}
+    assert cliente.post(f"/montador/sessoes/{sid}/evitar", json={"termo": "limão; tudo"}).status_code == 422
+
+
+def test_faixas_macro_e_criterios_do_guardiao():
+    fichas = [{"carboidrato_pct": [45, 55], "gordura_pct": [20, 35], "motivo": "diabetes tipo 2",
+               "fonte": "fichas/doencas/diabetes-tipo-2.md", "revisado_por": "nutricionista"}]
+    criterios = [{"criterio": "frituras", "motivo": "refluxo"}]
+    r = cliente.post("/montador/sessoes", json={"entrada": {**ENTRADA, "faixas_macro": fichas,
+                                                            "criterios_excluidos": criterios},
+                                                "data": "2026-12-01", "chave_pessoa": "u1"})
+    assert r.status_code == 200, r.text
+    s = r.json()
+    assert s["metas_macro"]["origem"] == "guardiao"
+    assert s["metas_macro"]["faixas_pct"]["carboidrato"] == [45, 55]
+    assert s["metas_macro"]["fichas"][0]["revisado_por"] == "nutricionista"
+    assert s["preferencias"]["criterios_excluidos"] == [{"criterio": "frituras", "motivo": "refluxo"}]
+    almoco = cliente.post(f"/montador/sessoes/{s['sessao_id']}/opcoes", json={"refeicao": "almoco"}).json()
+    assert almoco["metas_macro"]["origem"] == "guardiao"
+    for op in almoco["opcoes"]:
+        assert 4 * op["totais"]["carboidrato_g"] / op["totais"]["energia_kcal"] <= 0.575
+        assert all("frit" not in i["alimento"].lower() for i in op["itens"])
+
+
+def test_faixas_macro_invalidas_dao_422():
+    def criar(fichas):
+        return cliente.post("/montador/sessoes", json={"entrada": {**ENTRADA, "faixas_macro": fichas}})
+    assert criar([{"carboidrato_pct": [30, 40], "revisado_por": "x"}]).status_code == 422
+    assert criar([{"carboidrato_pct": [45, 55]}]).status_code == 422
+    r = criar([{"carboidrato_pct": [45, 50], "revisado_por": "x"}, {"carboidrato_pct": [55, 65], "revisado_por": "y"}])
+    assert r.status_code == 422 and "incompatíveis" in r.json()["detail"]
+    r = cliente.post("/montador/sessoes", json={"entrada": {**ENTRADA, "criterios_excluidos": [{"criterio": "ácidos"}]}})
+    assert r.status_code == 422 and "critério desconhecido" in r.json()["detail"]
+
+
+def test_nan_da_tbca_vira_null():
+    from ratatouille_ai_api.main import _json
+    assert _json({"a": float("nan"), "b": [np.float64("inf"), 1.5]}) == {"a": None, "b": [None, 1.5]}

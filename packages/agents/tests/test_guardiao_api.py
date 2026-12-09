@@ -293,3 +293,52 @@ def test_bloqueio_deterministico_nao_deixa_pendencias_abertas():
 
     assert resultado.status_atendimento == StatusAtendimento.NAO_PERMITIDO
     assert resultado.pendencias == []
+
+
+def _cadastro_com_declaracoes() -> dict:
+    return {
+        "data_nascimento": "1990-01-01",
+        "regiao": "Sudeste",
+        "altura_cm": 165,
+        "peso_kg": 62,
+        "sexo_biologico": "F",
+        "atividade_pal": "1.70",
+        "estilo_alimentar": "onivora",
+        "alergias": ["Amendoim"],
+        "intolerancias": [],
+        "condicoes_saude": ["Refluxo (DRGE)"],
+        "refeicoes": ["cafe_da_manha", "almoco", "jantar"],
+    }
+
+
+def test_declaracoes_liberadas_pela_matriz_ficam_com_cuidados():
+    from ratatouille_agents.agents.guardiao import StatusAtendimento
+    from ratatouille_agents.agents.guardiao_api import analisar_cadastro
+
+    resultado = analisar_cadastro(
+        _cadastro_com_declaracoes(), liberado_pela_matriz=lambda categoria, declaracao: True
+    )
+    assert resultado.status_atendimento == StatusAtendimento.COM_CUIDADOS
+    assert resultado.pendencias == []
+    assert any("contaminação cruzada" in o.texto for o in resultado.orientacoes_seguranca)
+
+
+def test_declaracao_nao_liberada_continua_pendente():
+    from ratatouille_agents.agents.guardiao import StatusAtendimento
+    from ratatouille_agents.agents.guardiao_api import analisar_cadastro
+
+    resultado = analisar_cadastro(
+        _cadastro_com_declaracoes(),
+        liberado_pela_matriz=lambda categoria, declaracao: declaracao == "Amendoim",
+    )
+    assert resultado.status_atendimento == StatusAtendimento.PENDENTE
+    assert [p.campo for p in resultado.pendencias] == ["condicoes_saude"]
+
+
+def test_sem_matriz_nada_e_liberado():
+    from ratatouille_agents.agents.guardiao import StatusAtendimento
+    from ratatouille_agents.agents.guardiao_api import analisar_cadastro
+
+    resultado = analisar_cadastro(_cadastro_com_declaracoes())
+    assert resultado.status_atendimento == StatusAtendimento.PENDENTE
+    assert {p.campo for p in resultado.pendencias} == {"alergias", "condicoes_saude"}

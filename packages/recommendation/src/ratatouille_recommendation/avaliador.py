@@ -26,7 +26,15 @@ batem as metas da DRI, e faz três coisas:
                  carboidratos diferentes. A variedade de proteína vem antes da de carboidrato. Se o Montador
                  sorteou alimentos (novidade), uma das 3 traz pelo menos um deles.
 
-O estado do bandit (A e b de cada refeição) sai em estado() e volta em carregar(), para salvar por usuário.
+Pedidos da pessoa, além do perfil (o que ela fala na conversa ou o Guardião manda):
+  * EVITAR     evitar_alimento(termo): o alimento sai de vez, como uma restrição. Vale no Montador (que recebe
+               _veto_item), aqui e nas trocas. Origem "guardiao" (ingredientes_excluidos, com motivo e fonte)
+               ou "conversa" (a pessoa pediu). Só o termo dado: nada de expandir "ácidos" para limão e laranja.
+  * VER MENOS  preferir_menos(termo): o alimento continua permitido, mas cada opção que o traz perde
+               PENALIDADE_VER_MENOS na nota por nível (até NIVEL_MAX_VER_MENOS pedidos).
+
+O estado do bandit (A e b de cada refeição) e os pedidos feitos na conversa saem em estado() e voltam em
+carregar(), para salvar por usuário. Os pedidos do Guardião não entram no estado: vêm na entrada de cada sessão.
 """
 from __future__ import annotations
 
@@ -43,6 +51,27 @@ PESOS_BEM_ESTAR = {"energia": 0.15, "carboidrato": 0.15, "proteina": 0.10, "fibr
 MICRONUTRIENTES = {"ferro_mg": "ferro_mg", "vit_b12_mcg": "vit_b12_mcg"}     # coluna do prato: meta da refeição
 NUTRISCORE = {"A": 1.0, "B": 0.75, "C": 0.5, "D": 0.25, "E": 0.0}
 DESCONTO_FRITURA = 0.2      # por item frito, na nota de qualidade
+PENALIDADE_VER_MENOS = 0.4  # por nível, na nota de cada opção que traz o alimento (o bem-estar vale até 1)
+NIVEL_MAX_VER_MENOS = 3
+MAX_PEDIDOS = 30            # termos em evitar e em ver menos, cada um
+# critérios que o Guardião pode mandar excluir (excluir_criterios das fichas): só os que dá para conferir com os
+# dados de cada alimento. (coluna, valor que exclui) ou um padrão no nome sem acento.
+CRITERIOS = {
+    "frituras": (None, r"\bfrit"),
+    "ultraprocessados": (("nova", 4), None),
+    "embutidos": (None, r"linguica|salsicha|presunto|mortadela|calabresa|salame|\bbacon"),
+}
+TERMO_VALIDO = re.compile(r"[a-z][a-z \-]{1,39}")
+PREFERENCIAS = "_preferencias"      # chave dos pedidos da conversa no estado (as outras são refeições)
+
+
+def termo_alimento(termo) -> str:
+    """O termo de um pedido, sem acento e em minúsculas ("Limão " -> "limao"). ValueError se não é um nome de
+    alimento simples (de 2 a 40 letras, espaços ou hífens)."""
+    t = " ".join(sem_acento(str(termo)).replace("_", " ").split())
+    if not TERMO_VALIDO.fullmatch(t):
+        raise ValueError(f"termo inválido: {termo!r} (use o nome de um alimento, como 'limão')")
+    return t
 
 
 class AvaliadorIngredientes:
@@ -55,6 +84,77 @@ class AvaliadorIngredientes:
         self.garantir_novidade = garantir_novidade           # uma das 3 opções com um alimento sorteado
         self.rng = np.random.default_rng(seed)
         self.modelos: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        self.evitar: dict[str, dict] = {}       # termo -> {termo, motivo, origem, fonte}
+        self.ver_menos: dict[str, dict] = {}    # termo -> {termo, nivel}
+        self.criterios: dict[str, dict] = {}    # critério -> {criterio, motivo, fonte}
+
+    def excluir_criterio(self, criterio: str, motivo: str | None = None, fonte: str | None = None) -> dict:
+        """Tira todo alimento que cai num critério de CRITERIOS (vem do Guardião). ValueError se o critério não
+        está na lista."""
+        c = str(criterio).strip().lower()
+        if c not in CRITERIOS:
+            raise ValueError(f"critério desconhecido: {criterio!r} (aceitos: {', '.join(CRITERIOS)})")
+        self.criterios[c] = {"criterio": c, "motivo": str(motivo) if motivo else "orientação do Guardião",
+                             **({"fonte": str(fonte)} if fonte else {})}
+        return self.criterios[c]
+
+    @staticmethod
+    def _cai_no_criterio(criterio: str, nome: str, item) -> bool:
+        coluna, rx = CRITERIOS[criterio]
+        if coluna:
+            col, valor = coluna
+            v = item.get(col) if hasattr(item, "get") else None
+            if v is not None and pd.notna(v) and int(v) == valor:
+                return True
+        return bool(rx and re.search(rx, nome))
+
+    # ---------------------------------------------------------------- pedidos da pessoa
+    def evitar_alimento(self, termo: str, motivo: str | None = None, origem: str = "conversa",
+                        fonte: str | None = None) -> dict:
+        """O alimento sai de todas as opções e trocas. origem: "conversa" ou "guardiao"."""
+        if origem not in ("conversa", "guardiao"):
+            raise ValueError("origem deve ser 'conversa' ou 'guardiao'")
+        t = termo_alimento(termo)
+        if t not in self.evitar and len(self.evitar) >= MAX_PEDIDOS:
+            raise ValueError(f"no máximo {MAX_PEDIDOS} alimentos a evitar")
+        atual = self.evitar.get(t)
+        if atual and atual["origem"] == "guardiao" and origem == "conversa":
+            return atual                        # o pedido do Guardião (com motivo e fonte) prevalece
+        self.evitar[t] = {"termo": t, "origem": origem,
+                          "motivo": str(motivo) if motivo else ("pedido na conversa" if origem == "conversa" else
+                                                                "orientação do Guardião"),
+                          **({"fonte": str(fonte)} if fonte else {})}
+        self.ver_menos.pop(t, None)             # evitar já cobre o ver menos
+        return self.evitar[t]
+
+    def preferir_menos(self, termo: str) -> dict:
+        """O alimento continua permitido, mas aparece menos: cada pedido sobe um nível (até NIVEL_MAX)."""
+        t = termo_alimento(termo)
+        if t in self.evitar:
+            return {"termo": t, "nivel": 0, "ja_evitado": True}
+        if t not in self.ver_menos and len(self.ver_menos) >= MAX_PEDIDOS:
+            raise ValueError(f"no máximo {MAX_PEDIDOS} alimentos para ver menos")
+        nivel = min(self.ver_menos.get(t, {}).get("nivel", 0) + 1, NIVEL_MAX_VER_MENOS)
+        self.ver_menos[t] = {"termo": t, "nivel": nivel}
+        return self.ver_menos[t]
+
+    def preferencias(self) -> dict:
+        """Os pedidos em vigor, para mostrar à pessoa."""
+        return {"evitar": list(self.evitar.values()), "ver_menos": list(self.ver_menos.values()),
+                "criterios_excluidos": list(self.criterios.values())}
+
+    @staticmethod
+    def _cita(termo: str, nome: str, id_base: str = "") -> bool:
+        """O alimento cita o termo? Palavra inteira no começo ("ostra" não pega "amostras")."""
+        return bool(re.search(r"\b" + re.escape(termo), nome)) or termo in id_base.split("|")
+
+    def _penalidade_ver_menos(self, itens_por_opcao) -> np.ndarray:
+        if not self.ver_menos:
+            return np.zeros(len(itens_por_opcao))
+        return np.array([PENALIDADE_VER_MENOS * sum(v["nivel"] for v in self.ver_menos.values()
+                                                    for i in itens if self._cita(v["termo"],
+                                                                                 sem_acento(i["alimento"])))
+                         for itens in itens_por_opcao])
 
     # ---------------------------------------------------------------- 1. trava
     def _veto_item(self, item) -> str | None:
@@ -68,8 +168,15 @@ class AvaliadorIngredientes:
                 return f"restrição: {r}"
         id_base = sem_acento(item.get("id_base", "") or "").replace("_", " ")
         for x in self.nao_gosta:                       # palavra inteira no começo: "ostra" não pega "amostras"
-            if re.search(r"\b" + re.escape(x), nome) or x in id_base.split("|"):
+            if self._cita(x, nome, id_base):
                 return f"não gosta: {x}"
+        for t, e in self.evitar.items():
+            if self._cita(t, nome, id_base):
+                return (f"orientação de saúde ({e['motivo']}): {t}" if e["origem"] == "guardiao"
+                        else f"pediu para evitar: {t}")
+        for c, e in self.criterios.items():
+            if self._cai_no_criterio(c, nome, item):
+                return f"orientação de saúde ({e['motivo']}): sem {c}"
         if self.nao_misturar:                          # um prato pronto que já junta os dois
             par = par_proibido(tipos_do_alimento(nome, item), self.nao_misturar)
             if par:
@@ -188,6 +295,7 @@ class AvaliadorIngredientes:
             nota = ok.bem_estar.to_numpy()
         else:
             nota = self.rng.random(len(ok))
+        nota = nota - self._penalidade_ver_menos(ok.itens)
         ordem = np.argsort(-nota)
         cods = ok.codigos.to_numpy()
         tipo = lambda g: [next((i["subtipo"] for i in it if i["grupo"] == g), "") for it in ok.itens]
@@ -241,10 +349,24 @@ class AvaliadorIngredientes:
 
     # ---------------------------------------------------------------- salvar e carregar por usuário
     def estado(self) -> dict:
-        return {r: {"A": A.tolist(), "b": b.tolist()} for r, (A, b) in self.modelos.items()}
+        estado = {r: {"A": A.tolist(), "b": b.tolist()} for r, (A, b) in self.modelos.items()}
+        conversa = [e for e in self.evitar.values() if e["origem"] == "conversa"]
+        if conversa or self.ver_menos:
+            estado[PREFERENCIAS] = {"evitar": [e["termo"] for e in conversa],
+                                    "ver_menos": {t: v["nivel"] for t, v in self.ver_menos.items()}}
+        return estado
 
     def carregar(self, estado: dict):
-        for r, m in (estado or {}).items():
+        estado = dict(estado or {})
+        pedidos = estado.pop(PREFERENCIAS, None) or {}
+        for t in pedidos.get("evitar", []):
+            self.evitar_alimento(t, origem="conversa")
+        for t, nivel in (pedidos.get("ver_menos") or {}).items():
+            for _ in range(int(nivel)):
+                self.preferir_menos(t)
+        for r, m in estado.items():
+            if r not in GRUPOS_REFEICAO:
+                continue
             A, b = np.array(m["A"]), np.array(m["b"])
             if len(b) == len(self.nomes_caracteristicas(r)):        # ignora estado de versão antiga
                 self.modelos[r] = (A, b)

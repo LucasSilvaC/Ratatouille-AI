@@ -17,6 +17,42 @@ export interface SessaoCriada {
   restricoes: string[];
   avisos: string[];
   avisos_metas: string[];
+  preferencias: Preferencias;
+  metas_macro: MetasMacro;
+}
+
+/** Faixas e metas de macronutrientes em uso (% da energia) e de onde vieram (fichas revisadas do Guardião). */
+export interface MetasMacro {
+  origem: "padrao" | "guardiao";
+  faixas_pct: {
+    carboidrato: [number, number];
+    proteina: [number, number];
+    gordura: [number, number];
+  };
+  metas_pct: { carboidrato: number; proteina: number; gordura: number };
+  fichas: { motivo?: string; fonte?: string; revisado_por?: string }[];
+}
+
+/** Critério que o Guardião mandou excluir (ex.: frituras), com o motivo e a fonte. */
+export interface CriterioExcluido {
+  criterio: "frituras" | "ultraprocessados" | "embutidos";
+  motivo: string;
+  fonte?: string;
+}
+
+/** Pedido de evitar um alimento: do Guardião (ingredientes_excluidos, com motivo e fonte) ou da conversa. */
+export interface AlimentoEvitado {
+  termo: string;
+  origem: "guardiao" | "conversa";
+  motivo: string;
+  fonte?: string;
+}
+
+/** O que está sendo evitado e o que aparece menos; vem em toda resposta de opções. */
+export interface Preferencias {
+  evitar: AlimentoEvitado[];
+  ver_menos: { termo: string; nivel: number }[];
+  criterios_excluidos: CriterioExcluido[];
 }
 
 export interface ClienteMontador {

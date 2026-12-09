@@ -96,6 +96,41 @@ REPARTICAO = REPARTICOES[REFEICOES_POR_DIA]
 # metas usadas para PLANEJAR (dentro das faixas): 60% carboidrato (a âncora do prato), 15% proteína, 25% gordura
 ALVO_CARBOIDRATO, ALVO_PROTEINA, ALVO_GORDURA = 0.60, 0.15, 0.25
 FAIXA_GORDURA = (0.20, 0.30)                # fração da energia (pedido do nutricionista; a AMDR vai até 0,35)
+FAIXA_CARBOIDRATO = (0.45, 0.65)            # AMDR
+FAIXA_PROTEINA = (0.10, 0.35)               # AMDR
+# Faixas que o Guardião pode mandar (de fichas revisadas): têm de caber na AMDR da DRI. Fora disso o plano precisa
+# de um profissional, e a entrada é recusada.
+LIMITES_FAIXAS = {"carboidrato": (0.45, 0.65), "gordura": (0.20, 0.35)}
+
+
+def faixas_do_plano(faixas_pct: dict | None = None) -> dict:
+    """As faixas de carboidrato e gordura (fração da energia) do plano: as padrão ou as que vieram do Guardião.
+    faixas_pct: {"carboidrato": (mín, máx), "gordura": (mín, máx)}, em fração; cada uma é opcional e substitui a
+    padrão daquele macronutriente. ValueError se uma faixa não é (mín < máx) dentro de LIMITES_FAIXAS."""
+    faixas = {"carboidrato": FAIXA_CARBOIDRATO, "gordura": FAIXA_GORDURA}
+    for macro, faixa in (faixas_pct or {}).items():
+        if macro not in LIMITES_FAIXAS:
+            raise ValueError(f"faixa de macronutriente desconhecida: {macro} (aceitas: carboidrato, gordura)")
+        lo, hi = (float(x) for x in faixa)
+        lim_lo, lim_hi = LIMITES_FAIXAS[macro]
+        if not lim_lo - 1e-9 <= lo < hi <= lim_hi + 1e-9:
+            raise ValueError(f"faixa de {macro} {100 * lo:.0f}–{100 * hi:.0f}% fora do aceito: mínimo menor que o "
+                             f"máximo, dentro de {100 * lim_lo:.0f}–{100 * lim_hi:.0f}% da energia (AMDR)")
+        faixas[macro] = (lo, hi)
+    return faixas
+
+
+def alvos_do_plano(faixas: dict) -> tuple[float, float]:
+    """As metas de carboidrato e gordura (fração da energia) dentro das faixas: a referência padrão (60% e 25%)
+    levada para a borda mais próxima quando cai fora. Se carboidrato + gordura + proteína (15%) passa de 100%, o
+    carboidrato desce (sem sair da faixa) e depois a gordura."""
+    carb = min(max(ALVO_CARBOIDRATO, faixas["carboidrato"][0]), faixas["carboidrato"][1])
+    gord = min(max(ALVO_GORDURA, faixas["gordura"][0]), faixas["gordura"][1])
+    if carb + gord + ALVO_PROTEINA > 1:
+        carb = max(faixas["carboidrato"][0], 1 - gord - ALVO_PROTEINA)
+    if carb + gord + ALVO_PROTEINA > 1:
+        gord = max(faixas["gordura"][0], 1 - carb - ALVO_PROTEINA)
+    return carb, gord
 FATOR_FERRO_VEGETARIANO = 1.8               # IOM (2001): ferro de plantas é menos absorvido
 FERRO_UL_MG = 45
 B12_RDA_MCG = 2.4
@@ -173,12 +208,15 @@ def categoria_eer_do_pal(pal: float) -> str:
 def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, atividade: str | None = None,
                  gestante: bool = False, amamentando: bool = False, reparticao: dict | None = None,
                  metodo: str | None = None, refeicoes_por_dia: int | None = None, vegetariano: bool = False,
-                 pal: float | None = None) -> dict:
+                 pal: float | None = None, faixas_pct: dict | None = None) -> dict:
     """Metas do dia e por refeição. Levanta ForaDoEscopo ou ValueError se o perfil não serve.
     metodo: "eer2023" (DRI, padrão) ou "anjos" (TMB de Anjos x NAF, ajustado para brasileiros).
     refeicoes_por_dia: 3 (café, almoço, jantar) ou 5 (com lanche da manhã e da tarde); padrão 5.
     vegetariano: True para vegetarianos e veganos (a meta de ferro é 1,8 vez maior).
-    pal: nível de atividade contínuo (1,40 a 2,40). Com ele, o método padrão é "anjos" (TMB × PAL)."""
+    pal: nível de atividade contínuo (1,40 a 2,40). Com ele, o método padrão é "anjos" (TMB × PAL).
+    faixas_pct: faixas de carboidrato e/ou gordura vindas do Guardião (fichas revisadas), em fração da energia,
+        ex. {"carboidrato": (0.45, 0.55)}. Substituem as padrão (45–65% e 20–30%) e mudam as metas (faixas_do_plano
+        e alvos_do_plano). Saem em dia["faixas_pct"] e em cada refeição, para o Montador."""
     sexo = str(sexo).upper()[:1]
     avisos = []
     if pal is not None:
@@ -208,17 +246,26 @@ def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, ativ
     imc = peso_kg / (altura_cm / 100) ** 2
 
     proteina_rda = 0.8 * peso_kg
-    g_min, g_max = FAIXA_GORDURA
+    faixas = faixas_do_plano(faixas_pct)
+    alvo_carb, alvo_gord = alvos_do_plano(faixas)
+    c_min, c_max = faixas["carboidrato"]
+    g_min, g_max = faixas["gordura"]
+    if 130 > c_max * kcal / 4:
+        avisos.append(f"A RDA de carboidrato (130 g) passa de {100 * c_max:.0f}% da energia deste plano: a meta de "
+                      "carboidrato fica nos 130 g, acima da faixa.")
     dia = {
         "energia_kcal": round(kcal),
         "energia_por_metodo": {"eer2023": round(kcal_eer), "anjos": round(kcal_anjos)},
-        "carboidrato_g": {"rda": 130, "min": round(max(130, 0.45 * kcal / 4), 1), "max": round(0.65 * kcal / 4, 1),
-                          "meta": round(max(130, ALVO_CARBOIDRATO * kcal / 4), 1)},
+        "carboidrato_g": {"rda": 130, "min": round(max(130, c_min * kcal / 4), 1), "max": round(c_max * kcal / 4, 1),
+                          "meta": round(max(130, alvo_carb * kcal / 4), 1)},
         "proteina_g": {"rda": round(proteina_rda, 1),
                        "min": round(max(proteina_rda, 0.10 * kcal / 4), 1), "max": round(0.35 * kcal / 4, 1),
                        "meta": round(max(proteina_rda, ALVO_PROTEINA * kcal / 4), 1)},
         "gordura_g": {"min": round(g_min * kcal / 9, 1), "max": round(g_max * kcal / 9, 1),
-                      "meta": round(ALVO_GORDURA * kcal / 9, 1)},
+                      "meta": round(alvo_gord * kcal / 9, 1)},
+        "faixas_pct": {"carboidrato": [round(100 * c_min, 1), round(100 * c_max, 1)],
+                       "proteina": [100 * FAIXA_PROTEINA[0], 100 * FAIXA_PROTEINA[1]],
+                       "gordura": [round(100 * g_min, 1), round(100 * g_max, 1)]},
         "fibra_g": round(14 * kcal / 1000, 1),
         "ferro_mg": round(ferro_rda(sexo, idade, vegetariano), 1),
         "ferro_mg_max": FERRO_UL_MG,
@@ -249,6 +296,10 @@ def calcular_dri(sexo: str, idade: float, altura_cm: float, peso_kg: float, ativ
             "ferro_mg": round(fracao * dia["ferro_mg"], 2),
             "vit_b12_mcg": round(fracao * dia["vit_b12_mcg"], 2),
             "sodio_mg_max": round(fracao * dia["sodio_mg_max"]),
+            # faixas em fração da energia, com os nomes das colunas da TBCA (o Montador usa direto)
+            "faixas_pct": {"proteina_g": FAIXA_PROTEINA, "carboidrato_total_g": (c_min, c_max),
+                           "lipidios_g": (g_min, g_max)},
+            "faixas_do_guardiao": bool(faixas_pct),       # o Montador não relaxa faixas que vieram do Guardião
         }
 
     classe = classificar_imc(imc)

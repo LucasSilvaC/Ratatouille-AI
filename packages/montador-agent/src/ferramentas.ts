@@ -88,6 +88,35 @@ export function criarFerramentas(cliente: ClienteMontador, sessaoId: string) {
       execute: ({ refeicao }) => chamar("explicar", { refeicao }),
     }),
 
+    evitar_alimento: tool({
+      description:
+        "A pessoa pediu para NÃO ver mais um alimento (ex.: 'não quero mais limão', 'tira o jiló'). O alimento " +
+        "sai de todas as opções e trocas a partir de agora e fica salvo no perfil de preferências. Passe só o " +
+        "termo que a pessoa disse; não expanda categorias ('ácidos', 'frutas cítricas') em uma lista de alimentos.",
+      inputSchema: z.object({
+        termo: z
+          .string()
+          .min(2)
+          .max(40)
+          .describe("o alimento exatamente como a pessoa disse, ex.: limão"),
+      }),
+      execute: ({ termo }) => chamar("evitar", { termo }),
+    }),
+
+    preferir_menos: tool({
+      description:
+        "A pessoa gosta pouco de um alimento, mas não pediu para tirar (ex.: 'não curto muito batata'). O " +
+        "alimento continua permitido e passa a aparecer menos; repetir o pedido diminui mais (até 3 vezes).",
+      inputSchema: z.object({
+        termo: z
+          .string()
+          .min(2)
+          .max(40)
+          .describe("o alimento exatamente como a pessoa disse, ex.: batata"),
+      }),
+      execute: ({ termo }) => chamar("ver-menos", { termo }),
+    }),
+
     novo_dia: tool({
       description:
         "Passa para o dia seguinte (ou para a data dada): o Montador sorteia outros alimentos.",

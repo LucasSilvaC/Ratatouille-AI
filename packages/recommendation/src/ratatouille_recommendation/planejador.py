@@ -51,6 +51,7 @@ ROTULO_GRUPO = {"proteina": "Proteína", "carboidrato": "Carboidrato", "legumino
                 "fruta": "Fruta"}
 GENERICOS = {"carne", "peixe", "pao", "farinha", "biscoito", "queijo", "leite", "iogurte", "bebida", "oleo"}
 CAMPOS_ENTRADA = {"nome", "dados_dri", "regiao", "restricoes", "nao_misturar", "nao_gosta", "avisos",
+                  "ingredientes_excluidos", "criterios_excluidos", "faixas_macro",
                   "refeicoes_por_dia", "refeicoes"}
 AVISO_B12_VEGANO = ("A vitamina B12 só existe em alimentos de origem animal: numa dieta vegana, a meta de B12 "
                     "depende de alimentos fortificados ou de suplemento. Converse com um nutricionista.")
@@ -68,21 +69,60 @@ def refeicoes_por_dia_da_lista(refeicoes) -> int:
     raise EntradaInvalida(f"refeicoes não suportadas: {sorted(escolhidas)}. O plano tem 3 ou 5 refeições: {aceitas}")
 
 
-def metas_do_perfil(dados_dri: dict, refeicoes_por_dia: int | None = None, vegetariano: bool = False) -> dict:
+MACROS_DAS_FICHAS = {"carboidrato_pct": "carboidrato", "gordura_pct": "gordura"}
+
+
+def intersecao_faixas(faixas_macro) -> tuple[dict, list]:
+    """As faixas de macronutriente das fichas que o Guardião mandou, uma por ficha, viram UMA faixa por
+    macronutriente: a interseção de todas (cada ficha é uma condição da pessoa, e o plano tem de respeitar todas).
+    Cada item: {"carboidrato_pct"?: [mín, máx], "gordura_pct"?: [mín, máx], "revisado_por", "motivo"?, "fonte"?},
+    em % da energia. Só valem fichas revisadas (revisado_por preenchido). Interseção vazia: EntradaInvalida, nada
+    é escolhido no lugar. Devolve ({"carboidrato": (mín, máx)...} em fração, as fichas usadas)."""
+    faixas, fichas = {}, []
+    for ficha in faixas_macro or ():
+        if not isinstance(ficha, dict):
+            raise EntradaInvalida("cada item de faixas_macro precisa ser um objeto")
+        if not str(ficha.get("revisado_por") or "").strip():
+            raise EntradaInvalida("faixas_macro: só fichas revisadas (revisado_por preenchido) podem mudar as metas")
+        if not set(MACROS_DAS_FICHAS) & set(ficha):
+            raise EntradaInvalida("faixas_macro: cada item precisa de carboidrato_pct e/ou gordura_pct")
+        for campo, macro in MACROS_DAS_FICHAS.items():
+            if campo not in ficha:
+                continue
+            faixa = ficha[campo]
+            if (not isinstance(faixa, (list, tuple)) or len(faixa) != 2
+                    or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in faixa)):
+                raise EntradaInvalida(f"faixas_macro: {campo} deve ser [mínimo, máximo] em % da energia")
+            lo, hi = faixa[0] / 100, faixa[1] / 100
+            if lo >= hi:
+                raise EntradaInvalida(f"faixas_macro: {campo} com mínimo maior ou igual ao máximo")
+            atual = faixas.get(macro)
+            novo = (max(lo, atual[0]), min(hi, atual[1])) if atual else (lo, hi)
+            if novo[0] >= novo[1]:
+                raise EntradaInvalida(f"faixas_macro: as fichas pedem faixas de {macro} incompatíveis (sem "
+                                      "interseção); o plano precisa de um profissional")
+            faixas[macro] = novo
+        fichas.append({k: str(ficha[k]) for k in ("motivo", "fonte", "revisado_por") if ficha.get(k)})
+    return faixas, fichas
+
+
+def metas_do_perfil(dados_dri: dict, refeicoes_por_dia: int | None = None, vegetariano: bool = False,
+                    faixas_pct: dict | None = None) -> dict:
     """Metas do dia e de cada refeição pela calculadora DRI (EER 2023 ou Anjos). Atividade por categoria
     (`atividade`) ou PAL contínuo (`pal`, como o Guardião envia)."""
     return calcular_dri(dados_dri["sexo"], float(dados_dri["idade"]), float(dados_dri["altura_cm"]),
                         float(dados_dri["peso_kg"]), dados_dri.get("atividade"),
                         gestante=bool(dados_dri.get("gestante")), amamentando=bool(dados_dri.get("amamentando")),
                         metodo=dados_dri.get("metodo"), pal=dados_dri.get("pal"),
-                        refeicoes_por_dia=refeicoes_por_dia, vegetariano=vegetariano)
+                        refeicoes_por_dia=refeicoes_por_dia, vegetariano=vegetariano, faixas_pct=faixas_pct)
 
 
 class Planejador:
     def __init__(self, dados_dri: dict, restricoes=(), nao_gosta=(), regiao: str = "Brasil",
                  nao_misturar=(), avisos=(), estado_bandit: dict | None = None, despensa: pd.DataFrame | None = None,
                  data: date | None = None, variar: bool = True, chave_pessoa: str | None = None,
-                 refeicoes_por_dia: int | None = None, refeicoes=None):
+                 refeicoes_por_dia: int | None = None, refeicoes=None, ingredientes_excluidos=(),
+                 criterios_excluidos=(), faixas_macro=()):
         """restricoes  : nomes de RESTRICAO (restricoes.py), ex. ["sem_porco", "sem_frutos_do_mar"]
         nao_misturar : pares de TIPOS que não vão no mesmo prato, ex. [["carne", "laticinio"]]
         nao_gosta    : alimentos recusados (palavras do nome)
@@ -92,13 +132,42 @@ class Planejador:
                        opções; outro dia (novo_dia) traz outros. variar=False: só os mais comidos.
         chave_pessoa : identificador estável da pessoa para o sorteio (o ID do usuário); sem ele, usa o perfil.
         refeicoes_por_dia: 3 (café, almoço, jantar) ou 5 (com lanche da manhã e da tarde); padrão 5.
-        refeicoes    : a lista de refeições do Guardião (as 3 ou as 5); substitui refeicoes_por_dia."""
+        refeicoes    : a lista de refeições do Guardião (as 3 ou as 5); substitui refeicoes_por_dia.
+        ingredientes_excluidos: alimentos que o Guardião manda tirar, cada um {"identificador": "limão",
+                       "motivo"?, "fonte"?} (os campos relacao e proveniencia do Guardião são aceitos e
+                       ignorados). Saem como uma restrição: no Montador, no Avaliador e nas trocas.
+        criterios_excluidos: critérios que o Guardião manda tirar, cada um {"criterio": "frituras", "motivo"?,
+                       "fonte"?}; só os de CRITERIOS (avaliador.py). Também saem como restrição.
+        faixas_macro : faixas de carboidrato e gordura das fichas revisadas, uma por ficha (intersecao_faixas).
+                       Mudam as metas da calculadora DRI e as faixas que o Montador respeita."""
         if refeicoes is not None:
             refeicoes_por_dia = refeicoes_por_dia_da_lista(refeicoes)
         self.avaliador = AvaliadorIngredientes(restricoes, nao_gosta, nao_misturar=nao_misturar)
+        for ing in ingredientes_excluidos or ():
+            if not isinstance(ing, dict) or not ing.get("identificador"):
+                raise EntradaInvalida("cada item de ingredientes_excluidos precisa de identificador")
+            try:
+                self.avaliador.evitar_alimento(ing["identificador"], motivo=ing.get("motivo"), origem="guardiao",
+                                               fonte=ing.get("fonte"))
+            except ValueError as erro:
+                raise EntradaInvalida(f"ingredientes_excluidos: {erro}") from erro
+        for crit in criterios_excluidos or ():
+            if not isinstance(crit, dict) or not crit.get("criterio"):
+                raise EntradaInvalida("cada item de criterios_excluidos precisa de criterio")
+            try:
+                self.avaliador.excluir_criterio(crit["criterio"], motivo=crit.get("motivo"), fonte=crit.get("fonte"))
+            except ValueError as erro:
+                raise EntradaInvalida(f"criterios_excluidos: {erro}") from erro
+        faixas_pct, self._fichas_macro = intersecao_faixas(faixas_macro)
         self.avisos = [str(a) for a in avisos]
         vegetariano = bool({"vegetariano", "vegano"} & set(self.avaliador.restricoes))
-        self.metas = metas_do_perfil(dados_dri, refeicoes_por_dia, vegetariano=vegetariano)
+        try:
+            self.metas = metas_do_perfil(dados_dri, refeicoes_por_dia, vegetariano=vegetariano,
+                                         faixas_pct=faixas_pct)
+        except ValueError as erro:
+            if faixas_pct and "faixa" in str(erro):
+                raise EntradaInvalida(f"faixas_macro: {erro}") from erro
+            raise
         if "vegano" in self.avaliador.restricoes:
             self.metas["avisos"].append(AVISO_B12_VEGANO)
         self.montador = MontadorIngredientes(despensa, regiao=regiao)
@@ -122,7 +191,9 @@ class Planejador:
                    nao_gosta=entrada.get("nao_gosta", []), regiao=entrada.get("regiao") or "Brasil",
                    nao_misturar=entrada.get("nao_misturar", []), avisos=entrada.get("avisos", []),
                    refeicoes_por_dia=entrada.get("refeicoes_por_dia"), refeicoes=entrada.get("refeicoes"),
-                   **kwargs)
+                   ingredientes_excluidos=entrada.get("ingredientes_excluidos", []),
+                   criterios_excluidos=entrada.get("criterios_excluidos", []),
+                   faixas_macro=entrada.get("faixas_macro", []), **kwargs)
 
     @property
     def refeicoes(self):
@@ -193,8 +264,38 @@ class Planejador:
         return self.mostradas[refeicao].iloc[posicao]
 
     def estado(self) -> dict:
-        """O que o Avaliador aprendeu (A e b por refeição), em listas, para guardar por usuário."""
+        """O que o Avaliador aprendeu (A e b por refeição) e os pedidos feitos na conversa, para guardar por
+        usuário."""
         return self.avaliador.estado()
+
+    # ---------------------------------------------------------------- pedidos feitos na conversa
+    def evitar_alimento(self, termo: str) -> dict:
+        """A pessoa pediu para não ver mais um alimento: ele sai de todas as opções e trocas a partir de agora
+        (as combinações são refeitas). Só o termo dado, sem expandir para outros alimentos."""
+        pedido = self.avaliador.evitar_alimento(termo, origem="conversa")
+        self._combinacoes = {}
+        return {"pedido": pedido, "preferencias": self.preferencias()}
+
+    def preferir_menos(self, termo: str) -> dict:
+        """A pessoa gosta pouco de um alimento: ele continua permitido, mas aparece menos."""
+        pedido = self.avaliador.preferir_menos(termo)
+        return {"pedido": pedido, "preferencias": self.preferencias()}
+
+    def preferencias(self) -> dict:
+        """O que está sendo evitado (pelo Guardião ou a pedido), os critérios excluídos pelo Guardião e o que
+        aparece menos, para mostrar à pessoa."""
+        return self.avaliador.preferencias()
+
+    def metas_macro(self) -> dict:
+        """As faixas e metas de macronutrientes em uso (% da energia) e de onde vieram: "padrao" ou "guardiao",
+        com as fichas (motivo, fonte, revisado_por)."""
+        dia, kcal = self.metas["dia"], self.metas["dia"]["energia_kcal"]
+        return {"origem": "guardiao" if self._fichas_macro else "padrao",
+                "faixas_pct": dia["faixas_pct"],
+                "metas_pct": {"carboidrato": round(400 * dia["carboidrato_g"]["meta"] / kcal, 1),
+                              "proteina": round(400 * dia["proteina_g"]["meta"] / kcal, 1),
+                              "gordura": round(900 * dia["gordura_g"]["meta"] / kcal, 1)},
+                "fichas": self._fichas_macro}
 
     def explicar(self, refeicao: str, top: int = 5):
         """Os maiores e os menores pesos aprendidos pelo bandit (o que a pessoa prefere e o que evita)."""
@@ -244,7 +345,8 @@ class Planejador:
         if item is None:
             raise ValueError(f"a opção {posicao} de {refeicao} não tem item do grupo {grupo}")
         res = self.som.substituir(item["alimento"], n=15 * n, restricoes=self.avaliador.restricoes,
-                                  evitar=self.avaliador.nao_gosta, codigo=item["codigo"])
+                                  evitar=[*self.avaliador.nao_gosta, *self.avaliador.evitar],
+                                  codigo=item["codigo"])
         comuns = self._comuns(refeicao, grupo)
         vistos, candidatos = {self._mesmo_alimento(item["alimento"])}, []
         for x in res.get("substitutos", []):

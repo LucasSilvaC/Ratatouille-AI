@@ -9,6 +9,7 @@
   },
   "scripts": {
     "conversa": "tsx scripts/conversa.ts",
+    "servidor": "tsx scripts/servidor.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
