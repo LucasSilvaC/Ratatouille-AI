@@ -103,6 +103,51 @@
         "additionalProperties": false
       }
     },
+    "criterios_excluidos": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Critérios que o Guardião manda tirar (excluir_criterios das fichas). Só os que o Planejador sabe conferir em cada alimento.",
+      "items": {
+        "type": "object",
+        "required": ["criterio"],
+        "properties": {
+          "criterio": { "enum": ["frituras", "ultraprocessados", "embutidos"] },
+          "motivo": { "type": "string" },
+          "fonte": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "faixas_macro": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Faixas de carboidrato e gordura das fichas revisadas, uma por ficha, em % da energia. O Planejador usa a interseção de todas; interseção vazia ou faixa fora da AMDR (carboidrato 45–65%, gordura 20–35%) recusa a entrada.",
+      "items": {
+        "type": "object",
+        "required": ["revisado_por"],
+        "anyOf": [{ "required": ["carboidrato_pct"] }, { "required": ["gordura_pct"] }],
+        "properties": {
+          "carboidrato_pct": {
+            "type": "array",
+            "items": { "type": "number", "minimum": 0, "maximum": 100 },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[mínimo, máximo] em % da energia"
+          },
+          "gordura_pct": {
+            "type": "array",
+            "items": { "type": "number", "minimum": 0, "maximum": 100 },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[mínimo, máximo] em % da energia"
+          },
+          "revisado_por": { "type": "string", "minLength": 1 },
+          "motivo": { "type": "string" },
+          "fonte": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
     "restricoes": {
       "type": "array",
       "uniqueItems": true,

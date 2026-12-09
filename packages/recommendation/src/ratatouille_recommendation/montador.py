@@ -27,6 +27,7 @@ da POF multiplicada pela ESCALA (energia da refeição / energia que essa refei�
         35% da energia;
       - carboidrato entre 45% e 65% da energia;
       - gordura entre 20% e 30% da energia (FAIXA_GORDURA da calculadora DRI, aplicada a cada refeição);
+      - com faixas do Guardião (fichas revisadas), carboidrato e gordura usam as dele (metas["faixas_pct"]);
       - sódio até 1,25 × o limite da refeição (o mesmo limite da trava do Avaliador);
     Dentro do intervalo que sobra, f_c é escolhido para o CARBOIDRATO ficar perto da meta da refeição (60% da
     energia) sem que as porções fujam muito das típicas (PESO_PORCAO equilibra as duas coisas): o prato é
@@ -35,7 +36,8 @@ da POF multiplicada pela ESCALA (energia da refeição / energia que essa refei�
 As gramas são arredondadas de 5 em 5, e o prato é conferido de novo depois do arredondamento.
 Se sobrarem menos de 20 combinações, o Montador relaxa em dois níveis e avisa no log: primeiro tira as faixas de
 macronutrientes; se ainda nada couber, mantém só os limites das porções (a energia pode não fechar, e o
-Avaliador ainda veta pelo sódio).
+Avaliador ainda veta pelo sódio). Com faixas do Guardião (metas["faixas_do_guardiao"]) nada é relaxado: se nenhuma
+combinação cabe nelas, a refeição fica sem opções seguras (SemOpcoesSeguras).
 Restrições e "não gosta" da pessoa (vetar_item) são aplicados antes, para as contas valerem só para o que a
 pessoa pode comer.
 
@@ -52,7 +54,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .dri import FAIXA_GORDURA
+from .dri import FAIXA_CARBOIDRATO, FAIXA_GORDURA, FAIXA_PROTEINA
 from .restricoes import tipos_do_alimento
 
 ARQ_DESPENSA = Path(__file__).resolve().parent / "dados" / "despensa.csv"
@@ -110,8 +112,16 @@ NUTRIENTES = ["energia_kcal", "proteina_g", "carboidrato_total_g", "lipidios_g",
               "ferro_mg", "vit_b12_mcg"]
 # faixas aceitáveis de macronutrientes, em fração da energia, e kcal por grama: AMDR da DRI para proteína e
 # carboidrato; gordura entre 20% e 30% (FAIXA_GORDURA, pedido do nutricionista)
-FAIXAS_MACRO = {"proteina_g": (0.10, 0.35, 4), "carboidrato_total_g": (0.45, 0.65, 4),
+# (padrão; com faixas do Guardião, elas vêm nas metas da refeição: faixas_macro(metas))
+FAIXAS_MACRO = {"proteina_g": (*FAIXA_PROTEINA, 4), "carboidrato_total_g": (*FAIXA_CARBOIDRATO, 4),
                 "lipidios_g": (*FAIXA_GORDURA, 9)}
+
+
+def faixas_macro(metas: dict) -> dict:
+    """As faixas de macronutriente da refeição, {coluna: (mín, máx, kcal/g)}: as da calculadora DRI (que já
+    trazem as do Guardião, em metas["faixas_pct"]) ou as padrão."""
+    faixas = metas.get("faixas_pct") or {}
+    return {c: (*faixas.get(c, (mn, mx)), kc) for c, (mn, mx, kc) in FAIXAS_MACRO.items()}
 FLV_DIA_G = 400                            # OMS: pelo menos 400 g de frutas e hortaliças por dia
 GRUPOS_FLV = ("legumes", "fruta")
 TOLERANCIA = 0.02                          # folga ao conferir um prato pronto (arredondamento de 5 g, trocas)
@@ -414,9 +424,19 @@ class MontadorIngredientes:
         # nível 1: todas as restrições; 2: sem as faixas de macronutrientes (o resto vale);
         # 3: só os limites dos fatores
         nivel = 0
+        sem_relaxar = bool(metas.get("faixas_do_guardiao"))
+        if sem_relaxar:
+            f = faixas_macro(metas)
+            faixas_txt = ", ".join(f"{nome} {100 * f[c][0]:.0f}–{100 * f[c][1]:.0f}%" for c, nome in
+                                   (("carboidrato_total_g", "carboidrato"), ("lipidios_g", "gordura")))
         for nivel, macros in ((1, True), (2, False)):
             lo, hi, alvo = self._intervalo_fc(grupos, porcao, por100, metas, macros=macros)
             viavel = ok_flv & (lo <= hi)
+            if sem_relaxar:
+                if not viavel.any():
+                    raise SemOpcoesSeguras(f"nenhuma combinação de {refeicao} cabe nas faixas de macronutrientes "
+                                           f"do Guardião ({faixas_txt}); as faixas não são relaxadas")
+                break
             if viavel.sum() >= min(MIN_COMBINACOES, n_total):
                 break
         else:
@@ -445,6 +465,9 @@ class MontadorIngredientes:
             g_flv = gramas[:, iflv].sum(1) if iflv else None
             passa = self._respeita(tot, g_flv, metas, macros=(nivel == 1))
             if not passa.any():                          # o arredondamento derrubou todas: mantém
+                if sem_relaxar:
+                    raise SemOpcoesSeguras(f"nenhuma combinação de {refeicao} cabe nas faixas de macronutrientes "
+                                           f"do Guardião ({faixas_txt}) depois de arredondar as porções")
                 passa[:] = True
         descartadas["arredondamento"] = int((~passa).sum())
         idx, gramas = idx[passa], gramas[passa]
@@ -506,7 +529,7 @@ class MontadorIngredientes:
         if "sodio_mg_max" in metas:
             faixas["sodio_mg"] = (-np.inf, SODIO_VETO * metas["sodio_mg_max"])
         if macros:
-            faixas.update({c: (mn * E / kc, mx * E / kc) for c, (mn, mx, kc) in FAIXAS_MACRO.items()})
+            faixas.update({c: (mn * E / kc, mx * E / kc) for c, (mn, mx, kc) in faixas_macro(metas).items()})
             faixas["proteina_g"] = (max(p_min, faixas["proteina_g"][0]), faixas["proteina_g"][1])
         for c, (L, U) in faixas.items():
             nut = por100[c] * porcao
@@ -539,7 +562,7 @@ class MontadorIngredientes:
         ok = np.abs(E / metas["energia_kcal"] - 1) <= ENERGIA_TOLERANCIA     # porções pequenas (lanche)
         ok &= tot["proteina_g"] >= (1 - TOLERANCIA) * proteina_minima(metas)
         if macros:
-            for c, (mn, mx, kc) in FAIXAS_MACRO.items():
+            for c, (mn, mx, kc) in faixas_macro(metas).items():
                 frac = kc * tot[c] / E
                 ok &= (frac >= mn - TOLERANCIA) & (frac <= mx + TOLERANCIA)
         if g_flv is not None:
@@ -556,7 +579,7 @@ class MontadorIngredientes:
         # (os totais da tabela vêm arredondados a 0,1; a folga extra de 0,05 g / 0,1% evita falso alarme)
         if float(linha["proteina_g"]) < (1 - TOLERANCIA) * proteina_minima(metas) - 0.05:
             return "proteína abaixo do mínimo da DRI"
-        for c, (mn, mx, kc) in FAIXAS_MACRO.items():
+        for c, (mn, mx, kc) in faixas_macro(metas).items():
             frac = kc * float(linha[c]) / E
             if frac < mn - TOLERANCIA - 0.001 or frac > mx + TOLERANCIA + 0.001:
                 nome = {"proteina_g": "proteína", "carboidrato_total_g": "carboidrato", "lipidios_g": "gordura"}[c]

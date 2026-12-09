@@ -54,6 +54,13 @@ DESCONTO_FRITURA = 0.2      # por item frito, na nota de qualidade
 PENALIDADE_VER_MENOS = 0.4  # por nível, na nota de cada opção que traz o alimento (o bem-estar vale até 1)
 NIVEL_MAX_VER_MENOS = 3
 MAX_PEDIDOS = 30            # termos em evitar e em ver menos, cada um
+# critérios que o Guardião pode mandar excluir (excluir_criterios das fichas): só os que dá para conferir com os
+# dados de cada alimento. (coluna, valor que exclui) ou um padrão no nome sem acento.
+CRITERIOS = {
+    "frituras": (None, r"\bfrit"),
+    "ultraprocessados": (("nova", 4), None),
+    "embutidos": (None, r"linguica|salsicha|presunto|mortadela|calabresa|salame|\bbacon"),
+}
 TERMO_VALIDO = re.compile(r"[a-z][a-z \-]{1,39}")
 PREFERENCIAS = "_preferencias"      # chave dos pedidos da conversa no estado (as outras são refeições)
 
@@ -79,6 +86,27 @@ class AvaliadorIngredientes:
         self.modelos: dict[str, tuple[np.ndarray, np.ndarray]] = {}
         self.evitar: dict[str, dict] = {}       # termo -> {termo, motivo, origem, fonte}
         self.ver_menos: dict[str, dict] = {}    # termo -> {termo, nivel}
+        self.criterios: dict[str, dict] = {}    # critério -> {criterio, motivo, fonte}
+
+    def excluir_criterio(self, criterio: str, motivo: str | None = None, fonte: str | None = None) -> dict:
+        """Tira todo alimento que cai num critério de CRITERIOS (vem do Guardião). ValueError se o critério não
+        está na lista."""
+        c = str(criterio).strip().lower()
+        if c not in CRITERIOS:
+            raise ValueError(f"critério desconhecido: {criterio!r} (aceitos: {', '.join(CRITERIOS)})")
+        self.criterios[c] = {"criterio": c, "motivo": str(motivo) if motivo else "orientação do Guardião",
+                             **({"fonte": str(fonte)} if fonte else {})}
+        return self.criterios[c]
+
+    @staticmethod
+    def _cai_no_criterio(criterio: str, nome: str, item) -> bool:
+        coluna, rx = CRITERIOS[criterio]
+        if coluna:
+            col, valor = coluna
+            v = item.get(col) if hasattr(item, "get") else None
+            if v is not None and pd.notna(v) and int(v) == valor:
+                return True
+        return bool(rx and re.search(rx, nome))
 
     # ---------------------------------------------------------------- pedidos da pessoa
     def evitar_alimento(self, termo: str, motivo: str | None = None, origem: str = "conversa",
@@ -112,7 +140,8 @@ class AvaliadorIngredientes:
 
     def preferencias(self) -> dict:
         """Os pedidos em vigor, para mostrar à pessoa."""
-        return {"evitar": list(self.evitar.values()), "ver_menos": list(self.ver_menos.values())}
+        return {"evitar": list(self.evitar.values()), "ver_menos": list(self.ver_menos.values()),
+                "criterios_excluidos": list(self.criterios.values())}
 
     @staticmethod
     def _cita(termo: str, nome: str, id_base: str = "") -> bool:
@@ -145,6 +174,9 @@ class AvaliadorIngredientes:
             if self._cita(t, nome, id_base):
                 return (f"orientação de saúde ({e['motivo']}): {t}" if e["origem"] == "guardiao"
                         else f"pediu para evitar: {t}")
+        for c, e in self.criterios.items():
+            if self._cai_no_criterio(c, nome, item):
+                return f"orientação de saúde ({e['motivo']}): sem {c}"
         if self.nao_misturar:                          # um prato pronto que já junta os dois
             par = par_proibido(tipos_do_alimento(nome, item), self.nao_misturar)
             if par:

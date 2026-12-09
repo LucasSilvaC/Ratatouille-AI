@@ -55,7 +55,13 @@ function clienteFalso(respostas: Record<string, unknown>) {
       restricoes: [],
       avisos: [],
       avisos_metas: [],
-      preferencias: { evitar: [], ver_menos: [] },
+      preferencias: { evitar: [], ver_menos: [], criterios_excluidos: [] },
+      metas_macro: {
+        origem: "padrao",
+        faixas_pct: { carboidrato: [45, 65], proteina: [10, 35], gordura: [20, 30] },
+        metas_pct: { carboidrato: 60, proteina: 15, gordura: 25 },
+        fichas: [],
+      },
     }),
     tarefa: async (sessaoId, tarefa, corpo) => {
       chamadas.push({ sessaoId, tarefa, corpo });
@@ -135,6 +141,7 @@ describe("agente do Montador", () => {
     expect(INSTRUCOES).toContain("sem ter chamado\n  evitar_alimento com sucesso");
     expect(INSTRUCOES).toContain("Nunca transforme uma categoria");
     expect(INSTRUCOES).toContain("para o Guardião avaliar");
+    expect(INSTRUCOES).toContain("Você não muda faixas nem\n  porcentagens");
   });
 
   it("o erro de evitar_alimento volta para a LLM (ela não pode dizer que excluiu)", async () => {

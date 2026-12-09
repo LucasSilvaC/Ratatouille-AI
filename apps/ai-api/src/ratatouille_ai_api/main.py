@@ -26,8 +26,13 @@ Contrato Guardião → Planejador (packages/agents/docs/contrato-guardiao-planej
     (sem_opcoes_seguras=true, opcoes=[]): nenhuma restrição é relaxada;
   * as trocas (substitutos/trocar) reaplicam as mesmas restrições;
   * `ingredientes_excluidos` do Guardião ({"identificador", "motivo"?, "fonte"?}) saem como uma restrição;
-  * toda resposta de opções traz `preferencias`: o que está sendo evitado (com origem e motivo) e o que aparece
-    menos, para o app e o agente mostrarem à pessoa.
+  * `criterios_excluidos` do Guardião ({"criterio": frituras | ultraprocessados | embutidos, "motivo"?, "fonte"?})
+    também saem como restrição;
+  * `faixas_macro` do Guardião (fichas revisadas: {"carboidrato_pct"?, "gordura_pct"?, "revisado_por", ...}) mudam
+    as metas e as faixas do Montador; o Planejador usa a interseção de todas e nunca as relaxa (sem combinação que
+    caiba, a refeição volta com sem_opcoes_seguras); faixa fora da AMDR ou fichas incompatíveis dão 422;
+  * toda resposta de opções traz `preferencias` (o que está sendo evitado, com origem e motivo, os critérios
+    excluídos e o que aparece menos) e `metas_macro` (faixas e metas em uso e de onde vieram).
   O Guardião só cria a sessão quando o status permite o planejamento (não chamar com política bloqueada,
   risco pendente ou alergênico não resolvido).
 
@@ -163,8 +168,9 @@ def _executar(f):
 
 def _avisos(p: Planejador) -> dict:
     """O que acompanha toda resposta de opções: os avisos do Guardião e os da calculadora, separados, e os
-    pedidos em vigor (o que está sendo evitado e o que aparece menos)."""
-    return {"avisos": p.avisos, "avisos_metas": p.metas.get("avisos", []), "preferencias": p.preferencias()}
+    pedidos em vigor (o que está sendo evitado e o que aparece menos) e as faixas de macronutrientes em uso."""
+    return {"avisos": p.avisos, "avisos_metas": p.metas.get("avisos", []), "preferencias": p.preferencias(),
+            "metas_macro": p.metas_macro()}
 
 
 @app.get("/health")

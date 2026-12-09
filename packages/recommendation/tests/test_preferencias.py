@@ -142,4 +142,4 @@ def test_estado_antigo_sem_pedidos_continua_valendo():
     estado = p.estado()
     assert PREFERENCIAS not in estado
     q = Planejador.da_entrada({"dados_dri": PESSOA}, estado_bandit=estado)
-    assert q.preferencias() == {"evitar": [], "ver_menos": []}
+    assert q.preferencias() == {"evitar": [], "ver_menos": [], "criterios_excluidos": []}
