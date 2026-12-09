@@ -32,6 +32,20 @@ navegador nem aparece na página.
    código, num print ou no chat.
    - `OPENAI_API_KEY`: para a LLM do Montador (aba 4). Sem ela, use `--sem-llm`.
    - `GEMINI_API_KEY`: só para o RAG (`--rag`).
+3. **RAG (opcional), uma vez só.** O RAG precisa do PyTorch. A versão padrão no Linux traz as
+   bibliotecas da NVIDIA (mais de 5 GB); com o cache do `uv`, isso enche o disco de 32 GB do
+   Codespaces e derruba o VS Code. Instale a versão só para CPU, direto no ambiente da API:
+
+   ```bash
+   cd apps/ai-api && uv sync
+   uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+   uv pip install "sentence-transformers>=3" "pypdf>=4" "google-genai>=1"
+   uv cache clean      # apaga as cópias baixadas; o ambiente continua instalado
+   cd ../..
+   ```
+
+   Um `uv sync` rodado depois remove esses pacotes (eles não estão no `uv.lock`); se acontecer, repita
+   os comandos. O `uv run` comum não remove.
 
    Para não deixar a chave no histórico do terminal:
 
@@ -53,8 +67,11 @@ bash apps/ai-api/demo/subir_demo.sh --sem-llm        # sem a LLM (dispensa a OPE
 As opções podem ser combinadas. O script sobe as três peças, espera cada uma responder e, no fim,
 mostra o endereço. No Codespaces, abra a aba **PORTS** e clique na porta 8501. `Ctrl+C` para tudo.
 
-Com `--rag`, a primeira subida baixa o modelo de embeddings e monta o índice da Nutripédia. Isso
-instala o PyTorch (cerca de 2 GB) e pode levar alguns minutos. Nas próximas vezes é rápido.
+Com `--rag`, o script confere se o RAG está instalado (se não estiver, mostra os comandos acima e
+para) e, antes de subir a API, prepara a Nutripédia: baixa o modelo de embeddings (cerca de 500 MB,
+uma vez) e monta o índice das fichas e dos PDFs. Os PDFs ficam fora do Git, em
+`packages/agents/data/nutripedia/pdfs/`; sem eles, o índice usa só as fichas. Nas próximas vezes é
+rápido.
 
 ### Matriz e fichas de teste
 
@@ -160,8 +177,8 @@ pnpm --filter @ratatouille/montador-agent servidor
 cd apps/ai-api && uv run --with streamlit streamlit run demo/streamlit_app.py
 ```
 
-Para o RAG na API: `export RATATOUILLE_RAG=1`, a `GEMINI_API_KEY` e, no passo 1,
-`uv run --with pypdf --with sentence-transformers --with google-genai uvicorn ...`.
+Para o RAG na API: instale como em "Antes da primeira vez", `export RATATOUILLE_RAG=1` e a
+`GEMINI_API_KEY` no terminal do passo 1.
 
 Variáveis que a página lê: `AI_API_URL` (padrão http://127.0.0.1:8100) e `MONTADOR_AGENTE_URL`
 (padrão http://127.0.0.1:8200).
@@ -175,6 +192,7 @@ Variáveis que a página lê: `AI_API_URL` (padrão http://127.0.0.1:8100) e `MO
 | Erro 500 "Defina OPENAI_API_KEY" no chat | o servidor subiu sem a chave | exporte a chave e suba de novo |
 | "A sessão não existe mais" | a API reiniciou (as sessões ficam em memória) | envie o cadastro de novo |
 | Status PENDENTE com a matriz real | nenhuma linha aprovada | esperado; use a matriz de teste para ver o fluxo |
-| Erro 503 com `--rag` | falta a `GEMINI_API_KEY` ou as dependências do RAG | exporte a chave; o script instala as dependências com `--with` |
+| Erro 503 com `--rag` | falta a `GEMINI_API_KEY` ou as dependências do RAG | exporte a chave; instale o RAG como em "Antes da primeira vez" |
+| VS Code cai ("deadline exceeded") ao ligar o RAG | disco ou memória do Codespaces no limite (PyTorch com CUDA) | pare e ligue o Codespace em github.com/codespaces (não apague: os commits locais estão nele), rode `uv cache clean` e instale a versão só para CPU |
 | Uma refeição "sem opções seguras" | as faixas da ficha não cabem nessa refeição | esperado com faixas apertadas; é o Montador se recusando a relaxar |
 | Substitutos vazios | a trava barrou todos (faixas, evitados, sódio) | o número de barrados aparece embaixo; tente outro item |

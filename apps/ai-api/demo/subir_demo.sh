@@ -7,12 +7,19 @@
 #
 # Uso, da raiz do repositório:
 #   bash apps/ai-api/demo/subir_demo.sh                  matriz e fichas DE TESTE, sem RAG
-#   bash apps/ai-api/demo/subir_demo.sh --rag            liga a Nutripédia (precisa de GEMINI_API_KEY)
+#   bash apps/ai-api/demo/subir_demo.sh --rag            liga a Nutripédia (GEMINI_API_KEY + instalar antes, abaixo)
 #   bash apps/ai-api/demo/subir_demo.sh --matriz-real    matriz e fichas do repositório (hoje bloqueia tudo)
 #   bash apps/ai-api/demo/subir_demo.sh --sem-llm        não sobe a LLM (dispensa a OPENAI_API_KEY)
 #
 # As chaves (OPENAI_API_KEY, GEMINI_API_KEY) vêm do ambiente ou de infra/.env. Este script não lê nem
 # mostra o valor delas.
+#
+# O RAG precisa do PyTorch. Instale UMA vez, a versão só para CPU (a padrão traz as bibliotecas da NVIDIA,
+# mais de 5 GB, e enche o disco do Codespaces):
+#   cd apps/ai-api && uv sync
+#   uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   uv pip install "sentence-transformers>=3" "pypdf>=4" "google-genai>=1"
+#   uv cache clean
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -28,6 +35,16 @@ for arg in "$@"; do
     *) echo "opção desconhecida: $arg (use --help)"; exit 2 ;;
   esac
 done
+
+instrucoes_rag() {
+  cat <<'FIM'
+  cd apps/ai-api && uv sync
+  uv pip install torch --index-url https://download.pytorch.org/whl/cpu
+  uv pip install "sentence-transformers>=3" "pypdf>=4" "google-genai>=1"
+  uv cache clean
+  cd ../..
+FIM
+}
 
 COM_ENV=(node infra/scripts/with-env.mjs)   # carrega infra/.env, se existir
 PIDS=()
@@ -56,13 +73,23 @@ else
   unset RATATOUILLE_MATRIZ_POLITICAS RATATOUILLE_FICHAS_DIR
   echo "Matriz e fichas reais."
 fi
-EXTRAS=()
 if [ "$RAG" = 1 ]; then
-  echo "RAG ligado: na primeira vez baixa o modelo de embeddings e monta o índice (pode levar minutos)."
-  EXTRAS=(--with "pypdf>=4" --with "sentence-transformers>=3" --with "google-genai>=1")
+  if ! (cd apps/ai-api && uv run python -c "import sentence_transformers, pypdf, google.genai" >/dev/null 2>&1); then
+    echo "O RAG ainda não está instalado no ambiente da API. Instale uma vez (versão só para CPU):"
+    instrucoes_rag
+    exit 1
+  fi
+  if (cd apps/ai-api && uv run python -c "import torch, sys; sys.exit(0 if torch.version.cuda is None else 1)" >/dev/null 2>&1); then
+    :
+  else
+    echo "Aviso: o PyTorch instalado é a versão com CUDA (pesada). Para trocar pela de CPU:"
+    instrucoes_rag
+  fi
+  echo "Preparando a Nutripédia (modelo de embeddings + índice). Na primeira vez leva alguns minutos..."
+  "${COM_ENV[@]}" bash -c "cd apps/ai-api && uv run python -c 'from ratatouille_agents.tools.nutripedia import criar_nutripedia as c; n = c(); print(f\"  índice pronto: {len(n.trechos)} trechos\")'"
 fi
 echo "Subindo a API de IA..."
-"${COM_ENV[@]}" bash -c "cd apps/ai-api && exec uv run ${EXTRAS[*]:-} uvicorn ratatouille_ai_api.main:app --host 127.0.0.1 --port 8100" &
+"${COM_ENV[@]}" bash -c "cd apps/ai-api && exec uv run uvicorn ratatouille_ai_api.main:app --host 127.0.0.1 --port 8100" &
 PIDS+=($!)
 esperar "API de IA" "http://127.0.0.1:8100/health"
 
