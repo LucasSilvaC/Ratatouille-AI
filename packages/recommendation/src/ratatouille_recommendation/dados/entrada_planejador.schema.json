@@ -81,6 +81,28 @@
       "items": { "enum": ["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"] },
       "description": "As refeições do dia, como o Guardião envia: as 3 principais ou as 5. Outra combinação é recusada. Substitui refeicoes_por_dia."
     },
+    "ingredientes_excluidos": {
+      "type": "array",
+      "maxItems": 30,
+      "description": "Alimentos que o Guardião manda tirar (ex.: orientação de uma ficha revisada). Saem como uma restrição: no Montador, no Avaliador e nas trocas. Só o termo dado é usado; o Planejador não expande categorias.",
+      "items": {
+        "type": "object",
+        "required": ["identificador"],
+        "properties": {
+          "identificador": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "description": "Nome do alimento, como aparece na TBCA (ex.: limão)."
+          },
+          "motivo": { "type": "string" },
+          "fonte": { "type": "string" },
+          "relacao": { "type": "string" },
+          "proveniencia": { "type": "object" }
+        },
+        "additionalProperties": false
+      }
+    },
     "restricoes": {
       "type": "array",
       "uniqueItems": true,

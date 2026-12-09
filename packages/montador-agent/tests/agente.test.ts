@@ -55,6 +55,7 @@ function clienteFalso(respostas: Record<string, unknown>) {
       restricoes: [],
       avisos: [],
       avisos_metas: [],
+      preferencias: { evitar: [], ver_menos: [] },
     }),
     tarefa: async (sessaoId, tarefa, corpo) => {
       chamadas.push({ sessaoId, tarefa, corpo });
@@ -107,6 +108,43 @@ describe("agente do Montador", () => {
 
     expect(JSON.stringify(prompts[1])).toContain("nenhuma opção mostrada ainda para lanche");
     expect(r.text).toContain("lanche");
+  });
+
+  it("evitar_alimento e preferir_menos passam só o termo dito pela pessoa", async () => {
+    const { cliente, chamadas } = clienteFalso({
+      evitar: { pedido: { termo: "limao", origem: "conversa", motivo: "pedido na conversa" } },
+      "ver-menos": { pedido: { termo: "batata", nivel: 1 } },
+    });
+    const { modelo } = llmRoteirizada([
+      { ferramenta: "evitar_alimento", entrada: { termo: "limão" } },
+      { ferramenta: "preferir_menos", entrada: { termo: "batata" } },
+      { texto: "Pronto: limão não aparece mais e batata vai aparecer menos." },
+    ]);
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "não quero mais limão, e batata eu não curto muito",
+    });
+    expect(chamadas).toEqual([
+      { sessaoId: "s1", tarefa: "evitar", corpo: { termo: "limão" } },
+      { sessaoId: "s1", tarefa: "ver-menos", corpo: { termo: "batata" } },
+    ]);
+  });
+
+  it("as instruções proíbem prometer exclusão sem ferramenta e expandir categorias", async () => {
+    const { INSTRUCOES } = await import("../src/agente");
+    expect(INSTRUCOES).toContain("Só diga que algo foi feito");
+    expect(INSTRUCOES).toContain("sem ter chamado\n  evitar_alimento com sucesso");
+    expect(INSTRUCOES).toContain("Nunca transforme uma categoria");
+    expect(INSTRUCOES).toContain("para o Guardião avaliar");
+  });
+
+  it("o erro de evitar_alimento volta para a LLM (ela não pode dizer que excluiu)", async () => {
+    const { cliente } = clienteFalso({ evitar: new ErroMontador(422, "termo inválido: 'ácidos e cítricos'") });
+    const { modelo, prompts } = llmRoteirizada([
+      { ferramenta: "evitar_alimento", entrada: { termo: "ácidos e cítricos" } },
+      { texto: "Não consegui: me diga quais alimentos você quer evitar." },
+    ]);
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({ prompt: "tira os ácidos" });
+    expect(JSON.stringify(prompts[1])).toContain("termo inválido");
   });
 
   it("recusa argumentos fora do contrato antes de chamar a API", async () => {
