@@ -1,3 +1,4 @@
+import numpy as np
 from fastapi.testclient import TestClient
 
 from ratatouille_ai_api.main import app
@@ -385,3 +386,8 @@ def test_faixas_macro_invalidas_dao_422():
     assert r.status_code == 422 and "incompatíveis" in r.json()["detail"]
     r = cliente.post("/montador/sessoes", json={"entrada": {**ENTRADA, "criterios_excluidos": [{"criterio": "ácidos"}]}})
     assert r.status_code == 422 and "critério desconhecido" in r.json()["detail"]
+
+
+def test_nan_da_tbca_vira_null():
+    from ratatouille_ai_api.main import _json
+    assert _json({"a": float("nan"), "b": [np.float64("inf"), 1.5]}) == {"a": None, "b": [None, 1.5]}

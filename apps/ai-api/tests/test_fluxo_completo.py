@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+
 from ratatouille_ai_api.integracao_guardiao import (
     IntegracaoGuardiaoInvalida,
     ler_bloco_ficha,
@@ -121,3 +122,46 @@ def test_ficha_fora_da_pasta_e_recusada(matriz_de_teste, tmp_path, monkeypatch):
     monkeypatch.setenv("RATATOUILLE_MATRIZ_POLITICAS", str(matriz))
     r = criar(CADASTRO)
     assert r.status_code == 422 and "fora da pasta" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------- RAG e diagnóstico
+class _Trecho:
+    arquivo, pagina, texto = "fichas/doencas/refluxo.md", 1, "trecho de teste"
+
+
+class _Resultado:
+    trecho, similaridade = _Trecho(), 0.9
+
+
+class _RespostaFalsa:
+    texto, modelo, recusou, citou_fonte = "Resposta de teste [1].", "falso", False, True
+    fontes = (_Resultado(),)
+
+
+def test_rag_ligado_anexa_respostas_sem_mudar_o_plano(matriz_de_teste, monkeypatch):
+    from ratatouille_ai_api import main
+    consultas = []
+    monkeypatch.setattr(main, "_consultor_nutripedia", lambda: lambda c: consultas.append(c) or _RespostaFalsa())
+    r = criar(CADASTRO)
+    assert r.status_code == 200, r.text
+    respostas = r.json()["guardiao"]["respostas_nutripedia"]
+    assert len(respostas) == len(consultas) == 3                 # amendoim, diabetes, refluxo
+    assert respostas[0]["fontes"][0]["documento"] == "fichas/doencas/refluxo.md"
+    assert r.json()["metas_macro"]["faixas_pct"]["carboidrato"] == [45, 55]   # o plano é o mesmo
+
+
+def test_rag_ligado_sem_chave_da_503(matriz_de_teste, monkeypatch):
+    from ratatouille_ai_api import main
+    monkeypatch.setenv("RATATOUILLE_RAG", "1")
+    monkeypatch.setattr(main, "_CONSULTOR_NUTRIPEDIA", None)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr("ratatouille_agents.config.ler_env", lambda *_: {}, raising=False)
+    r = criar(CADASTRO)
+    assert r.status_code == 503
+
+
+def test_diagnostico_mostra_a_configuracao(matriz_de_teste):
+    d = cliente.get("/montador/diagnostico").json()
+    assert d["matriz_de_teste"] is True and d["rag_ligado"] is False
+    assert {"categoria": "Condicao de saude", "declaracao": "Refluxo (DRGE)", "estado": "APROVADA",
+            "ficha": "doencas/refluxo.md"} in d["declaracoes"]

@@ -94,7 +94,11 @@ export function criarFerramentas(cliente: ClienteMontador, sessaoId: string) {
         "sai de todas as opções e trocas a partir de agora e fica salvo no perfil de preferências. Passe só o " +
         "termo que a pessoa disse; não expanda categorias ('ácidos', 'frutas cítricas') em uma lista de alimentos.",
       inputSchema: z.object({
-        termo: z.string().min(2).max(40).describe("o alimento exatamente como a pessoa disse, ex.: limão"),
+        termo: z
+          .string()
+          .min(2)
+          .max(40)
+          .describe("o alimento exatamente como a pessoa disse, ex.: limão"),
       }),
       execute: ({ termo }) => chamar("evitar", { termo }),
     }),
@@ -104,7 +108,11 @@ export function criarFerramentas(cliente: ClienteMontador, sessaoId: string) {
         "A pessoa gosta pouco de um alimento, mas não pediu para tirar (ex.: 'não curto muito batata'). O " +
         "alimento continua permitido e passa a aparecer menos; repetir o pedido diminui mais (até 3 vezes).",
       inputSchema: z.object({
-        termo: z.string().min(2).max(40).describe("o alimento exatamente como a pessoa disse, ex.: batata"),
+        termo: z
+          .string()
+          .min(2)
+          .max(40)
+          .describe("o alimento exatamente como a pessoa disse, ex.: batata"),
       }),
       execute: ({ termo }) => chamar("ver-menos", { termo }),
     }),

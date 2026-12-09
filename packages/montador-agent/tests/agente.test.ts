@@ -145,12 +145,16 @@ describe("agente do Montador", () => {
   });
 
   it("o erro de evitar_alimento volta para a LLM (ela não pode dizer que excluiu)", async () => {
-    const { cliente } = clienteFalso({ evitar: new ErroMontador(422, "termo inválido: 'ácidos e cítricos'") });
+    const { cliente } = clienteFalso({
+      evitar: new ErroMontador(422, "termo inválido: 'ácidos e cítricos'"),
+    });
     const { modelo, prompts } = llmRoteirizada([
       { ferramenta: "evitar_alimento", entrada: { termo: "ácidos e cítricos" } },
       { texto: "Não consegui: me diga quais alimentos você quer evitar." },
     ]);
-    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({ prompt: "tira os ácidos" });
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "tira os ácidos",
+    });
     expect(JSON.stringify(prompts[1])).toContain("termo inválido");
   });
 
@@ -182,7 +186,9 @@ describe("agente do Montador", () => {
       { ferramenta: "opcoes_refeicao", entrada: { refeicao: "lanche_da_tarde" } },
       { texto: "Não há opção de lanche que respeite as restrições do seu perfil." },
     ]);
-    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({ prompt: "e o lanche?" });
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "e o lanche?",
+    });
 
     const segundo = JSON.stringify(prompts[1]);
     expect(segundo).toContain("sem_opcoes_seguras");

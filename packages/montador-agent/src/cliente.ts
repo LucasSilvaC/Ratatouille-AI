@@ -24,7 +24,11 @@ export interface SessaoCriada {
 /** Faixas e metas de macronutrientes em uso (% da energia) e de onde vieram (fichas revisadas do Guardião). */
 export interface MetasMacro {
   origem: "padrao" | "guardiao";
-  faixas_pct: { carboidrato: [number, number]; proteina: [number, number]; gordura: [number, number] };
+  faixas_pct: {
+    carboidrato: [number, number];
+    proteina: [number, number];
+    gordura: [number, number];
+  };
   metas_pct: { carboidrato: number; proteina: number; gordura: number };
   fichas: { motivo?: string; fonte?: string; revisado_por?: string }[];
 }

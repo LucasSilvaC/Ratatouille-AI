@@ -6,6 +6,7 @@ entrada_planejador.schema.json). As rotas são as tarefas que o agente pode puxa
   POST /montador/sessoes                       cria a sessão (entrada + data opcional)
   POST /montador/sessoes/guardiao              cria a sessão a partir de ResultadoGuardiao validado
   POST /montador/sessoes/cadastro              fluxo completo: cadastro → Guardião → adaptador → Planejador
+  GET  /montador/diagnostico                   qual matriz, quais fichas e se o RAG está ligado (para a demo)
   POST /montador/sessoes/{id}/opcoes           as 3 opções de uma refeição
   POST /montador/sessoes/{id}/dia              as 3 opções de todas as refeições do dia
   POST /montador/sessoes/{id}/substitutos      alimentos parecidos com um item, pelo mapa SOM
@@ -148,7 +149,8 @@ class PedidoNovoDia(BaseModel):
 
 
 def _json(x):
-    """Converte o que o Planejador devolve (tipos do numpy e do pandas) em JSON puro."""
+    """Converte o que o Planejador devolve (tipos do numpy e do pandas) em JSON puro. Valores que faltam na
+    TBCA (NaN) e infinitos viram null: o JSON não tem NaN, e a resposta quebraria com erro 500."""
     def padrao(o):
         if isinstance(o, np.generic):
             return o.item()
@@ -157,7 +159,7 @@ def _json(x):
         if isinstance(o, (date,)):
             return o.isoformat()
         return str(o)
-    return json.loads(json.dumps(x, default=padrao))
+    return json.loads(json.dumps(x, default=padrao), parse_constant=lambda _: None)
 
 
 def _sessao(sessao_id: str) -> Planejador:
@@ -221,6 +223,66 @@ def criar_sessao_do_guardiao(pedido: NovaSessaoGuardiao):
     return _executar(criar)
 
 
+_CONSULTOR_NUTRIPEDIA = None
+
+
+def _rag_ligado() -> bool:
+    return os.getenv("RATATOUILLE_RAG") == "1"
+
+
+def _consultor_nutripedia():
+    """Com RATATOUILLE_RAG=1, a função que consulta a Nutripédia (busca nas fichas e PDFs + resposta do
+    Gemini). Carregada uma vez só: o modelo de embeddings e o índice demoram. Sem a variável, None (o
+    Guardião não consulta nada). O RAG só anexa evidências ao resultado: não libera nem bloqueia nada."""
+    global _CONSULTOR_NUTRIPEDIA
+    if not _rag_ligado():
+        return None
+    if _CONSULTOR_NUTRIPEDIA is None:
+        try:
+            from ratatouille_agents.tools.nutripedia import (
+                GeradorGemini,
+                criar_nutripedia,
+                responder,
+            )
+            from ratatouille_agents.tools.nutripedia.config import obter_chave_gemini
+        except ImportError as erro:
+            raise HTTPException(503, "RATATOUILLE_RAG=1, mas as dependências do RAG não estão instaladas: "
+                                     "rode `uv sync --extra rag` em packages/agents") from erro
+        chave = obter_chave_gemini()
+        if not chave:
+            raise HTTPException(503, "RATATOUILLE_RAG=1, mas GEMINI_API_KEY não está definida no ambiente")
+        nutripedia, gerador = criar_nutripedia(), GeradorGemini(chave)
+        _CONSULTOR_NUTRIPEDIA = lambda consulta: responder(nutripedia, gerador, consulta)
+    return _CONSULTOR_NUTRIPEDIA
+
+
+def _respostas_rag(resultado) -> list[dict]:
+    return [r.model_dump(mode="json") for r in resultado.respostas_nutripedia]
+
+
+@app.get("/montador/diagnostico")
+def diagnostico():
+    """Como esta API está configurada: qual matriz de políticas e qual pasta de fichas ela lê, se a matriz é
+    a de teste, se o RAG está ligado e as declarações da matriz com o estado de cada uma. Não expõe chaves."""
+    caminho = integracao_guardiao._caminho_matriz()
+    declaracoes = []
+    try:
+        import csv
+        with caminho.open(encoding="utf-8-sig", newline="") as arquivo:
+            for linha in csv.DictReader(arquivo, delimiter=";"):
+                declaracoes.append({"categoria": (linha.get("Categoria") or "").strip(),
+                                    "declaracao": (linha.get("Declaracao do formulario") or "").strip(),
+                                    "estado": (linha.get("Estado da revisao") or "").strip(),
+                                    "ficha": (linha.get("Ficha aprovada") or "").strip() or None})
+    except OSError:
+        pass
+    return {"matriz_politicas": caminho.name,
+            "matriz_de_teste": bool(os.getenv("RATATOUILLE_MATRIZ_POLITICAS")),
+            "fichas": integracao_guardiao._pasta_fichas().name if os.getenv("RATATOUILLE_FICHAS_DIR") else "reais",
+            "rag_ligado": _rag_ligado(),
+            "declaracoes": declaracoes}
+
+
 @app.post("/montador/sessoes/cadastro")
 def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
     """O fluxo inteiro: o Guardião analisa o cadastro (declarações liberadas só por políticas
@@ -230,10 +292,13 @@ def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
     from ratatouille_agents.agents.guardiao import StatusAtendimento
     from ratatouille_agents.agents.guardiao_api import analisar_cadastro
 
+    consultor = _consultor_nutripedia()        # fora do _executar: o 503 dele não vira 422
+
     def criar():
         catalogo = integracao_guardiao.carregar_politicas_aprovadas()
         resultado = analisar_cadastro(
             pedido.cadastro,
+            consultor_nutripedia=consultor,
             liberado_pela_matriz=integracao_guardiao.liberado_pela_matriz(catalogo),
         )
         if resultado.status_atendimento not in {StatusAtendimento.PERMITIDO, StatusAtendimento.COM_CUIDADOS}:
@@ -242,6 +307,7 @@ def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
                 "justificativa": resultado.justificativa.resumo,
                 "pendencias": [p.descricao for p in resultado.pendencias],
                 "alertas": [a.descricao for a in resultado.alertas],
+                "respostas_nutripedia": _respostas_rag(resultado),
             })
         entrada = integracao_guardiao.entrada_planejador_do_guardiao(
             resultado, data_referencia=pedido.data, politicas_aprovadas=catalogo)
@@ -255,7 +321,9 @@ def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
                 "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "metodo_energia": p.metas["metodo"],
                 "restricoes": sorted(p.avaliador.restricoes), **_avisos(p),
                 "guardiao": {"status_atendimento": resultado.status_atendimento.value,
-                             "justificativa": resultado.justificativa.resumo},
+                             "justificativa": resultado.justificativa.resumo,
+                             "alertas": [a.descricao for a in resultado.alertas],
+                             "respostas_nutripedia": _respostas_rag(resultado)},
                 "entrada_planejador": entrada}
     return _executar(criar)
 
