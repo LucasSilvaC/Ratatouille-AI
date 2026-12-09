@@ -1,9 +1,31 @@
-"""Adaptador com bloqueio explícito entre o resultado do Guardião e o Planejador."""
+"""Adaptador com bloqueio explícito entre o resultado do Guardião e o Planejador.
+
+Além das restrições aprovadas na matriz, a entrada do Planejador leva:
+  * ingredientes_excluidos do ResultadoGuardiao (identificador, motivo e fonte);
+  * o bloco estruturado da ficha que a linha aprovada da matriz aponta (coluna opcional
+    "Ficha aprovada", caminho relativo à pasta de fichas). O bloco fica no topo da ficha,
+    entre duas linhas "---", uma chave por linha, listas em JSON:
+
+        ---
+        excluir_alimentos: ["limão", "laranja"]
+        excluir_criterios: ["frituras"]
+        carboidrato_pct: [45, 55]
+        gordura_pct: [20, 35]
+        revisado_por: Nome de quem revisou
+        ---
+
+    Só vale com revisado_por preenchido; um bloco sem revisão numa ficha aprovada bloqueia
+    a sessão. Ficha sem bloco não acrescenta nada.
+
+Para testar sem mexer na matriz real: RATATOUILLE_MATRIZ_POLITICAS aponta outra matriz e
+RATATOUILLE_FICHAS_DIR outra pasta de fichas.
+"""
 
 from __future__ import annotations
 
 import csv
 import json
+import os
 import re
 import unicodedata
 from datetime import date
@@ -30,6 +52,7 @@ class PoliticaAprovadaGuardiao(BaseModel):
     politica: Literal["ATENDE", "NAO_ATENDE", "INCONCLUSIVO"]
     ids_planejador_aprovados: tuple[str, ...] = ()
     fonte_criterio_aprovacao: str = Field(min_length=1)
+    ficha: str | None = None
 
 
 ChavePolitica = tuple[str, str]
@@ -43,6 +66,21 @@ MATRIZ_POLITICAS = (
     / "guardiao"
     / "matriz_politicas_guardiao.csv"
 )
+FICHAS = (
+    Path(__file__).resolve().parents[4]
+    / "packages"
+    / "agents"
+    / "data"
+    / "nutripedia"
+    / "fichas"
+)
+CHAVES_BLOCO_FICHA = {
+    "excluir_alimentos",
+    "excluir_criterios",
+    "carboidrato_pct",
+    "gordura_pct",
+    "revisado_por",
+}
 CATEGORIAS_MATRIZ = {
     "estilo alimentar": CategoriaConsultaNutripedia.ESTILO_ALIMENTAR.value,
     "alergia": CategoriaConsultaNutripedia.ALERGIA.value,
@@ -70,10 +108,19 @@ def _normalizar_chave(valor: str) -> str:
     return " ".join(sem_acentos.split())
 
 
+def _caminho_matriz() -> Path:
+    return Path(os.environ.get("RATATOUILLE_MATRIZ_POLITICAS") or MATRIZ_POLITICAS)
+
+
+def _pasta_fichas() -> Path:
+    return Path(os.environ.get("RATATOUILLE_FICHAS_DIR") or FICHAS)
+
+
 def carregar_politicas_aprovadas(
-    caminho: Path = MATRIZ_POLITICAS,
+    caminho: Path | None = None,
 ) -> dict[ChavePolitica, PoliticaAprovadaGuardiao]:
     """Lê somente decisões manuais explicitamente aprovadas na matriz."""
+    caminho = caminho or _caminho_matriz()
     politicas: dict[ChavePolitica, PoliticaAprovadaGuardiao] = {}
     with caminho.open(encoding="utf-8-sig", newline="") as arquivo:
         leitor = csv.DictReader(arquivo, delimiter=";")
@@ -137,6 +184,7 @@ def carregar_politicas_aprovadas(
                     f"ID de Planejador inválido na matriz, linha {numero_linha}: {erro}"
                 ) from erro
 
+            ficha = (linha.get("Ficha aprovada") or "").strip() or None
             chave = (categoria, _normalizar_chave(declaracao))
             if chave in politicas:
                 raise IntegracaoGuardiaoInvalida(
@@ -147,8 +195,134 @@ def carregar_politicas_aprovadas(
                 politica=politica,
                 ids_planejador_aprovados=tuple(ids),
                 fonte_criterio_aprovacao=criterio,
+                ficha=ficha,
             )
     return politicas
+
+
+def liberado_pela_matriz(catalogo: CatalogoPoliticas):
+    """Função para o analisar_cadastro: a declaração tem política ATENDE aprovada?"""
+    def liberado(categoria: str, declaracao: str) -> bool:
+        politica = catalogo.get((categoria, _normalizar_chave(declaracao)))
+        return (
+            isinstance(politica, PoliticaAprovadaGuardiao)
+            and politica.estado_revisao == "APROVADA"
+            and politica.politica == "ATENDE"
+            and bool(politica.fonte_criterio_aprovacao.strip())
+        )
+    return liberado
+
+
+def ler_bloco_ficha(caminho: Path) -> dict | None:
+    """O bloco estruturado no topo da ficha, ou None se ela não tem bloco."""
+    linhas = caminho.read_text(encoding="utf-8").splitlines()
+    if not linhas or linhas[0].strip() != "---":
+        return None
+    try:
+        fim = next(i for i in range(1, len(linhas)) if linhas[i].strip() == "---")
+    except StopIteration as erro:
+        raise IntegracaoGuardiaoInvalida(
+            f"bloco da ficha {caminho.name} sem a linha de fechamento ---"
+        ) from erro
+    bloco: dict = {}
+    for numero, linha in enumerate(linhas[1:fim], start=2):
+        if not linha.strip():
+            continue
+        chave, separador, valor = linha.partition(":")
+        chave, valor = chave.strip(), valor.strip()
+        if not separador or chave not in CHAVES_BLOCO_FICHA:
+            raise IntegracaoGuardiaoInvalida(
+                f"linha {numero} do bloco da ficha {caminho.name}: chave desconhecida"
+            )
+        if chave in bloco:
+            raise IntegracaoGuardiaoInvalida(
+                f"linha {numero} do bloco da ficha {caminho.name}: chave repetida"
+            )
+        if chave == "revisado_por":
+            bloco[chave] = valor
+            continue
+        try:
+            lista = json.loads(valor) if valor else []
+        except json.JSONDecodeError as erro:
+            raise IntegracaoGuardiaoInvalida(
+                f"linha {numero} do bloco da ficha {caminho.name}: use uma lista JSON"
+            ) from erro
+        if not isinstance(lista, list):
+            raise IntegracaoGuardiaoInvalida(
+                f"linha {numero} do bloco da ficha {caminho.name}: use uma lista JSON"
+            )
+        if chave.endswith("_pct"):
+            if lista and (
+                len(lista) != 2
+                or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in lista)
+            ):
+                raise IntegracaoGuardiaoInvalida(
+                    f"linha {numero} do bloco da ficha {caminho.name}: use [mínimo, máximo]"
+                )
+        elif not all(isinstance(x, str) and x.strip() for x in lista):
+            raise IntegracaoGuardiaoInvalida(
+                f"linha {numero} do bloco da ficha {caminho.name}: use uma lista de textos"
+            )
+        bloco[chave] = lista
+    return bloco
+
+
+def _campos_da_ficha(declaracao: str, ficha: str) -> dict[str, list]:
+    """O que o bloco da ficha acrescenta à entrada do Planejador."""
+    pasta = _pasta_fichas().resolve()
+    caminho = (pasta / ficha).resolve()
+    if pasta not in caminho.parents or caminho.suffix != ".md":
+        raise IntegracaoGuardiaoInvalida(f"ficha aprovada fora da pasta de fichas: {ficha}")
+    if not caminho.is_file():
+        raise IntegracaoGuardiaoInvalida(f"ficha aprovada não encontrada: {ficha}")
+    bloco = ler_bloco_ficha(caminho)
+    if not bloco:
+        return {}
+    revisado_por = str(bloco.get("revisado_por") or "").strip()
+    if not revisado_por:
+        raise IntegracaoGuardiaoInvalida(
+            f"a ficha {ficha} tem bloco de orientações sem revisado_por; nenhuma sessão foi criada"
+        )
+    campos: dict[str, list] = {
+        "ingredientes_excluidos": [
+            {"identificador": alimento, "motivo": declaracao, "fonte": ficha}
+            for alimento in bloco.get("excluir_alimentos", [])
+        ],
+        "criterios_excluidos": [
+            {"criterio": criterio, "motivo": declaracao, "fonte": ficha}
+            for criterio in bloco.get("excluir_criterios", [])
+        ],
+        "faixas_macro": [],
+    }
+    faixa = {
+        chave: bloco[chave]
+        for chave in ("carboidrato_pct", "gordura_pct")
+        if bloco.get(chave)
+    }
+    if faixa:
+        campos["faixas_macro"].append(
+            {**faixa, "revisado_por": revisado_por, "motivo": declaracao, "fonte": ficha}
+        )
+    return campos
+
+
+MOTIVO_RELACAO = {
+    "DECLARADO_DIRETAMENTE": "declarado pela pessoa",
+    "DERIVADO_VERIFICADO": "derivado verificado pelo Guardião",
+}
+
+
+def _ingrediente_excluido(ingrediente) -> dict:
+    proveniencia = ingrediente.proveniencia
+    fonte = proveniencia.referencia + (
+        f" (versão {proveniencia.versao})" if proveniencia.versao else ""
+    )
+    relacao = getattr(ingrediente.relacao, "value", str(ingrediente.relacao))
+    return {
+        "identificador": ingrediente.identificador,
+        "motivo": MOTIVO_RELACAO.get(relacao, relacao),
+        "fonte": fonte,
+    }
 
 
 def _politica_aprovada(
@@ -195,11 +369,6 @@ def entrada_planejador_do_guardiao(
         raise IntegracaoGuardiaoInvalida(
             f"status {resultado.status_atendimento.value} não permite gerar plano"
         )
-    if resultado.ingredientes_excluidos:
-        raise IntegracaoGuardiaoInvalida(
-            "o Planejador ainda não aplica ingredientes_excluidos; nenhuma sessão foi criada"
-        )
-
     catalogo = (
         carregar_politicas_aprovadas()
         if politicas_aprovadas is None
@@ -211,6 +380,14 @@ def entrada_planejador_do_guardiao(
     ]
     validar_entrada(restricoes=restricoes_resultado)
     restricoes_politicas: list[str] = []
+    campos_fichas: dict[str, list] = {
+        "ingredientes_excluidos": [
+            _ingrediente_excluido(ingrediente)
+            for ingrediente in resultado.ingredientes_excluidos
+        ],
+        "criterios_excluidos": [],
+        "faixas_macro": [],
+    }
 
     declaracoes = (
         (CategoriaConsultaNutripedia.ESTILO_ALIMENTAR.value, [perfil.estilo_alimentar.value]),
@@ -229,6 +406,9 @@ def entrada_planejador_do_guardiao(
                     f"a política para {categoria}: {declaracao} não tem restrição aplicável"
                 )
             restricoes_politicas.extend(politica.ids_planejador_aprovados)
+            if politica.ficha:
+                for campo, itens in _campos_da_ficha(declaracao, politica.ficha).items():
+                    campos_fichas[campo].extend(itens)
 
     ids_aprovados = set(restricoes_politicas)
     nao_aprovadas = set(restricoes_resultado) - ids_aprovados
@@ -302,6 +482,7 @@ def entrada_planejador_do_guardiao(
         "refeicoes": refeicoes,
         "nao_gosta": nao_gosta,
         "avisos": avisos,
+        **{campo: itens for campo, itens in campos_fichas.items() if itens},
     }
 
 

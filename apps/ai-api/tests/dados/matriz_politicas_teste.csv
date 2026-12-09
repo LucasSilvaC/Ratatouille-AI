@@ -1,0 +1,7 @@
+Categoria;Declaracao do formulario;Politica aprovada (manual);IDs Planejador aprovados;Fonte/criterio de aprovacao;Estado da revisao;Ficha aprovada
+Estilo alimentar;onivora;ATENDE;[];SOMENTE TESTE AUTOMATIZADO: não é revisão humana real;APROVADA;
+Alergia;Amendoim;ATENDE;"[""alergia_amendoim""]";SOMENTE TESTE AUTOMATIZADO: não é revisão humana real;APROVADA;
+Condicao de saude;Diabetes tipo 2 / pré-diabetes;ATENDE;[];SOMENTE TESTE AUTOMATIZADO: não é revisão humana real;APROVADA;doencas/diabetes-tipo-2.md
+Condicao de saude;Refluxo (DRGE);ATENDE;[];SOMENTE TESTE AUTOMATIZADO: não é revisão humana real;APROVADA;doencas/refluxo.md
+Condicao de saude;Hipertensão;ATENDE;[];SOMENTE TESTE AUTOMATIZADO: não é revisão humana real;PENDENTE;
+Condicao de saude;Gota / ácido úrico alto;ATENDE;[];SOMENTE TESTE AUTOMATIZADO: não é revisão humana real;APROVADA;doencas/gota.md

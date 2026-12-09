@@ -1,0 +1,123 @@
+"""Fluxo completo: cadastro → Guardião → adaptador → Planejador → opções, com uma matriz e fichas DE TESTE
+(tests/dados). Nada aqui é revisão humana real: a matriz de verdade continua com todas as linhas pendentes."""
+import unicodedata
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from ratatouille_ai_api.integracao_guardiao import (
+    IntegracaoGuardiaoInvalida,
+    ler_bloco_ficha,
+)
+from ratatouille_ai_api.main import app
+
+cliente = TestClient(app)
+DADOS = Path(__file__).parent / "dados"
+CADASTRO = {
+    "data_nascimento": "1990-01-01",
+    "regiao": "Sudeste",
+    "altura_cm": 165,
+    "peso_kg": 62,
+    "sexo_biologico": "F",
+    "atividade_pal": "1.70",
+    "estilo_alimentar": "onivora",
+    "alergias": ["Amendoim"],
+    "intolerancias": [],
+    "condicoes_saude": ["Diabetes tipo 2 / pré-diabetes", "Refluxo (DRGE)"],
+    "refeicoes": ["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"],
+}
+
+
+def sem_acento(t: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", t.lower()) if not unicodedata.combining(c))
+
+
+@pytest.fixture
+def matriz_de_teste(monkeypatch):
+    monkeypatch.setenv("RATATOUILLE_MATRIZ_POLITICAS", str(DADOS / "matriz_politicas_teste.csv"))
+    monkeypatch.setenv("RATATOUILLE_FICHAS_DIR", str(DADOS / "fichas"))
+
+
+def criar(cadastro: dict):
+    return cliente.post("/montador/sessoes/cadastro",
+                        json={"cadastro": cadastro, "data": "2026-12-09", "chave_pessoa": "fluxo"})
+
+
+def test_cadastro_ate_as_opcoes(matriz_de_teste):
+    r = criar(CADASTRO)
+    assert r.status_code == 200, r.text
+    s = r.json()
+    assert s["guardiao"]["status_atendimento"] == "COM_CUIDADOS"
+    assert "alergia_amendoim" in s["restricoes"]
+    # bloco da ficha de diabetes: faixas
+    assert s["metas_macro"]["origem"] == "guardiao"
+    assert s["metas_macro"]["faixas_pct"]["carboidrato"] == [45, 55]
+    assert s["metas_macro"]["fichas"][0]["fonte"] == "doencas/diabetes-tipo-2.md"
+    # bloco da ficha de refluxo: alimento e critério
+    assert {"termo": "limao", "origem": "guardiao", "motivo": "Refluxo (DRGE)",
+            "fonte": "doencas/refluxo.md"} in s["preferencias"]["evitar"]
+    assert s["preferencias"]["criterios_excluidos"][0]["criterio"] == "frituras"
+    assert any("contaminação cruzada" in a for a in s["avisos"])          # o aviso da alergia chega
+    # o dia inteiro respeita tudo
+    dia = cliente.post(f"/montador/sessoes/{s['sessao_id']}/dia").json()
+    for nome, refeicao in dia["refeicoes"].items():
+        assert refeicao["opcoes"], (nome, refeicao.get("motivo"))
+        for op in refeicao["opcoes"]:
+            nomes = " | ".join(sem_acento(i["alimento"]) for i in op["itens"])
+            assert "limao" not in nomes and "frit" not in nomes and "amendoim" not in nomes
+            t = op["totais"]
+            assert 4 * t["carboidrato_g"] / t["energia_kcal"] <= 0.575, nome
+
+
+def test_condicao_sem_aprovacao_fica_pendente(matriz_de_teste):
+    r = criar({**CADASTRO, "condicoes_saude": ["Hipertensão"]})
+    assert r.status_code == 422
+    detalhe = r.json()["detail"]
+    assert detalhe["status_atendimento"] == "PENDENTE"
+    assert any("Hipertensão" in p for p in detalhe["pendencias"])
+
+
+def test_ficha_com_bloco_sem_revisao_bloqueia(matriz_de_teste):
+    r = criar({**CADASTRO, "condicoes_saude": ["Gota / ácido úrico alto"]})
+    assert r.status_code == 422
+    assert "sem revisado_por" in r.json()["detail"]
+
+
+def test_matriz_real_continua_bloqueando(monkeypatch):
+    monkeypatch.delenv("RATATOUILLE_MATRIZ_POLITICAS", raising=False)
+    r = criar({**CADASTRO, "alergias": [], "condicoes_saude": []})
+    assert r.status_code == 422
+    assert "não há política aprovada" in r.json()["detail"]
+
+
+def test_cadastro_invalido_da_422(matriz_de_teste):
+    assert criar({**CADASTRO, "peso_kg": 10}).status_code == 422
+
+
+@pytest.mark.parametrize("texto, mensagem", [
+    ("---\nexcluir_alimentos: limão\nrevisado_por: x\n---\n", "lista JSON"),
+    ("---\ncarboidrato_pct: [45]\nrevisado_por: x\n---\n", "mínimo, máximo"),
+    ("---\nexcluir_tudo: []\n---\n", "chave desconhecida"),
+    ("---\nrevisado_por: x\nrevisado_por: y\n---\n", "chave repetida"),
+    ("---\nrevisado_por: x\n", "fechamento"),
+])
+def test_bloco_mal_formado_e_recusado(tmp_path, texto, mensagem):
+    ficha = tmp_path / "ficha.md"
+    ficha.write_text(texto, encoding="utf-8")
+    with pytest.raises(IntegracaoGuardiaoInvalida, match=mensagem):
+        ler_bloco_ficha(ficha)
+
+
+def test_ficha_sem_bloco_nao_acrescenta_nada(tmp_path):
+    ficha = tmp_path / "ficha.md"
+    ficha.write_text("# Ficha\n\nTexto.\n", encoding="utf-8")
+    assert ler_bloco_ficha(ficha) is None
+
+
+def test_ficha_fora_da_pasta_e_recusada(matriz_de_teste, tmp_path, monkeypatch):
+    matriz = tmp_path / "matriz.csv"
+    texto = (DADOS / "matriz_politicas_teste.csv").read_text(encoding="utf-8")
+    matriz.write_text(texto.replace("doencas/refluxo.md", "../../matriz_politicas_teste.md"), encoding="utf-8")
+    monkeypatch.setenv("RATATOUILLE_MATRIZ_POLITICAS", str(matriz))
+    r = criar(CADASTRO)
+    assert r.status_code == 422 and "fora da pasta" in r.json()["detail"]

@@ -5,6 +5,7 @@ entrada_planejador.schema.json). As rotas são as tarefas que o agente pode puxa
 
   POST /montador/sessoes                       cria a sessão (entrada + data opcional)
   POST /montador/sessoes/guardiao              cria a sessão a partir de ResultadoGuardiao validado
+  POST /montador/sessoes/cadastro              fluxo completo: cadastro → Guardião → adaptador → Planejador
   POST /montador/sessoes/{id}/opcoes           as 3 opções de uma refeição
   POST /montador/sessoes/{id}/dia              as 3 opções de todas as refeições do dia
   POST /montador/sessoes/{id}/substitutos      alimentos parecidos com um item, pelo mapa SOM
@@ -60,6 +61,7 @@ from ratatouille_recommendation.dri import ForaDoEscopo
 from ratatouille_recommendation.planejador import Planejador
 from ratatouille_recommendation.restricoes import EntradaInvalida
 
+from ratatouille_ai_api import integracao_guardiao
 from ratatouille_ai_api.integracao_guardiao import criar_planejador_do_guardiao
 
 Refeicao = Literal["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"]
@@ -105,6 +107,13 @@ class NovaSessaoGuardiao(BaseModel):
             raise ValueError("faixa_imc serializada não corresponde ao cadastro validado")
         resultado["perfil_validado"] = perfil_dados
         return resultado
+
+
+class NovaSessaoCadastro(BaseModel):
+    cadastro: dict = Field(description="o cadastro como o formulário envia (CadastroGuardiao)")
+    data: date | None = None
+    chave_pessoa: str | None = Field(None, description="ID estável do usuário (semente do sorteio)")
+    estado_bandit: dict | None = Field(None, description="o que /estado devolveu numa sessão anterior")
 
 
 class PedidoRefeicao(BaseModel):
@@ -209,6 +218,45 @@ def criar_sessao_do_guardiao(pedido: NovaSessaoGuardiao):
         return {"sessao_id": sessao_id, "data": p.data, "refeicoes": p.refeicoes,
                 "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "metodo_energia": p.metas["metodo"],
                 "restricoes": sorted(p.avaliador.restricoes), **_avisos(p)}
+    return _executar(criar)
+
+
+@app.post("/montador/sessoes/cadastro")
+def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
+    """O fluxo inteiro: o Guardião analisa o cadastro (declarações liberadas só por políticas
+    aprovadas na matriz), o adaptador monta a entrada (restrições, ingredientes, critérios e
+    faixas das fichas aprovadas) e o Planejador cria a sessão. Status que não permite plano: 422
+    com o status, as pendências e os alertas."""
+    from ratatouille_agents.agents.guardiao import StatusAtendimento
+    from ratatouille_agents.agents.guardiao_api import analisar_cadastro
+
+    def criar():
+        catalogo = integracao_guardiao.carregar_politicas_aprovadas()
+        resultado = analisar_cadastro(
+            pedido.cadastro,
+            liberado_pela_matriz=integracao_guardiao.liberado_pela_matriz(catalogo),
+        )
+        if resultado.status_atendimento not in {StatusAtendimento.PERMITIDO, StatusAtendimento.COM_CUIDADOS}:
+            raise HTTPException(422, {
+                "status_atendimento": resultado.status_atendimento.value,
+                "justificativa": resultado.justificativa.resumo,
+                "pendencias": [p.descricao for p in resultado.pendencias],
+                "alertas": [a.descricao for a in resultado.alertas],
+            })
+        entrada = integracao_guardiao.entrada_planejador_do_guardiao(
+            resultado, data_referencia=pedido.data, politicas_aprovadas=catalogo)
+        p = Planejador.da_entrada(entrada, data=pedido.data, chave_pessoa=pedido.chave_pessoa,
+                                  estado_bandit=pedido.estado_bandit)
+        if len(SESSOES) >= MAX_SESSOES:
+            SESSOES.pop(next(iter(SESSOES)))
+        sessao_id = uuid.uuid4().hex
+        SESSOES[sessao_id] = p
+        return {"sessao_id": sessao_id, "data": p.data, "refeicoes": p.refeicoes,
+                "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "metodo_energia": p.metas["metodo"],
+                "restricoes": sorted(p.avaliador.restricoes), **_avisos(p),
+                "guardiao": {"status_atendimento": resultado.status_atendimento.value,
+                             "justificativa": resultado.justificativa.resumo},
+                "entrada_planejador": entrada}
     return _executar(criar)
 
 
