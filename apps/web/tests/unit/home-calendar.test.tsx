@@ -125,3 +125,121 @@ it("generates an empty week and exposes the saved days", async () => {
     politica: "bandit",
   });
 });
+
+it("resolves meal rows dynamically for 5-meal schedules and 3-meal profiles", () => {
+  const fiveMealDay = {
+    id: "day-5",
+    data: "2026-12-30",
+    versao: 1,
+    perfil_versao: 1,
+    precisa_revalidacao: false,
+    regiao: "Sudeste" as const,
+    energia_dia_kcal: 2100,
+    metodo_energia: "anjos" as const,
+    avisos: ["Sem avaliação clínica."],
+    avisos_metas: [
+      "Numa dieta vegana, a meta de vitamina B12 depende de alimentos fortificados ou de suplemento. Converse com um nutricionista.",
+    ],
+    refeicoes: {
+      cafe_da_manha: {
+        refeicao: "Café da manhã",
+        metas: { energia_kcal: 400, proteina_g: 15, fibra_g: 6, sodio_mg_max: 400 },
+        avaliacao: {},
+        sem_opcoes_seguras: false,
+        opcoes: [],
+        posicao_escolhida: null,
+      },
+      lanche_da_manha: {
+        refeicao: "Lanche da manhã",
+        metas: { energia_kcal: 200, proteina_g: 8, fibra_g: 3, sodio_mg_max: 240 },
+        avaliacao: {},
+        sem_opcoes_seguras: false,
+        opcoes: [
+          {
+            itens: [
+              {
+                grupo: "Fruta",
+                codigo: "C0055A",
+                alimento: "Banana prata",
+                gramas: 90,
+                porcao_tipica_g: 90,
+                subtipo: "banana",
+                novidade: false,
+              },
+            ],
+            totais: {
+              energia_kcal: 195,
+              proteina_g: 7.5,
+              carboidrato_g: 32,
+              gordura_g: 3.1,
+              fibra_g: 3.4,
+              sodio_mg: 90,
+              ferro_mg: 1.2,
+              vit_b12_mcg: 0,
+            },
+            percentual_da_meta: {
+              energia: 98,
+              proteina: 94,
+              fibra: 113,
+              sodio_do_limite: 38,
+            },
+            bem_estar: 0.93,
+            nota: 0.9,
+            novidade: false,
+          },
+        ],
+        posicao_escolhida: 0,
+      },
+      almoco: {
+        refeicao: "Almoço",
+        metas: { energia_kcal: 650, proteina_g: 25, fibra_g: 9, sodio_mg_max: 700 },
+        avaliacao: {},
+        sem_opcoes_seguras: false,
+        opcoes: [],
+        posicao_escolhida: null,
+      },
+      lanche_da_tarde: {
+        refeicao: "Lanche da tarde",
+        metas: { energia_kcal: 200, proteina_g: 8, fibra_g: 3, sodio_mg_max: 240 },
+        avaliacao: {},
+        sem_opcoes_seguras: false,
+        opcoes: [],
+        posicao_escolhida: null,
+      },
+      jantar: {
+        refeicao: "Jantar",
+        metas: { energia_kcal: 650, proteina_g: 25, fibra_g: 9, sodio_mg_max: 700 },
+        avaliacao: {},
+        sem_opcoes_seguras: false,
+        opcoes: [],
+        posicao_escolhida: null,
+      },
+    },
+    atualizado_em: null,
+  };
+
+  const { result } = renderHook(() =>
+    useHomeCalendar(
+      {
+        ok: true,
+        data: {
+          ...emptyWeek,
+          semana: { ...emptyWeek.semana, dias: [fiveMealDay] },
+        },
+      },
+      "2026-12-30",
+    ),
+  );
+
+  expect(result.current.meals.map((m) => m.key)).toEqual([
+    "cafe_da_manha",
+    "lanche_da_manha",
+    "almoco",
+    "lanche_da_tarde",
+    "jantar",
+  ]);
+  expect(result.current.details.find((d) => d.key === "lanche_da_manha")?.title).toBe(
+    "Banana prata",
+  );
+  expect(result.current.warnings).toHaveLength(2);
+});

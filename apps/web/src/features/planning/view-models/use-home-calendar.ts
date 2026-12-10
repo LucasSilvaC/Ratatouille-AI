@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   generateWeekAction,
@@ -12,16 +12,45 @@ import {
   shiftWeekIso,
 } from "@/features/planning/model/guardian-preview";
 import {
+  addDaysIso,
   calendarDate,
   calendarIso,
-  calendarMeals,
   dateLabel,
   mealPreview,
+  pickNextMeal,
+  resolveCalendarMeals,
+  waitLabel,
 } from "@/features/planning/model/home-calendar";
+import type { PlanejamentoDiario, RefeicaoChave } from "@/features/planning/model/planning.types";
 import type { InitialWorkspaceInput } from "@/features/planning/view-models/use-planning-workspace";
 
-export function useHomeCalendar(initialData: InitialWorkspaceInput, today: string) {
-  const [workspace, setWorkspace] = useState(initialData.ok ? initialData.data : null);
+function pickNearPlans(
+  dias: readonly PlanejamentoDiario[],
+  today: string,
+  tomorrow: string,
+  current: Record<string, PlanejamentoDiario>,
+): Record<string, PlanejamentoDiario> {
+  const next = { ...current };
+  for (const day of dias) if (day.data === today || day.data === tomorrow) next[day.data] = day;
+  return next;
+}
+
+export function useHomeCalendar(
+  initialData: InitialWorkspaceInput,
+  today: string,
+  accountName: string | null = null,
+) {
+  const [workspace, setWorkspaceState] = useState(initialData.ok ? initialData.data : null);
+  const tomorrow = addDaysIso(today, 1);
+  // Today's and tomorrow's plans are kept even while another week is displayed.
+  const [nearPlans, setNearPlans] = useState(() =>
+    pickNearPlans(initialData.ok ? initialData.data.semana.dias : [], today, tomorrow, {}),
+  );
+
+  function setWorkspace(next: NonNullable<typeof workspace>) {
+    setWorkspaceState(next);
+    setNearPlans((current) => pickNearPlans(next.semana.dias, today, tomorrow, current));
+  }
   const [weekStart, setWeekStart] = useState(
     initialData.ok ? initialData.data.semana.inicio : getWeekStartIso(today),
   );
@@ -34,6 +63,20 @@ export function useHomeCalendar(initialData: InitialWorkspaceInput, today: strin
   const profile = workspace?.perfilEnvelope.perfil;
   const canGenerate = !!profile && profile.avaliacao.status !== "BLOQUEIA";
   const [notice, setNotice] = useState("");
+  const [expandedMeal, setExpandedMeal] = useState<RefeicaoChave | null>(null);
+  const [mealFilter, setMealFilter] = useState<RefeicaoChave | "todas">("todas");
+  // Client clock only: set after mount so server and client render the same markup.
+  const [nowMinutes, setNowMinutes] = useState<number | null>(null);
+
+  useEffect(() => {
+    const tick = () => {
+      const now = new Date();
+      setNowMinutes(now.getHours() * 60 + now.getMinutes());
+    };
+    tick();
+    const timer = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   async function generate() {
     if (!canGenerate || busy || !workspace) return;
@@ -90,11 +133,50 @@ export function useHomeCalendar(initialData: InitialWorkspaceInput, today: strin
     }
   }
 
+  async function openMeal(dateIso: string, key: RefeicaoChave) {
+    await selectDate(dateIso);
+    setExpandedMeal(key);
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document
+      .getElementById("home-day-overview")
+      ?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }
+
   const days = getWeekDays(weekStart);
   const daysByDate = new Map(workspace?.semana.dias.map((day) => [day.data, day]));
   const selectedDay = daysByDate.get(selectedDate);
+  const meals = resolveCalendarMeals(workspace?.semana.dias ?? [], profile);
+  const details = meals.map(({ key, label, tint, emoji, hour }) => ({
+    ...mealPreview(selectedDay, key),
+    label,
+    tint,
+    emoji,
+    hour,
+  }));
+  const nextPick =
+    nowMinutes === null
+      ? null
+      : pickNextMeal(
+          resolveCalendarMeals(Object.values(nearPlans), profile),
+          nearPlans[today],
+          nearPlans[tomorrow],
+          nowMinutes,
+        );
+  const nextMeal = nextPick && {
+    ...mealPreview(nearPlans[nextPick.dateIso], nextPick.slot.key),
+    dateIso: nextPick.dateIso,
+    label: nextPick.slot.label,
+    emoji: nextPick.slot.emoji,
+    hour: nextPick.slot.hour,
+    tint: nextPick.slot.tint,
+    now: nextPick.when === "agora",
+    wait: waitLabel(nextPick),
+  };
+  const plannedKcal = details.reduce((sum, item) => sum + (item.kcal ?? 0), 0);
+  const targetKcal = Math.round(selectedDay?.energia_dia_kcal ?? 0);
   return {
     workspace,
+    meals,
     weekStart,
     selectedDate,
     selectedDay,
@@ -134,17 +216,30 @@ export function useHomeCalendar(initialData: InitialWorkspaceInput, today: strin
       label: dateLabel(iso, { weekday: "short" }),
       number: dateLabel(iso, { day: "2-digit" }),
       fullLabel: dateLabel(iso, { weekday: "long", day: "numeric", month: "long" }),
-      meals: calendarMeals.map(({ key, label, tint }) => ({
+      meals: meals.map(({ key, label, tint, emoji }) => ({
         ...mealPreview(daysByDate.get(iso), key),
         label,
         tint,
+        emoji,
       })),
     })),
-    details: calendarMeals.map(({ key, label, tint }) => ({
-      ...mealPreview(selectedDay, key),
-      label,
-      tint,
-    })),
+    details,
+    isToday: selectedDate === today,
+    greetingName: profile?.cadastro.nome?.trim() || accountName,
+    nextMeal,
+    clockReady: nowMinutes !== null,
+    dayEnergy: {
+      planned: plannedKcal,
+      target: targetKcal,
+      percent: targetKcal > 0 ? Math.min(100, Math.round((plannedKcal / targetKcal) * 100)) : 0,
+    },
+    expandedMeal,
+    toggleMeal: (key: RefeicaoChave) =>
+      setExpandedMeal((current) => (current === key ? null : key)),
+    openMeal,
+    mealFilter,
+    setMealFilter,
+    visibleMeals: meals.filter((meal) => mealFilter === "todas" || meal.key === mealFilter),
     warnings: [...new Set([...(selectedDay?.avisos ?? []), ...(selectedDay?.avisos_metas ?? [])])],
     profileBlocked: profile?.avaliacao.status === "BLOQUEIA",
   };

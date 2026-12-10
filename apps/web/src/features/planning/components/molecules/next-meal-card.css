@@ -1,0 +1,39 @@
+.next-meal-card__live {
+  position: relative;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.next-meal-card__live::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primary);
+  content: "";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .next-meal-card {
+    animation: next-meal-in 520ms var(--ease-out) 120ms backwards;
+  }
+
+  .next-meal-card__live::after {
+    animation: next-meal-live 1.6s ease-out infinite;
+  }
+}
+
+@keyframes next-meal-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+@keyframes next-meal-live {
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}

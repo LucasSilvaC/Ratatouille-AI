@@ -13,9 +13,10 @@ import { ptBR } from "react-day-picker/locale";
 
 import { Button } from "@/components/atoms/button";
 import { Calendar } from "@/components/atoms/calendar";
-import { FoodBackground } from "@/components/atoms/food-background";
 import { LoadingIndicator } from "@/components/molecules/loading-indicator";
-import { HomeDayDetails } from "@/features/planning/components/organisms/home-day-details";
+import { JuiceGlass } from "@/features/planning/components/atoms/juice-glass";
+import { NextMealCard } from "@/features/planning/components/molecules/next-meal-card";
+import { HomeDayOverview } from "@/features/planning/components/organisms/home-day-overview";
 import { HomeWeekBoard } from "@/features/planning/components/organisms/home-week-board";
 import { useHomeCalendar } from "@/features/planning/view-models/use-home-calendar";
 import type { InitialWorkspaceInput } from "@/features/planning/view-models/use-planning-workspace";
@@ -27,40 +28,74 @@ interface PlanningHomeProps {
 }
 
 export function PlanningHome({ initialData, username, today }: PlanningHomeProps) {
-  const vm = useHomeCalendar(initialData, today);
+  const vm = useHomeCalendar(initialData, today, username);
   return (
-    <main className="mx-auto max-w-[1600px] space-y-6 px-4 py-7 md:px-8 md:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1>{username ? `Olá, ${username}!` : "Olá! Que bom ter você por aqui."}</h1>
-          <p className="text-muted-foreground mt-2">
-            Sua semana à mesa começa aqui. Veja o que vem por aí.
-          </p>
+    <main>
+      <JuiceGlass />
+      <section
+        className="text-primary-foreground flex min-h-[calc(100svh-97px)] items-center"
+        aria-labelledby="home-hero-heading"
+      >
+        <div className="mx-auto grid w-full max-w-[1600px] items-center gap-12 px-6 py-20 md:px-12 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <p className="mb-4 text-sm font-semibold tracking-[0.2em] uppercase opacity-90">
+              Sua cozinha inteligente
+            </p>
+            <h1 id="home-hero-heading" className="max-w-3xl text-4xl leading-tight md:text-6xl">
+              {vm.greetingName ? `Olá, ${vm.greetingName}!` : "Olá! Que bom ter você por aqui."}
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed opacity-95 md:text-xl">
+              Sua semana à mesa começa aqui. Refeições planejadas para você, um dia de cada vez.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <a
+                href="#semana"
+                className="bg-background text-foreground inline-flex min-h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold shadow-lg transition-transform hover:-translate-y-0.5"
+              >
+                <CalendarDays size={18} aria-hidden="true" />
+                Ver minha semana
+              </a>
+              <Link
+                href="/formulario"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full border border-current/40 px-6 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/10"
+              >
+                Meu perfil alimentar <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+          {vm.clockReady && vm.workspace && (
+            <NextMealCard
+              meal={vm.nextMeal}
+              disabled={vm.busy}
+              onOpen={() => vm.nextMeal && void vm.openMeal(vm.nextMeal.dateIso, vm.nextMeal.key)}
+              emptyHref={vm.canGenerate ? "#semana" : "/formulario"}
+              emptyLabel={
+                vm.canGenerate ? "Gerar meu planejamento" : "Preencher meu perfil alimentar"
+              }
+            />
+          )}
         </div>
-        <Link
-          href="/formulario"
-          className="text-primary inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline"
-        >
-          Meu perfil alimentar <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      </div>
+      </section>
 
       <section
-        className="relative isolate overflow-hidden rounded-2xl p-3 md:p-6"
+        id="semana"
+        className="mx-auto max-w-[1600px] scroll-mt-4 space-y-8 px-4 py-12 md:px-8 md:py-16"
         aria-labelledby="home-calendar-heading"
       >
-        <FoodBackground variant="suco" interactive={false} />
-        <div className="text-primary-foreground mb-5 flex items-center gap-3 px-2 pt-2">
-          <CalendarDays className="size-6" aria-hidden="true" />
-          <div>
-            <h2 id="home-calendar-heading" className="text-2xl">
-              Seu planejamento semanal
-            </h2>
-            <p className="mt-1 text-sm">Um dia de cada vez, a semana toda à vista.</p>
-          </div>
+        <div>
+          <h2 id="home-calendar-heading" className="text-primary-foreground text-3xl">
+            Seu planejamento semanal
+          </h2>
+          <p className="text-primary-foreground mt-2 opacity-90">
+            Um dia de cada vez, a semana toda à vista.
+          </p>
         </div>
-        <div className="bg-card grid min-w-0 overflow-hidden rounded-xl border lg:grid-cols-[280px_minmax(0,1fr)]">
-          <aside className="border-b p-4 lg:border-r lg:border-b-0" aria-label="Escolher período">
+        <HomeDayOverview vm={vm} />
+        <div className="grid min-w-0 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <aside
+            aria-label="Escolher período"
+            className="bg-card self-start rounded-2xl border p-4 shadow-sm"
+          >
             <button
               type="button"
               id="home-calendar-toggle"
@@ -110,7 +145,10 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
               </nav>
             </div>
           </aside>
-          <div className="min-w-0" aria-busy={vm.busy}>
+          <div
+            className="bg-card min-w-0 overflow-hidden rounded-2xl border shadow-sm"
+            aria-busy={vm.busy}
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
               <h3 className="text-base font-semibold tabular-nums" aria-live="polite">
                 {vm.weekLabel}
@@ -223,7 +261,6 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
           </div>
         </div>
       </section>
-      <HomeDayDetails vm={vm} />
     </main>
   );
 }

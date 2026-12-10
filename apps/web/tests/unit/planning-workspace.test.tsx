@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as actions from "@/features/planning/actions/planning.action";
 import { PlanningWorkspace } from "@/features/planning/components/pages/planning-workspace";
@@ -85,7 +85,7 @@ function makeMeal(label: string, food: string): RefeicaoPlanejada {
 }
 
 function makeDay(dateIso: string, versao = 1): PlanejamentoDiario {
-  const refeicoes: Record<RefeicaoChave, RefeicaoPlanejada> = {
+  const refeicoes: Partial<Record<RefeicaoChave, RefeicaoPlanejada>> = {
     cafe_da_manha: makeMeal("Café da manhã", "Queijo minas"),
     almoco: makeMeal("Almoço", "Frango grelhado"),
     lanche: makeMeal("Lanche", "Iogurte natural"),
@@ -166,6 +166,8 @@ beforeEach(() => {
   );
 });
 
+afterEach(cleanup);
+
 describe("PlanningWorkspace UI", () => {
   it("blocks generation on live Guardian preview for pregnant/DM1 and enables flow when valid", async () => {
     const user = userEvent.setup();
@@ -197,11 +199,11 @@ describe("PlanningWorkspace UI", () => {
     expect(generateBtn).toBeEnabled();
 
     await user.click(screen.getByLabelText("Estou gestante"));
-    expect(screen.getByText("BLOQUEIA")).toBeInTheDocument();
+    expect(screen.getByText("Guardião bloqueou a geração.")).toBeInTheDocument();
     expect(generateBtn).toBeDisabled();
 
     await user.click(screen.getByLabelText("Estou gestante"));
-    expect(screen.getByText("ATENDE")).toBeInTheDocument();
+    expect(screen.getByText("Guardião liberou seu cadastro.")).toBeInTheDocument();
     expect(generateBtn).toBeEnabled();
 
     await user.type(screen.getByLabelText("Nome"), "Ana");
@@ -307,5 +309,141 @@ describe("PlanningWorkspace UI", () => {
       }),
     );
     expect(await screen.findByText("Ovo cozido")).toBeInTheDocument();
+  });
+
+  it("alerts on stale plans (precisa_revalidacao), surfaces Sem opções seguras, handles 409 conflict in swap dialog, and supports single-day generation and deletion", async () => {
+    const user = userEvent.setup();
+    const staleDay: PlanejamentoDiario = {
+      ...makeDay("2026-12-07", 4),
+      precisa_revalidacao: true,
+      refeicoes: {
+        cafe_da_manha: makeMeal("Café da manhã", "Pão francês"),
+        lanche_da_manha: {
+          refeicao: "Lanche da manhã",
+          metas: { energia_kcal: 200, proteina_g: 8, fibra_g: 3, sodio_mg_max: 240 },
+          avaliacao: {},
+          sem_opcoes_seguras: true,
+          motivo: "Nenhuma combinação vegana segura para esta meta.",
+          opcoes: [],
+          posicao_escolhida: null,
+        },
+        almoco: makeMeal("Almoço", "Frango grelhado"),
+        lanche_da_tarde: makeMeal("Lanche da tarde", "Banana prata"),
+        jantar: makeMeal("Jantar", "Peixe assado"),
+      },
+    };
+
+    vi.mocked(actions.loadSubstitutesAction).mockResolvedValue({
+      ok: true,
+      data: {
+        original: {
+          grupo: "proteina",
+          codigo: "C0001A",
+          alimento: "Frango grelhado",
+          gramas: 120,
+          porcao_tipica_g: 100,
+          subtipo: "ave",
+        },
+        gaveta_no_mapa: [1, 2],
+        substitutos: [
+          {
+            codigo: "C0009Z",
+            nome: "Tofu grelhado",
+            motivo: "Equivalente",
+            distancia_no_mapa: 0,
+            por_100g: { kcal: 140, nutriscore: "A" },
+            comum: true,
+            gramas: 130,
+            bem_estar_depois: 0.95,
+          },
+        ],
+        barrados_pela_trava: 1,
+      },
+    });
+    vi.mocked(actions.swapIngredientAction).mockResolvedValueOnce({
+      ok: false,
+      code: "conflict",
+      message: "Os dados foram atualizados em outra ação. Recarregue antes de tentar novamente.",
+    });
+    vi.mocked(actions.deleteDayAction).mockResolvedValueOnce({
+      ok: true,
+      data: undefined,
+    });
+    vi.mocked(actions.generateWeekAction).mockResolvedValueOnce({
+      ok: true,
+      data: {
+        inicio: "2026-12-07",
+        fim: "2026-12-13",
+        dias: [{ ...staleDay, precisa_revalidacao: false, versao: 1 }],
+      },
+    });
+
+    render(
+      <PlanningWorkspace
+        initialData={{
+          ok: true,
+          data: {
+            perfilEnvelope: { existe: true, perfil: savedProfile },
+            semana: { inicio: "2026-12-07", fim: "2026-12-13", dias: [staleDay] },
+          },
+        }}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Seu perfil ou restrições mudaram desde a geração desta semana/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Nenhuma combinação vegana segura para esta meta."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Lanche da manhã" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Lanche da tarde" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Trocar Frango grelhado" }));
+    expect(await screen.findByText("Tofu grelhado")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Aplicar troca" }));
+    expect(
+      await screen.findByText(/Os dados foram atualizados em outra ação/i),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Fechar" }));
+
+    await user.click(screen.getByRole("button", { name: "Remover dia" }));
+    await waitFor(() => expect(actions.deleteDayAction).toHaveBeenCalledWith("2026-12-07", 4));
+    expect(await screen.findByText("Nenhum planejamento salvo para este dia")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Gerar planejamento para/i }));
+    await waitFor(() =>
+      expect(actions.generateWeekAction).toHaveBeenCalledWith({
+        data_inicio: "2026-12-07",
+        quantidade_dias: 1,
+        politica: "bandit",
+      }),
+    );
+  });
+
+  it("blocks incomplete 4-meal selection in Cadastro form and enables 5-meal schedule", async () => {
+    const user = userEvent.setup();
+    render(
+      <PlanningWorkspace
+        initialData={{
+          ok: true,
+          data: {
+            perfilEnvelope: { existe: false, perfil: null },
+            semana: { inicio: "2026-12-07", fim: "2026-12-13", dias: [] },
+          },
+        }}
+      />,
+    );
+
+    const generateBtn = screen.getByRole("button", { name: "Salvar e gerar semana (7 dias)" });
+    expect(generateBtn).toBeEnabled();
+
+    await user.click(screen.getByRole("checkbox", { name: "Lanche da manhã" }));
+    expect(screen.getByText("Guardião bloqueou a geração.")).toBeInTheDocument();
+    expect(generateBtn).toBeDisabled();
+
+    await user.click(screen.getByRole("checkbox", { name: "Lanche da tarde" }));
+    expect(screen.getByText("Guardião liberou seu cadastro.")).toBeInTheDocument();
+    expect(generateBtn).toBeEnabled();
   });
 });

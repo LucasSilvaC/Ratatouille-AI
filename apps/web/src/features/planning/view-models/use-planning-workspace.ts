@@ -11,6 +11,7 @@ import {
   saveProfileAction,
   swapIngredientAction,
 } from "../actions/planning.action";
+import { METODO_ENERGIA_PADRAO } from "../model/catalog";
 import {
   avaliarCadastroLocal,
   emptyCadastroForm,
@@ -71,7 +72,7 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
   const [naoMisturar, setNaoMisturar] = useState<[TipoNaoMisturar, TipoNaoMisturar][]>(
     () => initialPerfil?.nao_misturar ?? [],
   );
-  const [metodo, setMetodo] = useState<MetodoEnergia>(() => initialPerfil?.metodo ?? "anjos");
+  const metodo: MetodoEnergia = METODO_ENERGIA_PADRAO;
   const [politica, setPolitica] = useState<PoliticaPlanejador>("bandit");
   const [daysByDate, setDaysByDate] = useState<Record<string, PlanejamentoDiario>>(initialDays);
 
@@ -90,7 +91,6 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     if (saved) {
       setForm(saved.cadastro);
       setNaoMisturar(saved.nao_misturar);
-      setMetodo(saved.metodo);
     }
   }
 
@@ -139,7 +139,7 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     return saved;
   }
 
-  async function generateWeek(startDate = weekStart) {
+  async function generateWeek(startDate = weekStart): Promise<boolean> {
     setBusyAction("generate-week");
     setError("");
     setNotice("");
@@ -151,7 +151,7 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     setBusyAction(null);
     if (!result.ok) {
       setError(result.message);
-      return;
+      return false;
     }
     const merged = indexDays(result.data.dias);
     setDaysByDate((prev) => ({ ...prev, ...merged }));
@@ -159,12 +159,13 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     setSelectedDate(result.data.dias[0]?.data ?? result.data.inicio);
     setActiveTab("semana");
     setNotice("Cardápio da semana gerado e salvo no servidor.");
+    return true;
   }
 
-  async function saveProfileAndGenerateWeek() {
+  async function saveProfileAndGenerateWeek(): Promise<boolean> {
     const saved = await saveProfile();
-    if (!saved || saved.avaliacao.status === "BLOQUEIA") return;
-    await generateWeek(weekStart);
+    if (!saved || saved.avaliacao.status === "BLOQUEIA") return false;
+    return generateWeek(weekStart);
   }
 
   async function generateSingleDay(dateIso: string) {
@@ -298,7 +299,6 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     naoMisturar,
     setNaoMisturar,
     metodo,
-    setMetodo,
     politica,
     setPolitica,
     daysByDate,

@@ -1,0 +1,145 @@
+.meal-plate {
+  --tilt: 0deg;
+  --lift: 0px;
+  --flip: 0deg;
+  position: relative;
+  display: block;
+  width: 3.25rem;
+  height: 3.25rem;
+  perspective: 520px;
+}
+
+@media (min-width: 640px) {
+  .meal-plate {
+    width: 4rem;
+    height: 4rem;
+  }
+}
+
+.meal-plate[data-served="true"] {
+  --flip: 180deg;
+}
+
+.meal-plate__body {
+  position: absolute;
+  inset: 0;
+  transform: translateY(var(--lift)) rotateX(var(--tilt)) rotateY(var(--flip));
+  transform-style: preserve-3d;
+}
+
+.meal-plate__face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  backface-visibility: hidden;
+}
+
+/* Empty plate: rim and well, food only as a faint outline. */
+.meal-plate__face--empty {
+  border: 1px solid var(--border);
+  background: radial-gradient(circle, var(--card) 0 50%, var(--muted) 52% 64%, var(--card) 66%);
+  color: var(--control);
+}
+
+.meal-plate__face--served {
+  border: 1.5px solid var(--tone);
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--tone) 22%, var(--card)) 0 50%,
+    var(--tone) 52% 58%,
+    var(--card) 60%
+  );
+  color: var(--tone-ink);
+  transform: rotateY(180deg);
+}
+
+.meal-plate__shadow {
+  position: absolute;
+  right: 12%;
+  bottom: -6px;
+  left: 12%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(40 30 15 / 18%);
+  filter: blur(3px);
+  transform: scaleX(var(--shadow-scale, 1));
+}
+
+.meal-plate__steam {
+  position: absolute;
+  top: 6px;
+  left: 44%;
+  display: none;
+  width: 3px;
+  height: 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tone-ink) 45%, transparent);
+}
+
+.meal-plate__steam--late {
+  left: 56%;
+}
+
+/* Hover and focus come from the whole option (label), not just the plate. */
+.meal-option:hover .meal-plate,
+.meal-option:has(:focus-visible) .meal-plate {
+  --tilt: 18deg;
+  --lift: -3px;
+  --shadow-scale: 0.82;
+}
+
+.meal-option:has(:focus-visible) .meal-plate__body {
+  border-radius: 999px;
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .meal-plate__body {
+    transition: transform 560ms var(--ease-out);
+  }
+
+  .meal-plate__shadow {
+    transition: transform 560ms var(--ease-out);
+  }
+
+  [data-served="true"] .meal-plate__food {
+    animation: meal-serve 420ms var(--ease-out) 260ms backwards;
+  }
+
+  [data-served="true"][data-hot="true"] .meal-plate__steam {
+    display: block;
+    opacity: 0;
+    animation: meal-steam 2.2s ease-out 600ms infinite;
+  }
+
+  [data-served="true"][data-hot="true"] .meal-plate__steam--late {
+    animation-delay: 1.5s;
+  }
+}
+
+@keyframes meal-serve {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.5);
+  }
+  70% {
+    transform: translateY(1px) scale(1.12);
+  }
+}
+
+@keyframes meal-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scaleY(0.6);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scaleY(1.2);
+  }
+}

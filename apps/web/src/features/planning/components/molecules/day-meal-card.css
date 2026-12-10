@@ -1,0 +1,28 @@
+@media (prefers-reduced-motion: no-preference) {
+  .day-meal-card__panel {
+    animation: day-meal-open var(--duration-medium) var(--ease-out);
+  }
+
+  .day-meal-card__panel li {
+    animation: day-meal-open var(--duration-medium) var(--ease-out) backwards;
+  }
+
+  .day-meal-card__panel li:nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .day-meal-card__panel li:nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .day-meal-card__panel li:nth-child(n + 4) {
+    animation-delay: 120ms;
+  }
+}
+
+@keyframes day-meal-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

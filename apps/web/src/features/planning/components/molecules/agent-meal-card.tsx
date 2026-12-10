@@ -137,6 +137,12 @@ export function AgentMealCard({
               <span>Gord: {currentOption.totais.gordura_g.toFixed(1)} g</span>
               <span>Fibra: {currentOption.totais.fibra_g.toFixed(1)} g</span>
               <span>Sódio: {Math.round(currentOption.totais.sodio_mg)} mg</span>
+              {typeof currentOption.totais.ferro_mg === "number" && (
+                <span>Ferro: {currentOption.totais.ferro_mg.toFixed(1)} mg</span>
+              )}
+              {typeof currentOption.totais.vit_b12_mcg === "number" && (
+                <span>B12: {currentOption.totais.vit_b12_mcg.toFixed(2)} mcg</span>
+              )}
             </div>
             {!compact && (
               <div className="flex items-center justify-between gap-2 pt-1">

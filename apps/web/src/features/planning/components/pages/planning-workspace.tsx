@@ -38,13 +38,10 @@ export function PlanningWorkspace({ initialData }: { initialData: InitialWorkspa
           <CadastroFormSection
             form={vm.form}
             naoMisturar={vm.naoMisturar}
-            metodo={vm.metodo}
             preview={vm.guardianPreview}
-            savedMetas={vm.profile?.metas ?? null}
             busyAction={vm.busyAction}
             onChangeForm={vm.setForm}
             onChangeNaoMisturar={vm.setNaoMisturar}
-            onChangeMetodo={vm.setMetodo}
             onSaveProfile={() => void vm.saveProfile()}
             onSaveAndGenerate={() => void vm.saveProfileAndGenerateWeek()}
           />
