@@ -1,0 +1,76 @@
+/* Full-scale gradient, revealed up to the current value with clip-path (no layout animation). */
+.pal-meter__fill {
+  background: linear-gradient(
+    90deg,
+    var(--anil) 0%,
+    var(--herb) 24%,
+    var(--sunflower) 48%,
+    var(--primary) 82%
+  );
+  clip-path: inset(0 calc(100% - var(--pal-pct)) 0 0 round 999px);
+}
+
+/* The track spans the meter, so translateX(%) maps the value onto its width. */
+.pal-meter__track {
+  transform: translateX(var(--pal-pct));
+}
+
+.pal-meter__thumb {
+  transform: translate(-50%, -50%);
+}
+
+/* The real (invisible) range input: its 40px thumb travels exactly over the meter. */
+.pal-meter__input {
+  margin: 0;
+  appearance: none;
+  background: transparent;
+}
+
+.pal-meter__input::-webkit-slider-thumb {
+  width: 2.5rem;
+  height: 2.5rem;
+  appearance: none;
+}
+
+.pal-meter__input::-moz-range-thumb {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+}
+
+.pal-meter__input:focus-visible ~ .pal-meter__track .pal-meter__thumb {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.pal-meter__input:active ~ .pal-meter__track .pal-meter__thumb {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pal-meter__fill {
+    transition: clip-path var(--duration-fast) var(--ease-out);
+  }
+
+  .pal-meter__track {
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+
+  .pal-meter__thumb {
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      border-color var(--duration-medium) var(--ease-out),
+      color var(--duration-medium) var(--ease-out);
+  }
+
+  .pal-meter__desc {
+    animation: pal-desc-in var(--duration-medium) var(--ease-out);
+  }
+}
+
+@keyframes pal-desc-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
