@@ -89,4 +89,27 @@ para RAG" do Drive do grupo. A monografia de graduação sobre vegetarianismo qu
 de fora, por não ser publicação revisada. O PDF escaneado de alimentos funcionais
 passou por OCR (EasyOCR, em português) e entra no índice pela versão com texto.
 
-Com 48 PDFs e 50 fichas, o índice tem 5.276 trechos, 229 deles das fichas.
+## Acrescentados depois: lacunas apontadas na avaliação do Guardião
+
+A avaliação do Guardião listou condições sem bibliografia suficiente (documento "Faltas da
+bibliografia específica do RAG", no Drive do grupo). A Natália reuniu PDFs para elas; estes
+entraram na pasta:
+
+| Arquivo                                                                                          | Condição          |
+| ------------------------------------------------------------------------------------------------ | ----------------- |
+| `ABCD Arq Bras Cir Dig - Sindrome disfagica 2007.pdf`                                            | Disfagia          |
+| `ACT Rio Preto - Anemia ferropriva causas sintomas tratamento e prevencao 2022 (monografia).pdf` | Anemia ferropriva |
+| `BJIHS - Retocolite ulcerativa revisao narrativa 2025.pdf`                                       | Retocolite        |
+| `BRASPEN - Posicionamento cirurgia bariatrica e metabolica 2025.pdf`                             | Pós-bariátrica    |
+| `MS - PCDT Retocolite ulcerativa 2024 (ajuste 2025).pdf`                                         | Retocolite        |
+| `Rev Bras Hipertens - Essencial do diagnostico ao tratamento da hipertensao 2021.pdf`            | Hipertensão       |
+| `SBC - Diretriz brasileira de dislipidemias e prevencao da aterosclerose 2025.pdf`               | Dislipidemia      |
+| `SBC - I Diretriz sobre consumo de gorduras e saude cardiovascular 2013.pdf`                     | Dislipidemia      |
+| `SBN - Diretriz brasileira de nefrolitiase J Bras Nefrol 2025.pdf`                               | Cálculo renal     |
+| `SES-SP - Manual de orientacao clinica hipertensao arterial 2011.pdf`                            | Hipertensão       |
+
+Ficaram de fora: os PCDTs de anemia, dislipidemia e fenilcetonúria, que já estavam na pasta; o
+material da Pfizer sobre retocolite, por ser promocional; e as páginas do StatPearls
+(nefrolitíase, disfagia) e do PMC (pós-bariátrica) impressas como PDF.
+
+Com 58 PDFs e 50 fichas, o índice tem 8.757 trechos, 229 deles das fichas.

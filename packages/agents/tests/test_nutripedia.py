@@ -203,6 +203,7 @@ def test_prompt_numera_trechos_com_fonte(nutripedia):
     assert "[1] (celiaca.pdf, página 1)" in prompt
     assert "[2] (" in prompt
     assert FRASE_RECUSA in prompt
+    assert "Resumo:" in prompt and "sobrescrito" in prompt
     assert prompt.rstrip().endswith("RESPOSTA:")
 
 
@@ -219,8 +220,11 @@ def test_detecta_recusa(texto, esperado):
 
 
 def test_detecta_citacao():
-    assert citou_fonte("Sim, contém [2][4].")
+    assert citou_fonte("Resumo: sim, contém¹².")
+    assert citou_fonte("Pode haver contaminação⁴.")
+    assert citou_fonte("Sim, contém [2][4].")  # formato antigo continua aceito
     assert not citou_fonte("Sim, contém.")
+    assert not citou_fonte("Contém 1 g por porção.")
 
 
 class _Resposta:
