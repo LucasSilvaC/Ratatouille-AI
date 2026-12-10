@@ -12,7 +12,21 @@ import type {
 
 const regiaoSchema = z.enum(["Brasil", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]);
 const metodoSchema = z.enum(["anjos", "eer2023"]);
-const refeicaoChaveSchema = z.enum(["cafe_da_manha", "almoco", "lanche", "jantar"]);
+const refeicaoChaveSchema = z.enum([
+  "cafe_da_manha",
+  "lanche_da_manha",
+  "almoco",
+  "lanche",
+  "lanche_da_tarde",
+  "jantar",
+]);
+const refeicaoProgramadaSchema = z.enum([
+  "cafe_da_manha",
+  "lanche_da_manha",
+  "almoco",
+  "lanche_da_tarde",
+  "jantar",
+]);
 const tipoNaoMisturarSchema = z.enum(["carne", "ave", "peixe", "frutos_do_mar", "laticinio"]);
 const grupoAlimentoSchema = z.enum(["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]);
 
@@ -59,7 +73,11 @@ const avaliacaoSchema = z.object({
 const metasRefeicaoSchema = z.object({
   energia_kcal: z.number(),
   proteina_g: z.number(),
+  carboidrato_g: z.number().optional(),
+  gordura_g: z.number().optional(),
   fibra_g: z.number(),
+  ferro_mg: z.number().optional(),
+  vit_b12_mcg: z.number().optional(),
   sodio_mg_max: z.number(),
 });
 
@@ -89,6 +107,8 @@ const entradaSchema = z.object({
   nao_misturar: z.array(z.tuple([tipoNaoMisturarSchema, tipoNaoMisturarSchema])),
   nao_gosta: z.array(z.string()),
   avisos: z.array(z.string()),
+  refeicoes: z.array(refeicaoProgramadaSchema).optional(),
+  refeicoes_por_dia: z.union([z.literal(3), z.literal(5)]).optional(),
 });
 
 const perfilSchema = z.object({
@@ -129,11 +149,16 @@ const opcaoRefeicaoSchema = z.object({
     gordura_g: z.number(),
     fibra_g: z.number(),
     sodio_mg: z.number(),
+    ferro_mg: z.number().nullable().optional(),
+    vit_b12_mcg: z.number().nullable().optional(),
   }),
   percentual_da_meta: z.object({
     energia: z.number().nullable(),
     proteina: z.number().nullable(),
+    carboidrato: z.number().nullable().optional(),
     fibra: z.number().nullable(),
+    ferro: z.number().nullable().optional(),
+    vit_b12: z.number().nullable().optional(),
     sodio_do_limite: z.number().nullable(),
   }),
   bem_estar: z.number(),
@@ -183,7 +208,7 @@ const substitutosSchema = z.object({
       nome: z.string(),
       motivo: z.string(),
       distancia_no_mapa: z.number(),
-      por_100g: z.record(z.string(), z.number()),
+      por_100g: z.record(z.string(), z.union([z.number(), z.string(), z.null()])),
       comum: z.boolean(),
       gramas: z.number(),
       bem_estar_depois: z.number(),

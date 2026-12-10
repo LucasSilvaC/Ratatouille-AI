@@ -8,7 +8,10 @@ export type PoliticaPlanejador = "bandit" | "fixa" | "aleatoria";
 
 export type StatusGuardiao = "ATENDE" | "PARCIAL" | "BLOQUEIA";
 
-export type RefeicaoChave = "cafe_da_manha" | "almoco" | "lanche" | "jantar";
+export type RefeicaoChave =
+  "cafe_da_manha" | "lanche_da_manha" | "almoco" | "lanche" | "lanche_da_tarde" | "jantar";
+
+export type RefeicaoProgramada = Exclude<RefeicaoChave, "lanche">;
 
 export type GrupoAlimento = "proteina" | "carboidrato" | "leguminosa" | "legumes" | "fruta";
 
@@ -57,7 +60,11 @@ export interface AvaliacaoGuardiao {
 export interface MetasRefeicao {
   energia_kcal: number;
   proteina_g: number;
+  carboidrato_g?: number;
+  gordura_g?: number;
   fibra_g: number;
+  ferro_mg?: number;
+  vit_b12_mcg?: number;
   sodio_mg_max: number;
 }
 
@@ -87,6 +94,8 @@ export interface EntradaPlanejador {
   nao_misturar: [TipoNaoMisturar, TipoNaoMisturar][];
   nao_gosta: string[];
   avisos: string[];
+  refeicoes?: RefeicaoProgramada[];
+  refeicoes_por_dia?: 3 | 5;
 }
 
 export interface PerfilPlanejador {
@@ -125,12 +134,17 @@ export interface TotaisOpcao {
   gordura_g: number;
   fibra_g: number;
   sodio_mg: number;
+  ferro_mg?: number | null;
+  vit_b12_mcg?: number | null;
 }
 
 export interface PercentualMeta {
   energia: number | null;
   proteina: number | null;
+  carboidrato?: number | null;
   fibra: number | null;
+  ferro?: number | null;
+  vit_b12?: number | null;
   sodio_do_limite: number | null;
 }
 
@@ -179,7 +193,7 @@ export interface SubstitutoAlimento {
   nome: string;
   motivo: string;
   distancia_no_mapa: number;
-  por_100g: Record<string, number>;
+  por_100g: Record<string, number | string | null>;
   comum: boolean;
   gramas: number;
   bem_estar_depois: number;

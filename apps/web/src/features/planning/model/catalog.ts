@@ -3,15 +3,18 @@ import type {
   MetodoEnergia,
   PoliticaPlanejador,
   RefeicaoChave,
+  RefeicaoProgramada,
   RegiaoBrasil,
   TipoNaoMisturar,
 } from "./planning.types";
+
+export type NivelAtividade = "inativo" | "pouco_ativo" | "ativo" | "muito_ativo";
 
 export interface PalFaixa {
   min: number;
   max: number;
   nome: string;
-  atividade: string;
+  atividade: NivelAtividade;
   desc: string;
 }
 
@@ -50,6 +53,20 @@ export function faixaPal(valor: number): PalFaixa {
   return (
     PAL_FAIXAS.find((faixa) => valor <= faixa.max + 1e-9) ?? PAL_FAIXAS[PAL_FAIXAS.length - 1]!
   );
+}
+
+export const PAL_MIN = PAL_FAIXAS[0]!.min;
+export const PAL_MAX = PAL_FAIXAS[PAL_FAIXAS.length - 1]!.max;
+
+/** Position of a PAL value along the scale, from 0 to 100. */
+export function percentualPal(valor: number): number {
+  const ratio = (valor - PAL_MIN) / (PAL_MAX - PAL_MIN);
+  return Math.min(100, Math.max(0, ratio * 100));
+}
+
+/** Representative value of a band, used when the user picks the band instead of dragging. */
+export function valorCentralPal(faixa: PalFaixa): number {
+  return Math.round(((faixa.min + faixa.max) / 2) * 100) / 100;
 }
 
 export const REGIOES: readonly RegiaoBrasil[] = [
@@ -188,14 +205,44 @@ export const CONDICOES: readonly CondicaoCatalogo[] = [
   { id: "gota", label: "Gota / ácido úrico alto", status: "PARCIAL" },
 ];
 
-export const REFEICOES_CADASTRO: readonly { id: string; label: string }[] = [
+export type RefeicaoCadastroId = "cafe" | "lanche_manha" | "almoco" | "lanche_tarde" | "jantar";
+
+export const REFEICOES_CADASTRO: readonly { id: RefeicaoCadastroId; label: string }[] = [
   { id: "cafe", label: "Café da manhã" },
   { id: "lanche_manha", label: "Lanche da manhã" },
   { id: "almoco", label: "Almoço" },
   { id: "lanche_tarde", label: "Lanche da tarde" },
   { id: "jantar", label: "Jantar" },
-  { id: "ceia", label: "Ceia" },
 ];
+
+export const REFEICOES_CADASTRO_PARA_AGENTE: Record<string, RefeicaoProgramada> = {
+  cafe: "cafe_da_manha",
+  lanche_manha: "lanche_da_manha",
+  almoco: "almoco",
+  lanche_tarde: "lanche_da_tarde",
+  jantar: "jantar",
+};
+
+export const REFEICOES_PRINCIPAIS_IDS = ["cafe", "almoco", "jantar"] as const;
+export const REFEICOES_COMPLETAS_IDS = [
+  "cafe",
+  "lanche_manha",
+  "almoco",
+  "lanche_tarde",
+  "jantar",
+] as const;
+
+export type PlanoRefeicoes = "principais" | "completas" | "incompleto";
+
+/** Which meal plan a selection forms; the Guardian accepts only the 3 main or all 5 meals. */
+export function classificarRefeicoes(ids: readonly string[]): PlanoRefeicoes {
+  const escolhidas = new Set(ids);
+  const formaPlano = (alvo: readonly string[]) =>
+    escolhidas.size === alvo.length && alvo.every((id) => escolhidas.has(id));
+  if (formaPlano(REFEICOES_PRINCIPAIS_IDS)) return "principais";
+  if (formaPlano(REFEICOES_COMPLETAS_IDS)) return "completas";
+  return "incompleto";
+}
 
 export const NAO_MISTURAR_PARES: readonly {
   id: string;
@@ -210,8 +257,10 @@ export const NAO_MISTURAR_PARES: readonly {
 
 export const REFEICOES_AGENTE: readonly { key: RefeicaoChave; label: string }[] = [
   { key: "cafe_da_manha", label: "Café da manhã" },
+  { key: "lanche_da_manha", label: "Lanche da manhã" },
   { key: "almoco", label: "Almoço" },
   { key: "lanche", label: "Lanche" },
+  { key: "lanche_da_tarde", label: "Lanche da tarde" },
   { key: "jantar", label: "Jantar" },
 ];
 
@@ -228,10 +277,8 @@ export const GRUPOS_ALIMENTO_MAP: Record<string, GrupoAlimento> = {
   fruta: "fruta",
 };
 
-export const METODOS_ENERGIA: readonly { id: MetodoEnergia; label: string }[] = [
-  { id: "anjos", label: "Anjos (TMB × PAL exato — padrão para adultos no Brasil)" },
-  { id: "eer2023", label: "DRI EER 2023 (enquadra PAL na categoria da DRI)" },
-];
+/** Energy method is not user-selectable: the web app always uses Anjos (TMB × PAL). */
+export const METODO_ENERGIA_PADRAO: MetodoEnergia = "anjos";
 
 export const POLITICAS_PLANEJADOR: readonly { id: PoliticaPlanejador; label: string }[] = [
   { id: "bandit", label: "Personalizada (LinUCB)" },

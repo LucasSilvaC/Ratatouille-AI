@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { traduzirRefeicoesCadastro } from "@/features/planning/model/guardian-preview";
 import { authService } from "@/server/auth-composition";
 import {
   PlanningApiError,
@@ -30,7 +31,14 @@ const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const regiaoSchema = z.enum(["Brasil", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]);
 const metodoSchema = z.enum(["anjos", "eer2023"]);
 const politicaSchema = z.enum(["bandit", "fixa", "aleatoria"]);
-const refeicaoChaveSchema = z.enum(["cafe_da_manha", "almoco", "lanche", "jantar"]);
+const refeicaoChaveSchema = z.enum([
+  "cafe_da_manha",
+  "lanche_da_manha",
+  "almoco",
+  "lanche",
+  "lanche_da_tarde",
+  "jantar",
+]);
 const grupoAlimentoSchema = z.enum(["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]);
 const tipoNaoMisturarSchema = z.enum(["carne", "ave", "peixe", "frutos_do_mar", "laticinio"]);
 
@@ -52,7 +60,9 @@ const salvarPerfilSchema = z.object({
     intolerancias: z.array(z.string()),
     intolerancia_outra: z.string().max(120),
     condicoes_saude: z.array(z.string()),
-    refeicoes: z.array(z.string()).min(1),
+    refeicoes: z.array(z.string()).refine((items) => traduzirRefeicoesCadastro(items) !== null, {
+      message: "Selecione as 3 refeições principais ou as 5 refeições completas.",
+    }),
     nao_gosta: z.string().max(300),
   }),
   nao_misturar: z.array(z.tuple([tipoNaoMisturarSchema, tipoNaoMisturarSchema])),

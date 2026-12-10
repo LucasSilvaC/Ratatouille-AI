@@ -4,6 +4,9 @@ import {
   ESTILOS,
   faixaPal,
   INTOLERANCIAS,
+  REFEICOES_CADASTRO_PARA_AGENTE,
+  REFEICOES_COMPLETAS_IDS,
+  REFEICOES_PRINCIPAIS_IDS,
   SCHEMA_RESTRICOES,
   SINONIMOS_TEXTO_LIVRE,
 } from "./catalog";
@@ -12,6 +15,7 @@ import type {
   CadastroForm,
   EntradaPlanejador,
   MetodoEnergia,
+  RefeicaoProgramada,
   TipoNaoMisturar,
 } from "./planning.types";
 
@@ -104,6 +108,23 @@ export function emptyCadastroForm(): CadastroForm {
   };
 }
 
+export function traduzirRefeicoesCadastro(
+  refeicoes: readonly string[],
+): RefeicaoProgramada[] | null {
+  if (refeicoes.length !== 3 && refeicoes.length !== 5) return null;
+  const unicas = new Set(refeicoes);
+  if (unicas.size !== refeicoes.length) return null;
+  const esperado = refeicoes.length === 3 ? REFEICOES_PRINCIPAIS_IDS : REFEICOES_COMPLETAS_IDS;
+  if (!esperado.every((id) => unicas.has(id))) return null;
+  const traduzidas: RefeicaoProgramada[] = [];
+  for (const id of refeicoes) {
+    const mapeada = REFEICOES_CADASTRO_PARA_AGENTE[id];
+    if (!mapeada) return null;
+    traduzidas.push(mapeada);
+  }
+  return traduzidas;
+}
+
 export function avaliarCadastroLocal(
   cadastro: CadastroForm,
   naoMisturar: [TipoNaoMisturar, TipoNaoMisturar][] = [],
@@ -124,8 +145,13 @@ export function avaliarCadastroLocal(
   if (!Number.isFinite(cadastro.pal) || cadastro.pal < 1.4 || cadastro.pal > 2.4) {
     pendencias.push("PAL deve estar entre 1,40 e 2,40.");
   }
+  const refeicoesTraduzidas = traduzirRefeicoesCadastro(cadastro.refeicoes);
   if (!cadastro.refeicoes.length) {
     pendencias.push("Selecione ao menos uma refeição.");
+  } else if (!refeicoesTraduzidas) {
+    pendencias.push(
+      "Selecione as 3 refeições principais (café, almoço e jantar) ou as 5 refeições completas (incluindo lanches da manhã e da tarde).",
+    );
   }
 
   const gestante = cadastro.sexo === "F" && cadastro.gestante;
@@ -260,7 +286,7 @@ export function avaliarCadastroLocal(
   ];
 
   const entrada: EntradaPlanejador | null =
-    status === "BLOQUEIA" || idade === null
+    status === "BLOQUEIA" || idade === null || !refeicoesTraduzidas
       ? null
       : {
           ...(cadastro.nome.trim() ? { nome: cadastro.nome.trim().slice(0, 60) } : {}),
@@ -279,6 +305,7 @@ export function avaliarCadastroLocal(
           nao_misturar: naoMisturar,
           nao_gosta: limparListaLocal(cadastro.nao_gosta),
           avisos,
+          refeicoes: refeicoesTraduzidas,
         };
 
   return {
