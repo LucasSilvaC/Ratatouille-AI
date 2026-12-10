@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/atoms/button";
+import { MainNav } from "@/components/molecules/main-nav";
 import { logoutAction } from "@/server/presentation/auth/account.action";
 
 export function AppHeader({ children }: { children?: ReactNode }) {
@@ -27,6 +28,7 @@ export function AppHeader({ children }: { children?: ReactNode }) {
           </span>
         </Link>
         <div className="flex flex-wrap items-center gap-2">
+          <MainNav />
           {children}
           <form action={logoutAction}>
             <Button type="submit" variant="ghost" size="sm" className="cursor-pointer">
