@@ -7,12 +7,24 @@ autorais e o índice é recriado a partir dos PDFs e das fichas. As fichas e as 
 | --------- | --------------------------------------------------------------- | ------- |
 | `pdfs/`   | PDFs da bibliografia e das fontes das fichas (copie do Drive)   | Não     |
 | `fichas/` | [Fichas](fichas/README.md) escritas pelo grupo                  | Sim     |
+| `pcdt/`   | 396 PCDTs do Conitec já convertidos para Markdown               | Sim     |
 | `indice/` | `trechos.json`, `vetores.npy` e `origem.json`, gerados sozinhos | Não     |
 
-PDFs e fichas entram na busca.
+PDFs, fichas e PCDTs entram na busca.
 
-Para usar outra pasta, defina `NUTRIPEDIA_DADOS` com o caminho que contém `pdfs/`, `fichas/`
-e `indice/`. O índice é recriado sozinho quando entra ou sai um PDF ou uma ficha muda.
+Para usar outra pasta, defina `NUTRIPEDIA_DADOS` com o caminho que contém `pdfs/`, `fichas/`,
+`pcdt/` e `indice/`. O índice é recriado sozinho quando entra ou sai um PDF, ou quando uma
+ficha ou um PCDT muda.
+
+## PCDTs do Conitec
+
+`pcdt/` traz os Protocolos Clínicos e Diretrizes Terapêuticas do Ministério da Saúde, coletados
+do [site do Conitec](https://www.gov.br/conitec/pt-br/assuntos/avaliacao-de-tecnologias-em-saude/protocolos-clinicos-e-diretrizes-terapeuticas/pcdt)
+e convertidos para Markdown pelo Luís. A primeira linha de cada arquivo guarda a URL de origem.
+Cada título vira uma seção, e cada trecho começa com o nome do protocolo e o da seção
+(ex.: "PCDT Sobrepeso e obesidade em adultos. 4. DIAGNÓSTICO: ..."). Links, imagens, tabelas
+e seções curtas são limpos antes de entrar no índice. Índices gerados por outras ferramentas
+(como `.faiss_index/`) não vão para o Git.
 
 ## Bibliografia usada na avaliação atual
 

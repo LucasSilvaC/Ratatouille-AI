@@ -24,6 +24,7 @@ from ratatouille_agents.tools.nutripedia.trechos import (
     carregar_indice,
     carregar_ou_criar_indice,
     dividir_em_trechos,
+    ler_documentos_markdown,
     ler_fichas,
     salvar_indice,
 )
@@ -146,6 +147,56 @@ def test_indice_e_recriado_quando_entra_uma_ficha(tmp_path):
                                    encoding="utf-8")
     carregar_ou_criar_indice(pdfs, indice, modelo, fichas)
     assert modelo.chamadas == 3  # ficha editada também recria
+
+
+PCDT = """<!-- source: https://www.gov.br/conitec/pcdt-exemplo.pdf -->
+
+###### PORTARIA Nº 1, DE 1 DE JANEIRO DE 2020
+
+Aprova o protocolo. Texto curto.
+
+# PROTOCOLO CLÍNICO E DIRETRIZES TERAPÊUTICAS DA DOENÇA CELÍACA
+
+#### 1. TRATAMENTO
+
+O tratamento é a [dieta isenta de glúten](https://exemplo.gov.br/dieta) por toda a vida, com
+leitura de rótulos. ![figura](imagem.png)
+
+| Alimento | Pode? |
+| --- | --- |
+| Arroz | Sim, é naturalmente isento de glúten |
+
+###### Ficha catalográfica
+
+curta
+"""
+
+
+def test_pcdt_vira_trechos_com_o_nome_do_protocolo(tmp_path):
+    pasta = tmp_path / "pcdt"
+    pasta.mkdir()
+    (pasta / "7.md").write_text(PCDT, encoding="utf-8")
+    trechos = ler_documentos_markdown(pasta)
+    assert len(trechos) == 1  # portaria e ficha catalográfica são curtas demais
+    trecho = trechos[0]
+    assert trecho.arquivo == "pcdt/7.md"
+    assert trecho.texto.startswith("PCDT Doença celíaca. 1. TRATAMENTO: O tratamento é a dieta isenta")
+    for sujeira in ("](", "http", "|", "---", "<!--", "imagem.png"):
+        assert sujeira not in trecho.texto
+    assert "Arroz Sim, é naturalmente isento de glúten" in trecho.texto
+
+
+def test_indice_inclui_pcdt_e_recria_quando_entra_um(tmp_path):
+    pdfs, indice, fichas, pcdt = (tmp_path / n for n in ("pdfs", "indice", "fichas", "pcdt"))
+    for pasta in (pdfs, fichas, pcdt):
+        pasta.mkdir()
+    (fichas / "ovo.md").write_text(FICHA, encoding="utf-8")
+    modelo = ModeloEmLote()
+    carregar_ou_criar_indice(pdfs, indice, modelo, fichas, pcdt)
+    (pcdt / "7.md").write_text(PCDT, encoding="utf-8")
+    trechos, _ = carregar_ou_criar_indice(pdfs, indice, modelo, fichas, pcdt)
+    assert modelo.chamadas == 2
+    assert {t.arquivo for t in trechos} == {"fichas/ovo.md", "pcdt/7.md"}
 
 
 # ---------- busca ----------
