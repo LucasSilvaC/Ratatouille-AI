@@ -202,6 +202,41 @@ def test_indice_inclui_pcdt_e_recria_quando_entra_um(tmp_path):
 # ---------- busca ----------
 
 
+FICHAS_DE_BUSCA = [
+    Trecho("fichas/estilos/onivora.md", 1, "Alimentação onívora. O que é: come alimentos de origem vegetal e animal."),
+    Trecho("fichas/doencas/diabetes-tipo-1.md", 1, "Diabetes tipo 1. O que é: o corpo não produz insulina."),
+    Trecho("fichas/doencas/diabetes-tipo-2.md", 1, "Diabetes tipo 2 e pré-diabetes. O que evitar: ultraprocessados."),
+    Trecho("fichas/doencas/diabetes-gestacional.md", 1, "Diabetes gestacional. O que é: diabetes na gravidez."),
+    Trecho("fichas/intolerancias/frutose.md", 1, "Intolerância à frutose. O que excluir: mel e xarope de milho."),
+    Trecho("fichas/intolerancias/frutos-do-mar.md", 1, "Intolerância a frutos do mar. O que excluir: camarão."),
+]
+
+
+@pytest.fixture
+def com_fichas():
+    trechos = TRECHOS + FICHAS_DE_BUSCA
+    modelo = ModeloFalso()
+    return Nutripedia(trechos, np.array([modelo.encode(t.texto) for t in trechos]), modelo)
+
+
+@pytest.mark.parametrize(("consulta", "esperadas"), [
+    ("Quais orientações a bibliografia apresenta para estilo alimentar: onivora?", ["fichas/estilos/onivora.md"]),
+    ("condição de saúde: Diabetes tipo 1", ["fichas/doencas/diabetes-tipo-1.md"]),
+    ("Diabetes tipo 2 / pré-diabetes", ["fichas/doencas/diabetes-tipo-2.md"]),
+    ("intolerância: Frutose", ["fichas/intolerancias/frutose.md"]),
+    ("Qual hormônio está envolvido no diabetes?", []),  # 3 fichas empatadas: ambíguo
+    ("A aveia contém gluten?", []),
+])
+def test_fichas_citadas_pelo_nome(com_fichas, consulta, esperadas):
+    assert com_fichas.fichas_citadas(consulta) == esperadas
+
+
+def test_ficha_citada_vem_primeiro_na_busca_hibrida(com_fichas):
+    resultados = com_fichas.buscar_hibrida("Orientações de alimentação e gluten para estilo alimentar: onívora", k=3)
+    assert resultados[0].trecho.arquivo == "fichas/estilos/onivora.md"
+    assert len({r.indice for r in resultados}) == 3  # sem repetir trechos
+
+
 def test_tokenizar_ignora_palavras_curtas_e_caixa():
     assert tokenizar("A Aveia é de 2 tipos") == ["aveia", "tipos"]
 
