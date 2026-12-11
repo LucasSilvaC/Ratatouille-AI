@@ -33,7 +33,11 @@ RESTRICAO = {
                                  r"\bperu\b|\bpato\b|chester|figado|charque|carne seca|" + _PORCO),
     "sem_lactose": ("alergeno_leite", 0, r"\bleite|queijo|manteiga|iogurte|requeijao|creme de leite"),
     "alergia_ovo": ("alergeno_ovos", 0, r"\bovo|maionese|omelete"),
-    "celiaco": ("alergeno_gluten", 0, r"trigo|\bpao\b|macarrao|biscoito|aveia|cevada|centeio"),
+    # além das palavras do cereal: preparações com trigo que a TBCA nem sempre marca (quibe, tabule, cuscuz
+    # marroquino de semolina, empanados) e cereais de composição desconhecida ("cereais, mistura p/ mingau")
+    "celiaco": ("alergeno_gluten", 0, r"trigo|\bpao\b|macarrao|biscoito|aveia|cevada|centeio|quibe|kibe|tabule|"
+                                      r"semolina|marroquino|bulgur|empanad|milanesa|torrada|granola|\bcereais\b|"
+                                      r"\bbolo\b|pizza|esfiha|coxinha|pastel|panqueca|bruaca|lasanha|nhoque"),
     "alergia_amendoim": ("alergeno_amendoim", 0, r"amendoim|pacoca|pe de moleque"),
     "alergia_castanhas": ("alergeno_castanhas_nozes", 0, r"castanha|\bnoz|nozes|amendoa|avela|pistache|macadamia|"
                                                          r"pecan"),

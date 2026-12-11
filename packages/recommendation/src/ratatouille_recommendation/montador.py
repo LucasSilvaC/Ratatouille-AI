@@ -300,6 +300,8 @@ class MontadorIngredientes:
         nucleo = filtrado if len(filtrado) else nucleo                       # se esvaziar, fica como estava
         if vetar_item is not None:
             ok = nucleo[[not vetar_item(r) for _, r in nucleo.iterrows()]]
+            if ok.empty:                 # ex.: vegano no café, onde as proteínas da POF são todas animais
+                ok = self._do_grupo_em_outras_refeicoes(grupo, refeicao, vetar_item, no_prato)
             if ok.empty:
                 return nucleo.head(total).assign(novidade=False).reset_index(drop=True)
             nucleo = ok
@@ -330,6 +332,21 @@ class MontadorIngredientes:
             da_div = pd.concat([da_div, self._sortear(resto, n_sortear - len(da_div) - len(da_cauda), rng)])
         t = pd.concat([populares.assign(novidade=False), da_cauda.assign(novidade=True), da_div.assign(novidade=True)])
         return t.drop_duplicates("codigo").reset_index(drop=True)
+
+    def _do_grupo_em_outras_refeicoes(self, grupo, refeicao, vetar_item, no_prato):
+        """Quando as restrições tiram todo o grupo desta refeição: os alimentos permitidos do mesmo grupo nas
+        outras refeições (e na camada de diversidade), dos mais comidos para os menos, sem repetir."""
+        fontes = [self.d[(self.d.grupo == grupo) & (self.d.refeicao != refeicao)]]
+        if len(self.diversidade):
+            fontes.append(self.diversidade[self.diversidade.grupo == grupo])
+        outros = pd.concat(fontes)
+        outros = self._so_tipos_da_refeicao(no_prato(outros), grupo, refeicao)
+        if outros.empty:
+            return outros
+        if "vezes" in outros:
+            outros = outros.sort_values("vezes", ascending=False)
+        outros = outros.drop_duplicates("codigo")
+        return outros[[not vetar_item(r) for _, r in outros.iterrows()]]
 
     @staticmethod
     def _so_tipos_comuns(tabela, grupo):

@@ -51,6 +51,14 @@ PESOS_BEM_ESTAR = {"energia": 0.15, "carboidrato": 0.15, "proteina": 0.10, "fibr
 MICRONUTRIENTES = {"ferro_mg": "ferro_mg", "vit_b12_mcg": "vit_b12_mcg"}     # coluna do prato: meta da refeição
 NUTRISCORE = {"A": 1.0, "B": 0.75, "C": 0.5, "D": 0.25, "E": 0.0}
 DESCONTO_FRITURA = 0.2      # por item frito, na nota de qualidade
+# Na nota final (que ordena as opções), além do bem-estar: o Guia Alimentar pede evitar frituras e
+# embutidos. O bem-estar vale até 1, então 0,3 por fritura e 1,0 por embutido mudam a ordem de verdade.
+PENALIDADE_FRITURA = 0.3
+PENALIDADE_EMBUTIDO = 1.0
+EMBUTIDO = re.compile(r"linguica|salsich|presunto|mortadela|calabresa|salame|\bbacon|apresuntado|toucinho|"
+                      r"torresmo|hamburguer, bovino|nuggets|peito de peru|blanquet|churrasquinho misto")
+LEGUMINOSA_BASE = re.compile(r"feijao|lentilha|grao de bico|grao-de-bico|homus|hommus|ervilha|\bfava|"
+                             r"soja, grao|\bsoja\b")
 PENALIDADE_VER_MENOS = 0.4  # por nível, na nota de cada opção que traz o alimento (o bem-estar vale até 1)
 NIVEL_MAX_VER_MENOS = 3
 MAX_PEDIDOS = 30            # termos em evitar e em ver menos, cada um
@@ -148,6 +156,16 @@ class AvaliadorIngredientes:
         """O alimento cita o termo? Palavra inteira no começo ("ostra" não pega "amostras")."""
         return bool(re.search(r"\b" + re.escape(termo), nome)) or termo in id_base.split("|")
 
+    @staticmethod
+    def _penalidade_qualidade(itens_por_opcao) -> np.ndarray:
+        """Desconto na nota por fritura e por embutido em cada opção (a qualidade do bem-estar já desconta
+        um pouco; aqui o desconto é grande o bastante para mudar a ordem)."""
+        def desconto(itens):
+            nomes = [sem_acento(i["alimento"]) for i in itens]
+            return (PENALIDADE_FRITURA * sum("frit" in n for n in nomes)
+                    + PENALIDADE_EMBUTIDO * sum(bool(EMBUTIDO.search(n)) for n in nomes))
+        return np.array([desconto(itens) for itens in itens_por_opcao], dtype=float)
+
     def _penalidade_ver_menos(self, itens_por_opcao) -> np.ndarray:
         if not self.ver_menos:
             return np.zeros(len(itens_por_opcao))
@@ -194,6 +212,12 @@ class AvaliadorIngredientes:
             if m is None and tipos:                    # a combinação junta um par proibido
                 par = par_proibido(set().union(*(tipos.get(c, set()) for c in cods)), self.nao_misturar)
                 m = f"não misturar: {par[0]} e {par[1]}" if par else None
+            if m is None and itens is not None:
+                nomes = [sem_acento(itens.loc[c, "descricao"]) for c in cods if c in itens.index]
+                bases = [LEGUMINOSA_BASE.search(n).group(0).replace("-", " ") for n in nomes
+                         if LEGUMINOSA_BASE.search(n)]
+                if len(bases) != len(set(bases)):
+                    m = "a mesma leguminosa duas vezes no prato"
             if m is None and sodio > SODIO_VETO * meta_sodio:
                 m = f"sódio acima de {SODIO_VETO:g} × o limite da refeição ({meta_sodio:.0f} mg)"
             motivos.append(m)
@@ -295,13 +319,16 @@ class AvaliadorIngredientes:
             nota = ok.bem_estar.to_numpy()
         else:
             nota = self.rng.random(len(ok))
-        nota = nota - self._penalidade_ver_menos(ok.itens)
+        nota = nota - self._penalidade_ver_menos(ok.itens) - self._penalidade_qualidade(ok.itens)
         ordem = np.argsort(-nota)
         cods = ok.codigos.to_numpy()
         tipo = lambda g: [next((i["subtipo"] for i in it if i["grupo"] == g), "") for it in ok.itens]
         item = lambda g: [next((i["codigo"] for i in it if i["grupo"] == g), "") for it in ok.itens]
         prot, carb = tipo("proteina"), item("carboidrato")
         ja_hoje = set(proteinas_do_dia)
+        # embutido só entra na última passada (quando não há outra opção para completar as 3): a regra de
+        # variedade abaixo vem antes da nota, e sem isso uma calabresa entra só por ser "outro tipo de proteína"
+        embutido = np.array([any(EMBUTIDO.search(sem_acento(i["alimento"])) for i in it) for it in ok.itens])
         escolhidas: list[int] = []
         # variedade, do mais exigente ao menos: alimentos diferentes, proteína de outro tipo (e, antes de tudo,
         # de um tipo que não apareceu hoje), outro carboidrato
@@ -311,7 +338,7 @@ class AvaliadorIngredientes:
             for i in ordem:
                 if len(escolhidas) == 3:
                     break
-                if i in escolhidas or (novo_hoje and prot[i] in ja_hoje):
+                if i in escolhidas or (novo_hoje and prot[i] in ja_hoje) or (embutido[i] and minimo > 0):
                     continue
                 if all(len(cods[i] - cods[j]) >= minimo and (not prot_dif or prot[i] != prot[j])
                        and (not carb_dif or carb[i] != carb[j]) for j in escolhidas):

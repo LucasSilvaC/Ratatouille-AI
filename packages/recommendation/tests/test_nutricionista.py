@@ -103,7 +103,8 @@ def test_variedade_de_proteina_nas_opcoes_e_no_dia():
     comb = p.avaliador.avaliar(p._combinacoes["jantar"], "jantar", p.metas["refeicoes"]["jantar"])
     cabem = {next(i["subtipo"] for i in it if i["grupo"] == "proteina")
              for it in comb[comb.motivo_veto.isna()].itens}
-    novos_possiveis = cabem - set(tipos("almoco"))
+    # embutido não conta: ele só entra quando não há outra opção (revisão dos cronogramas)
+    novos_possiveis = cabem - set(tipos("almoco")) - {"embutido"}
     assert len(set(tipos("jantar")) - set(tipos("almoco"))) >= min(3, len(novos_possiveis))
 
 
