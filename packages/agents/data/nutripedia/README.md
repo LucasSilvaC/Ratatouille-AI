@@ -124,4 +124,5 @@ Ficaram de fora: os PCDTs de anemia, dislipidemia e fenilcetonúria, que já est
 material da Pfizer sobre retocolite, por ser promocional; e as páginas do StatPearls
 (nefrolitíase, disfagia) e do PMC (pós-bariátrica) impressas como PDF.
 
-Com 58 PDFs e 50 fichas, o índice tem 8.757 trechos, 229 deles das fichas.
+Com 58 PDFs, 50 fichas e 396 PCDTs, o índice tem 128.629 trechos: 8.528 dos PDFs, 229 das
+fichas e 119.872 dos PCDTs.
