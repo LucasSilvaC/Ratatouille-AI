@@ -1,9 +1,15 @@
+import pandas as pd
+
 """Contrato Guardião → Planejador (packages/agents/docs/contrato-guardiao-planejador.md): PAL contínuo,
 idade a partir de 18 anos, IDs de restrição fechados, avisos separados das regras e resultado explícito
 quando não há opção segura."""
 import pytest
-
-from ratatouille_recommendation import EntradaInvalida, ForaDoEscopo, Planejador, calcular_dri
+from ratatouille_recommendation import (
+    EntradaInvalida,
+    ForaDoEscopo,
+    Planejador,
+    calcular_dri,
+)
 from ratatouille_recommendation.dri import NAF, categoria_eer_do_pal, tmb_anjos
 
 PESSOA = dict(sexo="F", idade=30, altura_cm=165, peso_kg=60)
@@ -58,9 +64,11 @@ def test_entrada_do_guardiao_no_planejador():
 
 
 def test_sem_opcoes_seguras_e_explicito_e_nada_e_relaxado():
-    # recusar todas as frutas do lanche da despensa deixa o lanche sem fruta: não há opção segura
+    # recusar todas as frutas da despensa (de todas as refeições e da diversidade) deixa o lanche sem fruta:
+    # não há opção segura. Recusar só as do lanche não basta: o Montador busca frutas das outras refeições.
     base = Planejador.da_entrada({"dados_dri": {**PESSOA, "pal": 1.62}, "regiao": "Sudeste"}, variar=False)
-    frutas = base.montador.d.query("refeicao == 'lanche' and grupo == 'fruta'").descricao
+    m = base.montador
+    frutas = pd.concat([m.d[m.d.grupo == "fruta"].descricao, m.diversidade[m.diversidade.grupo == "fruta"].descricao])
     nao_gosta = sorted({d.split(",")[0].split()[0].lower() for d in frutas})
     p = Planejador.da_entrada({"dados_dri": {**PESSOA, "pal": 1.62}, "regiao": "Sudeste",
                                "nao_gosta": nao_gosta}, variar=False)
