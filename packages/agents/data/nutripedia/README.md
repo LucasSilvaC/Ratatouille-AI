@@ -7,12 +7,24 @@ autorais e o índice é recriado a partir dos PDFs e das fichas. As fichas e as 
 | --------- | --------------------------------------------------------------- | ------- |
 | `pdfs/`   | PDFs da bibliografia e das fontes das fichas (copie do Drive)   | Não     |
 | `fichas/` | [Fichas](fichas/README.md) escritas pelo grupo                  | Sim     |
+| `pcdt/`   | 396 PCDTs do Conitec já convertidos para Markdown               | Sim     |
 | `indice/` | `trechos.json`, `vetores.npy` e `origem.json`, gerados sozinhos | Não     |
 
-PDFs e fichas entram na busca.
+PDFs, fichas e PCDTs entram na busca.
 
-Para usar outra pasta, defina `NUTRIPEDIA_DADOS` com o caminho que contém `pdfs/`, `fichas/`
-e `indice/`. O índice é recriado sozinho quando entra ou sai um PDF ou uma ficha muda.
+Para usar outra pasta, defina `NUTRIPEDIA_DADOS` com o caminho que contém `pdfs/`, `fichas/`,
+`pcdt/` e `indice/`. O índice é recriado sozinho quando entra ou sai um PDF, ou quando uma
+ficha ou um PCDT muda.
+
+## PCDTs do Conitec
+
+`pcdt/` traz os Protocolos Clínicos e Diretrizes Terapêuticas do Ministério da Saúde, coletados
+do [site do Conitec](https://www.gov.br/conitec/pt-br/assuntos/avaliacao-de-tecnologias-em-saude/protocolos-clinicos-e-diretrizes-terapeuticas/pcdt)
+e convertidos para Markdown pelo Luís. A primeira linha de cada arquivo guarda a URL de origem.
+Cada título vira uma seção, e cada trecho começa com o nome do protocolo e o da seção
+(ex.: "PCDT Sobrepeso e obesidade em adultos. 4. DIAGNÓSTICO: ..."). Links, imagens, tabelas
+e seções curtas são limpos antes de entrar no índice. Índices gerados por outras ferramentas
+(como `.faiss_index/`) não vão para o Git.
 
 ## Bibliografia usada na avaliação atual
 
@@ -22,8 +34,9 @@ e `indice/`. O índice é recriado sozinho quando entra ou sai um PDF ou uma fic
 4. Eliane Aparecida da Silva Francisconi: trabalho sobre doença celíaca e glúten.
 5. _Em Foco_ 02.17: substituição da farinha de trigo na dieta sem glúten.
 6. _Importância dos alimentos no controle glicêmico dos indivíduos com diabetes mellitus tipo 2: uma revisão da literatura_ (2018).
-7. _Benefícios dos alimentos funcionais na prevenção do diabetes mellitus_: PDF escaneado,
-   sem texto extraível; fica de fora do índice até passar por OCR.
+7. _Benefícios dos alimentos funcionais na prevenção do diabetes mellitus_ (Rev Caribeña de
+   Ciencias Sociales, 2025): o PDF original é escaneado. Na pasta fica a versão com OCR, salva
+   como `Benefícios dos alimentos funcionais na prevenção do diabetes mellitus (OCR).pdf`.
 
 Os números da avaliação no README do pacote foram medidos com esses PDFs.
 
@@ -85,7 +98,31 @@ Ministério da Saúde. A posição da Academy of Nutrition and Dietetics é paga
 
 Os PDFs do guia da ASBAI e dos 4 artigos sobre vegetarianismo vieram da pasta "Bibliografia
 para RAG" do Drive do grupo. A monografia de graduação sobre vegetarianismo que está lá ficou
-de fora, por não ser publicação revisada. A versão com OCR do PDF de alimentos funcionais
-passa de 10 MB e precisa ser baixada à mão do Drive para substituir a versão escaneada.
+de fora, por não ser publicação revisada. O PDF escaneado de alimentos funcionais
+passou por OCR (EasyOCR, em português) e entra no índice pela versão com texto.
 
-Com 48 PDFs (47 com texto) e 50 fichas, o índice tem 5.166 trechos, 229 deles das fichas.
+## Acrescentados depois: lacunas apontadas na avaliação do Guardião
+
+A avaliação do Guardião listou condições sem bibliografia suficiente (documento "Faltas da
+bibliografia específica do RAG", no Drive do grupo). A Natália reuniu PDFs para elas; estes
+entraram na pasta:
+
+| Arquivo                                                                                          | Condição          |
+| ------------------------------------------------------------------------------------------------ | ----------------- |
+| `ABCD Arq Bras Cir Dig - Sindrome disfagica 2007.pdf`                                            | Disfagia          |
+| `ACT Rio Preto - Anemia ferropriva causas sintomas tratamento e prevencao 2022 (monografia).pdf` | Anemia ferropriva |
+| `BJIHS - Retocolite ulcerativa revisao narrativa 2025.pdf`                                       | Retocolite        |
+| `BRASPEN - Posicionamento cirurgia bariatrica e metabolica 2025.pdf`                             | Pós-bariátrica    |
+| `MS - PCDT Retocolite ulcerativa 2024 (ajuste 2025).pdf`                                         | Retocolite        |
+| `Rev Bras Hipertens - Essencial do diagnostico ao tratamento da hipertensao 2021.pdf`            | Hipertensão       |
+| `SBC - Diretriz brasileira de dislipidemias e prevencao da aterosclerose 2025.pdf`               | Dislipidemia      |
+| `SBC - I Diretriz sobre consumo de gorduras e saude cardiovascular 2013.pdf`                     | Dislipidemia      |
+| `SBN - Diretriz brasileira de nefrolitiase J Bras Nefrol 2025.pdf`                               | Cálculo renal     |
+| `SES-SP - Manual de orientacao clinica hipertensao arterial 2011.pdf`                            | Hipertensão       |
+
+Ficaram de fora: os PCDTs de anemia, dislipidemia e fenilcetonúria, que já estavam na pasta; o
+material da Pfizer sobre retocolite, por ser promocional; e as páginas do StatPearls
+(nefrolitíase, disfagia) e do PMC (pós-bariátrica) impressas como PDF.
+
+Com 58 PDFs, 50 fichas e 396 PCDTs, o índice tem 128.629 trechos: 8.528 dos PDFs, 229 das
+fichas e 119.872 dos PCDTs.

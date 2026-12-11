@@ -21,8 +21,18 @@ def montar_prompt(pergunta: str, resultados: list[Resultado]) -> str:
 
 Regras:
 - Se os trechos não trouxerem a resposta, diga que {FRASE_RECUSA}. Não use conhecimento de fora.
-- Cite os trechos que usou pelo número entre colchetes, por exemplo [1] ou [2][4].
+- Cite os trechos que usou pelo número em sobrescrito, colado ao fim da frase: ¹, ² ou ²⁴.
 - Responda em português, de forma clara e direta.
+
+Formato:
+Resumo: uma ou duas frases com a resposta direta, já com as citações.
+
+Depois, os detalhes em frases curtas, cada uma com a citação do trecho de onde veio.
+
+Exemplo só do formato (o conteúdo vem sempre dos trechos):
+Resumo: <resposta direta>¹³.
+
+<detalhe>¹. <outro detalhe>³. <mais um detalhe>².
 
 TRECHOS:
 {contexto}
@@ -42,8 +52,12 @@ def eh_recusa(texto: str) -> bool:
     return "bibliografia consultada não" in texto or "não cobre" in texto
 
 
+SOBRESCRITOS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+
+
 def citou_fonte(texto: str) -> bool:
-    return re.search(r"\[\d+\]", texto) is not None
+    """A resposta cita algum trecho? Aceita ¹ ² ³ (formato atual) e [1] (formato antigo)."""
+    return re.search(rf"[{SOBRESCRITOS}]|\[\d+\]", texto) is not None
 
 
 class GeradorGemini:

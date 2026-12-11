@@ -98,6 +98,6 @@ PDF certo num trecho sem o termo esperado, e a avaliação só aceita o arquivo 
 originais. Nas 100 perguntas de teste das fichas, a ficha certa vem entre os 5 primeiros
 trechos em 93%.
 
-Limitações conhecidas: o PDF de alimentos funcionais é escaneado e fica fora do índice; o
-início de um trecho pode cair no meio de uma palavra (o fim nunca); e a bibliografia não cobre
+Limitações conhecidas: o PDF de alimentos funcionais era escaneado e agora entra pela versão com
+OCR, que pode ter pequenos erros de leitura; o início de um trecho pode cair no meio de uma palavra (o fim nunca); e a bibliografia não cobre
 suplementos, vitamina D nem fatores de risco do diabetes tipo 2.
