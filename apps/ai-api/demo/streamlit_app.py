@@ -346,26 +346,108 @@ def painel_metas_e_preferencias(s: dict) -> None:
             st.rerun()
 
 
-QUADRANTE = {"cereais": "🌾 Cereais", "proteinas": "🍗 Proteínas", "legumes": "🥕 Legumes", "verduras": "🥬 Verduras"}
+# ---------------------------------------------------------------- visão do usuário: desenho em vez de texto
+# quadrante -> (rótulo, preenchimento, borda, texto); cores claras com texto escuro leem bem nos dois temas
+QUADRANTES_SVG = {"legumes": ("legumes", "#FAEEDA", "#EF9F27", "#633806"),
+                  "verduras": ("verduras", "#EAF3DE", "#97C459", "#27500A"),
+                  "cereais": ("cereais", "#EFEFEF", "#B3B3B3", "#444444"),
+                  "proteinas": ("proteínas", "#FAECE7", "#F0997B", "#712B13")}
+ICONE_GRUPO = {"cereais": "🌾", "raízes e tubérculos": "🥔", "feijões e leguminosas": "🫘", "carnes e ovos": "🍗",
+               "leites e queijos": "🧀", "legumes": "🥕", "verduras": "🥬", "frutas": "🍎"}
+TOTAL_GRUPOS = len(ICONE_GRUPO)
+COR_PONTO = {"verde": "#639922", "amarelo-alaranjado": "#EF9F27", "vermelho": "#E24B4A", "roxo": "#7F77DD",
+             "branco": "#F1EFE8"}
+ESTILO_CHIP = {"neutro": ("rgba(128,128,128,.14)", "inherit"), "fonte": ("#E6F1FB", "#0C447C"),
+               "bom": ("#EAF3DE", "#27500A"), "aviso": ("#FAEEDA", "#633806")}
 
 
-def pratinho(p: dict) -> None:
-    """Os quatro quadrantes do pratinho de referência e a fruta de sobremesa."""
-    c1, c2 = st.columns(2)
-    for coluna, quadrantes in ((c1, ("legumes", "verduras")), (c2, ("cereais", "proteinas"))):
-        for q in quadrantes:
-            coluna.markdown(f"{QUADRANTE[q]}: {', '.join(p[q]) or '—'}")
-    if p.get("sobremesa"):
-        st.markdown(f"🍊 Sobremesa: {', '.join(p['sobremesa'])}")
+def _esc(t: str) -> str:
+    return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def _curto(nome: str, n: int = 14) -> str:
+    """Cabe no quadrante: "Carne (cabrito)" vira "Cabrito"; o resto é cortado com reticências."""
+    generico = nome.split(" (")[0].lower() in ("carne", "peixe", "crustáceo", "molusco")
+    if generico and "(" in nome:
+        nome = nome.split("(", 1)[1].rstrip(")").capitalize()
+    return nome if len(nome) <= n else nome[: n - 1] + "…"
+
+
+def chip(texto: str, tipo: str = "neutro", dica: str = "") -> str:
+    fundo, cor = ESTILO_CHIP[tipo]
+    titulo = f' title="{_esc(dica)}"' if dica else ""
+    return (f'<span{titulo} style="display:inline-block;margin:0 4px 4px 0;padding:2px 10px;border-radius:999px;'
+            f'font-size:13px;background:{fundo};color:{cor}">{_esc(texto)}</span>')
+
+
+def pontos_de_cor(cores: list[str], sobre: dict | None = None) -> str:
+    return "".join(f'<span title="{_esc(c + (": " + sobre[c] if sobre and c in sobre else ""))}" '
+                   f'style="display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:4px;'
+                   f'vertical-align:-2px;border:1px solid rgba(128,128,128,.5);background:{COR_PONTO[c]}"></span>'
+                   for c in cores if c in COR_PONTO)
+
+
+def svg_pratinho(p: dict) -> str:
+    """O pratinho de referência desenhado: quatro quadrantes com os alimentos e a fruta ao lado."""
+    cx, cy, r = 105, 110, 92
+    fatias = {"legumes": f"M{cx} {cy} L{cx} {cy - r} A{r} {r} 0 0 0 {cx - r} {cy} Z",
+              "verduras": f"M{cx} {cy} L{cx - r} {cy} A{r} {r} 0 0 0 {cx} {cy + r} Z",
+              "cereais": f"M{cx} {cy} L{cx} {cy - r} A{r} {r} 0 0 1 {cx + r} {cy} Z",
+              "proteinas": f"M{cx} {cy} L{cx + r} {cy} A{r} {r} 0 0 1 {cx} {cy + r} Z"}
+    centro = {"legumes": (62, 62), "verduras": (62, 140), "cereais": (148, 62), "proteinas": (148, 140)}
+    partes = [f'<circle cx="{cx}" cy="{cy}" r="{r + 4}" fill="none" stroke="#B3B3B3"/>']
+    for q, (rotulo, fundo, borda, tinta) in QUADRANTES_SVG.items():
+        x, y = centro[q]
+        partes.append(f'<path d="{fatias[q]}" fill="{fundo}" stroke="{borda}"/>')
+        partes.append(f'<text x="{x}" y="{y}" text-anchor="middle" font-size="11" fill="{tinta}">{rotulo}</text>')
+        nomes = p.get(q) or ["falta"]
+        for k, nome in enumerate(nomes[:3]):
+            partes.append(f'<text x="{x}" y="{y + 17 + 15 * k}" text-anchor="middle" font-size="12.5" '
+                          f'font-weight="600" fill="{tinta}">{_esc(_curto(nome))}</text>')
+    for k, fruta in enumerate((p.get("sobremesa") or [])[:1]):
+        partes.append('<circle cx="214" cy="34" r="22" fill="#FCEBEB" stroke="#F09595"/>')
+        partes.append(f'<text x="214" y="38" text-anchor="middle" font-size="10.5" fill="#791F1F">'
+                      f'{_esc(_curto(fruta, 9))}</text>')
+    return (f'<svg viewBox="0 0 240 210" role="img" aria-label="Pratinho de referência" '
+            f'style="width:100%;max-width:260px">{"".join(partes)}</svg>')
+
+
+def html_opcao(u: dict) -> str:
+    """O cartão de uma opção na visão do usuário: pratinho, grupos, destaques e selos, sem números."""
+    blocos = []
+    if "pratinho" in u:
+        selo = chip("✓ pratinho completo", "bom") if u["pratinho"]["completo"] else chip("pratinho incompleto", "aviso")
+        blocos.append(f"<div>{selo}</div>{svg_pratinho(u['pratinho'])}")
+    else:
+        blocos.append(f'<div style="font-size:15px;margin-bottom:6px">{_esc(" · ".join(u["alimentos"]))}</div>')
+    blocos.append(f'<div style="font-size:12px;opacity:.7;margin:6px 0 4px">{u["n_grupos"]} grupos alimentares</div>'
+                  + "".join(chip(f"{ICONE_GRUPO.get(g, '')} {g}") for g in u["grupos_alimentares"]))
+    if u["destaques"]:
+        blocos.append('<div style="font-size:12px;opacity:.7;margin:6px 0 4px">Fonte de</div>'
+                      + "".join(chip(d, "fonte") for d in u["destaques"]))
+    selos = []
+    f = u["fontes"]
+    selos.append(chip("vegetal + animal" if f["vegetal"] and f["animal"] else "só vegetal" if f["vegetal"] else "animal"))
+    proc = u.get("processamento") or {}
+    if proc.get("ultraprocessados"):
+        selos.append(chip("ultraprocessado: " + ", ".join(proc["ultraprocessados"]), "aviso",
+                          "O Guia Alimentar recomenda evitar ultraprocessados."))
+    elif proc.get("base_in_natura"):
+        selos.append(chip("in natura", "bom", "A base são alimentos in natura ou minimamente processados."))
+    if u.get("cores"):
+        selos.append(chip(f"{len(u['cores'])} {'cor' if len(u['cores']) == 1 else 'cores'}", dica=", ".join(u["cores"]))
+                     + pontos_de_cor(u["cores"], u.get("sobre_cores")))
+    blocos.append(f'<div style="margin-top:8px">{"".join(selos)}</div>')
+    return "".join(blocos)
 
 
 def cartao_opcao(refeicao: str, n: int, op: dict) -> None:
     u = op["para_usuario"]
-    if st.session_state.visao_usuario:          # o que a pessoa vê: sem números
-        st.markdown(f"**Opção {n + 1}:** {', '.join(u['alimentos'])}")
-        st.write(u["mensagem"])
-        if "pratinho" in u:
-            pratinho(u["pratinho"])
+    if st.session_state.visao_usuario:          # o que a pessoa vê: desenho e etiquetas, sem números
+        st.markdown(f"**Opção {n + 1}**")
+        st.markdown(html_opcao(u), unsafe_allow_html=True)
+        with st.expander("Ler em texto"):
+            st.write(u["mensagem"])
     else:                                       # bancada: as contas por dentro
         t = op["totais"]
         e = t["energia_kcal"]
@@ -460,9 +542,22 @@ def aba_plano() -> None:
     if not resumo:
         st.caption("Escolha as opções do dia para ver quantos alimentos diferentes e de quantos grupos.")
     else:
-        st.success(resumo["mensagem"])
-        st.caption(f"Grupos: {', '.join(resumo['grupos_alimentares'])}"
-                   + (f" · faltam escolher: {', '.join(resumo['faltam'])}" if resumo["faltam"] else ""))
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Alimentos diferentes", resumo["n_alimentos"])
+        c2.metric("Grupos alimentares", f"{resumo['n_grupos']} de {TOTAL_GRUPOS}")
+        with c3:
+            st.caption("Cores do dia")
+            st.markdown(pontos_de_cor(resumo.get("cores", [])) or "—", unsafe_allow_html=True)
+        marcadores = ["feijão", "frutas frescas", "verduras e/ou legumes"]
+        html = "".join(chip(("✓ " if m in resumo.get("marcadores_saudaveis", []) else "✗ ") + m,
+                            "bom" if m in resumo.get("marcadores_saudaveis", []) else "aviso") for m in marcadores)
+        html += "".join(chip("⚠ " + m, "aviso") for m in resumo.get("marcadores_nao_saudaveis", []))
+        st.caption("Marcadores de alimentação do SUS")
+        st.markdown(html, unsafe_allow_html=True)
+        if resumo["faltam"]:
+            st.caption(f"Faltam escolher: {', '.join(resumo['faltam'])}")
+        with st.expander("Ler em texto"):
+            st.write(resumo["mensagem"])
 
 
 # ---------------------------------------------------------------- 4. conversa com a LLM
