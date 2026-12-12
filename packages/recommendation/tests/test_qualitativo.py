@@ -18,10 +18,13 @@ from ratatouille_recommendation.qualitativo import (
     LEITES,
     RAIZES,
     VDR,
+    cor,
+    cores,
     destaques,
     grupo_alimentar,
     micronutrientes,
     nome_curto,
+    processamento,
     resumo_dia,
     resumo_refeicao,
 )
@@ -77,7 +80,7 @@ def test_grupo_alimentar(item, esperado):
 
 
 def test_nome_curto_mantem_acentos_e_diz_o_alimento():
-    assert nome_curto("Pão, trigo, francês") == "Pão (trigo)"
+    assert nome_curto("Pão, trigo, francês") == "Pão (francês)"            # "trigo" não diz qual pão
     assert nome_curto("Couve, manteiga, refogada (c/ óleo, cebola e alho)") == "Couve"
     assert nome_curto("Carne, boi, patinho, grelhado") == "Carne (boi)"
     assert nome_curto("Peixe, água salgada, pescada, assada") == "Peixe (pescada)"
@@ -122,8 +125,11 @@ def test_resumo_do_dia_conta_alimentos_e_grupos(dia_sudeste_nordeste):
     nomes = {a for r in dia["refeicoes"].values() for a in r["opcoes"][0]["para_usuario"]["alimentos"]}
     assert resumo["n_alimentos"] == len(nomes)
     assert resumo["faltam"] == []
-    assert resumo["mensagem"] == (f"Hoje você consumiu {len(nomes)} alimentos diferentes de "
-                                  f"{resumo['n_grupos']} grupos alimentares.")
+    assert resumo["mensagem"].startswith(f"Hoje você consumiu {len(nomes)} alimentos diferentes de "
+                                         f"{resumo['n_grupos']} grupos alimentares.")
+    # almoço e jantar trazem feijão, fruta e verduras: os três marcadores saudáveis do Sisvan
+    assert resumo["marcadores_saudaveis"] == ["feijão", "frutas frescas", "verduras e/ou legumes"]
+    assert "os três marcadores de alimentação saudável do SUS" in resumo["mensagem"]
 
 
 def test_resumo_dia_sem_refeicoes():
@@ -182,3 +188,52 @@ def test_origem_igual_ou_desconhecida_e_so_a_regiao_atual():
 def test_entrada_aceita_regiao_origem():
     p = Planejador.da_entrada({"dados_dri": DRI, "regiao": "Sul", "regiao_origem": "Nordeste"})
     assert (p.montador.regiao, p.montador.regiao_origem) == ("Sul", "Nordeste")
+
+
+# ---------------------------------------------------------------- processamento, cores, marcadores do SUS
+def item(grupo, alimento, codigo="x"):
+    return {"grupo": grupo, "subtipo": "", "alimento": alimento, "codigo": codigo, "gramas": 100}
+
+
+def test_processamento_pela_nova_da_tbca():
+    from ratatouille_recommendation.qualitativo import _nova
+    nova = _nova()
+    natura = next(c for c, n in nova.items() if n == 1)
+    ultra = next(c for c, n in nova.items() if n == 4)
+    p = processamento([item("carboidrato", "Arroz, cozido", natura), item("fruta", "Banana", natura),
+                       item("proteina", "Linguiça, frita", ultra)])
+    assert p["in_natura_ou_minimamente"] == ["Arroz", "Banana"]
+    assert p["ultraprocessados"] == ["Linguiça"]
+    assert p["base_in_natura"]
+    u = resumo_refeicao([item("carboidrato", "Arroz, cozido", natura), item("proteina", "Linguiça, frita", ultra),
+                         item("fruta", "Banana", natura)], "cafe_da_manha")
+    assert "Um alimento é ultraprocessado: Linguiça. O Guia Alimentar recomenda evitar ultraprocessados." \
+        in u["mensagem"]
+
+
+@pytest.mark.parametrize(("grupo", "alimento", "esperada"), [
+    ("verduras", "Couve, manteiga, refogada", "verde"), ("legumes", "Cenoura, crua", "amarelo-alaranjado"),
+    ("legumes", "Tomate, cru", "vermelho"), ("legumes", "Beterraba, cozida", "roxo"),
+    ("verduras", "Couve-flor, cozida", "branco"), ("verduras", "Repolho, roxo, cru", "roxo"),
+    ("legumes", "Pimentão, vermelho, cru", "vermelho"), ("fruta", "Goiaba, branca", "branco"),
+    ("fruta", "Maçã, c/ casca", None), ("carboidrato", "Abóbora, cozida", None),
+])
+def test_cores_da_embrapa(grupo, alimento, esperada):
+    assert cor(item(grupo, alimento)) == esperada
+
+
+def test_cores_sem_repetir_e_em_ordem():
+    itens = [item("legumes", "Tomate, cru"), item("verduras", "Alface, crua"), item("fruta", "Morango")]
+    assert cores(itens) == ["verde", "vermelho"]
+    u = resumo_refeicao(itens, "almoco")
+    assert u["cores"] == ["verde", "vermelho"] and set(u["sobre_cores"]) == {"verde", "vermelho"}
+    assert "As cores das frutas e hortaliças: verde e vermelho." in u["mensagem"]
+
+
+def test_marcadores_do_sus_no_resumo_do_dia():
+    r = resumo_dia({"Almoço": [item("leguminosa", "Feijão, carioca"), item("proteina", "Linguiça, calabresa"),
+                               item("carboidrato", "Arroz, cozido")]})
+    assert r["marcadores_saudaveis"] == ["feijão"]
+    assert r["marcadores_nao_saudaveis"] == ["hambúrguer e/ou embutidos"]
+    assert "faltou frutas frescas e verduras e/ou legumes" in r["mensagem"]
+    assert "Teve hambúrguer e/ou embutidos, marcador de alimentação não saudável." in r["mensagem"]

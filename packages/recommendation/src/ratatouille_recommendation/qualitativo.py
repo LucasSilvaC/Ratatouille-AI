@@ -15,11 +15,17 @@ Para cada opção de refeição (resumo_refeicao):
     (IN 75/2020, Anexo II). A refeição é fonte de n quando fração_n ≥ FONTE_MIN (o critério de "fonte de" da
     rotulagem, 15% do VDR, aplicado à refeição). Entre os que passam, os 3 de maior fração. A fração não é
     mostrada: só o nome do nutriente. Teor desconhecido na TBCA conta como zero (nunca afirma fonte sem dado).
-  * pratinho (almoço e jantar): os quatro quadrantes, cereais, proteínas (animais e vegetais), legumes e
-    verduras, e a fruta de sobremesa.
+  * processamento (Guia Alimentar): a base da refeição são alimentos in natura ou minimamente processados?
+    Quais são processados e quais são ultraprocessados (classificação NOVA da TBCA, coluna nova da despensa)?
+  * cores (Embrapa Hortaliças, "Hortaliças em revista" n. 2, 2012, "cores e sabores"): as cores das frutas,
+    legumes e verduras do prato (verde, amarelo-alaranjado, vermelho, roxo, branco) e o que cada uma traz;
+  * pratinho (almoço e jantar): os quatro quadrantes do Guia Alimentar, cereais, proteínas (animais e
+    vegetais), legumes e verduras, e a fruta de sobremesa.
 
 No fim do dia (resumo_dia): quantos alimentos diferentes e de quantos grupos a pessoa consumiu nas refeições
-escolhidas.
+escolhidas, as cores do dia e os marcadores de consumo alimentar do SUS (Sisvan, formulário para 2 anos ou
+mais: saudáveis = feijão, frutas frescas, verduras e/ou legumes; não saudáveis = hambúrguer e/ou embutidos,
+bebidas adoçadas, macarrão instantâneo/salgadinho/biscoito salgado, biscoito recheado/doces/guloseimas).
 """
 from __future__ import annotations
 
@@ -29,7 +35,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .montador import nome_sem_preparo, sem_acento
+from .montador import ARQ_DESPENSA, nome_sem_preparo, sem_acento
 from .restricoes import tipos_do_alimento
 
 ARQ_MICRONUTRIENTES = Path(__file__).resolve().parent / "dados" / "micronutrientes.csv"
@@ -62,6 +68,44 @@ QUADRANTES = {"cereais": (CEREAIS, RAIZES), "proteinas": (FEIJOES, CARNES_OVOS, 
 NOME_QUADRANTE = {"cereais": "cereais (ou carboidrato)", "proteinas": "proteínas (vegetais e animais)",
                   "legumes": "legumes", "verduras": "verduras"}
 REFEICOES_COM_PRATINHO = ("almoco", "jantar")
+
+# ---------------------------------------------------------------- cores (Embrapa Hortaliças, 2012)
+# só frutas, legumes e verduras. A ordem importa: a cor dita no nome ("cebola roxa", "pimentão vermelho") vem antes
+# do alimento; o que não está aqui fica sem cor (nada é inventado).
+VERDE, AMARELO, VERMELHO, ROXO, BRANCO = "verde", "amarelo-alaranjado", "vermelho", "roxo", "branco"
+ORDEM_CORES = [VERDE, AMARELO, VERMELHO, ROXO, BRANCO]
+REGRAS_COR = [
+    (ROXO, r"\brox[ao]s?\b|berinjela|beterraba|acai|^uva|amora|jabuticaba|ameixa|figo|mirtilo"),
+    (BRANCO, r"\bbranc[ao]s?\b"),
+    (VERMELHO, (r"\bvermelh|tomate|melancia|morango|acerola|cereja|pitanga|framboesa|roma\b|rabanete|goiaba|"
+               r"cranberry")),
+    (AMARELO, (r"\bamarel|cenoura|abobora|moranga|jerimum|cabotia|melao|mamao|manga|laranja|tangerina|mexerica|"
+              r"pessego|caqui|maracuja|abacaxi|banana|carambola|caju|pequi|buriti|nespera")),
+    (VERDE, (r"\bverde\b|alface|rucula|agriao|couve(?!-flor)|brocolis|espinafre|acelga|chicoria|almeirao|escarola|"
+            r"mostarda|taioba|ora-pro-nobis|vagem|abobrinha|chuchu|quiabo|pepino|jilo|maxixe|kiwi|abacate|limao|"
+            r"ervilha|aspargo|bertalha|vinagreira|jambu|salsao|aipo|pimentao")),
+    (BRANCO, r"cebola|couve-flor|alho|repolho|nabo|palmito|cogumelo|champignon|^coco"),
+]
+SOBRE_COR = {   # o que a cor traz, como a Embrapa resume (validar com as nutricionistas antes de mostrar)
+    VERDE: "pró-vitamina A, luteína, vitaminas do complexo B, C e K, cálcio, ferro, magnésio e potássio",
+    AMARELO: "pró-vitamina A, vitamina C, carotenoides e flavonoides",
+    VERMELHO: "licopeno, vitamina C e ácidos fenólicos",
+    ROXO: "antocianinas",
+    BRANCO: "flavonoides, selênio e compostos sulfurados",
+}
+GRUPOS_COM_COR = ("legumes", "verduras", "fruta")
+
+# ---------------------------------------------------------------- marcadores do consumo alimentar (Sisvan)
+MARCADORES_SAUDAVEIS = ["feijão", "frutas frescas", "verduras e/ou legumes"]
+MARCADORES_NAO_SAUDAVEIS = {
+    "hambúrguer e/ou embutidos": r"hamburguer|linguica|salsich|presunto|mortadela|calabresa|salame|bacon|"
+                                 r"apresuntado|nuggets|peito de peru|blanquet",
+    "bebidas adoçadas": r"refrigerante|refresco|nectar|suco.*(adocad|c/ acucar|industrializ)|bebida.*(adocad|achocolat)",
+    "macarrão instantâneo, salgadinhos de pacote ou biscoitos salgados": r"macarrao instantaneo|lamen|miojo|"
+                                                                         r"salgadinho|chips|biscoito.*(salgado|agua e sal|cream cracker)",
+    "biscoito recheado, doces ou guloseimas": r"biscoito.*(recheado|doce|maisena|maria)|\bdoce\b|chocolate|bala\b|"
+                                              r"sorvete|pudim|brigadeiro|bolo\b|guloseima",
+}
 
 
 @lru_cache(maxsize=1)
@@ -97,6 +141,47 @@ def grupo_alimentar(item: dict) -> tuple[str, str]:
     return CARNES_OVOS, "animal"
 
 
+@lru_cache(maxsize=1)
+def _nova() -> dict:
+    """Grau de processamento (NOVA 1 a 4, TBCA) por código, da despensa."""
+    d = pd.read_csv(ARQ_DESPENSA, usecols=["codigo", "nova"], dtype={"codigo": str}).dropna()
+    return dict(zip(d.codigo, d.nova.astype(int), strict=False))
+
+
+def processamento(itens: list[dict]) -> dict:
+    """Os alimentos da opção por grau de processamento (NOVA): in natura ou minimamente processados (1 e 2; a
+    TBCA põe aqui as preparações caseiras, como arroz com óleo e sal), processados (3) e ultraprocessados (4).
+    Sem classificação, o alimento não entra em nenhuma lista."""
+    nova = _nova()
+    grupos = {"in_natura_ou_minimamente": [], "processados": [], "ultraprocessados": []}
+    for it in itens:
+        n = nova.get(it["codigo"])
+        if n is None:
+            continue
+        chave = "in_natura_ou_minimamente" if n <= 2 else "processados" if n == 3 else "ultraprocessados"
+        grupos[chave].append(nome_curto(it["alimento"]))
+    classificados = sum(len(v) for v in grupos.values())
+    grupos["base_in_natura"] = bool(classificados) and len(grupos["in_natura_ou_minimamente"]) * 2 >= classificados
+    return grupos
+
+
+def cor(item: dict) -> str | None:
+    """A cor de uma fruta, legume ou verdura (Embrapa), pelo nome; None para os outros grupos ou sem regra."""
+    if item["grupo"] not in GRUPOS_COM_COR:
+        return None
+    nome = sem_acento(item.get("alimento", ""))
+    base = sem_acento(nome_sem_preparo(item.get("alimento", "")))
+    for c, rx in REGRAS_COR:
+        if re.search(rx, base) or (c in (ROXO, BRANCO, VERMELHO, AMARELO) and re.search(rx.split("|")[0], nome)):
+            return c
+    return None
+
+
+def cores(itens: list[dict]) -> list[str]:
+    achadas = {c for c in map(cor, itens) if c}
+    return [c for c in ORDEM_CORES if c in achadas]
+
+
 def destaques(itens: list[dict]) -> list[str]:
     """Até MAX_DESTAQUES vitaminas e minerais de que a refeição é fonte (fração do VDR ≥ FONTE_MIN), da maior
     fração para a menor. Só os nomes."""
@@ -117,7 +202,7 @@ def _lista(nomes: list[str]) -> str:
 # nomes que sozinhos não dizem o alimento: levam o 2º pedaço da descrição ("Carne, boi, ..." -> "Carne (boi)")
 NOME_GENERICO = {"carne", "peixe", "queijo", "leite", "pao", "farinha", "biscoito", "bolo", "suco", "bebida",
                  "salada", "crustaceo", "molusco"}
-SEM_DIZER = {"agua salgada", "agua doce"}         # o 2º pedaço não diz o alimento: usa o 3º
+SEM_DIZER = {"agua salgada", "agua doce", "trigo"}         # o 2º pedaço não diz o alimento: usa o 3º
 PREPARO = re.compile(r"^(cru|crua|crus|cozid|refogad|frit|assad|grelhad|drenad|ensopad|vapor|[cs]/|com |sem |"
                      r"inteir|sem casca|c/ casca|s/ casca|desnatad|integral$|polido|industrializad|caseir)")
 
@@ -155,8 +240,21 @@ def resumo_refeicao(itens: list[dict], refeicao: str) -> dict:
         texto.append("Todas as fontes são vegetais.")
     if nutrientes:
         texto.append(f"É fonte de {_lista(nutrientes)}.")
+    proc = processamento(itens)
+    if proc["base_in_natura"] and not proc["processados"] and not proc["ultraprocessados"]:
+        texto.append("Todos os alimentos são in natura ou minimamente processados.")
+    elif proc["base_in_natura"]:
+        texto.append("A base da refeição são alimentos in natura ou minimamente processados.")
+    if proc["ultraprocessados"]:
+        ultra = proc["ultraprocessados"]
+        texto.append(f"{'Um alimento é ultraprocessado' if len(ultra) == 1 else 'Alguns alimentos são ultraprocessados'}"
+                     f": {_lista(ultra)}. O Guia Alimentar recomenda evitar ultraprocessados.")
+    cs = cores(itens)
+    if cs:
+        texto.append(f"{'A cor' if len(cs) == 1 else 'As cores'} das frutas e hortaliças: {_lista(cs)}.")
     resumo = {"alimentos": [nome_curto(it["alimento"]) for it in itens], "grupos_alimentares": grupos,
-              "n_grupos": len(grupos), "fontes": fontes, "destaques": nutrientes}
+              "n_grupos": len(grupos), "fontes": fontes, "destaques": nutrientes, "processamento": proc,
+              "cores": cs, "sobre_cores": {c: SOBRE_COR[c] for c in cs}}
     if refeicao in REFEICOES_COM_PRATINHO:
         pratinho = {q: [nome_curto(it["alimento"]) for it in itens if grupo_alimentar(it)[0] in gs]
                     for q, gs in QUADRANTES.items()}
@@ -171,8 +269,9 @@ def resumo_refeicao(itens: list[dict], refeicao: str) -> dict:
 
 def resumo_dia(refeicoes: dict[str, list[dict]]) -> dict:
     """refeicoes: {refeição: itens da opção escolhida}. Quantos alimentos diferentes (pelo nome, sem preparo) e
-    de quantos grupos alimentares."""
+    de quantos grupos alimentares, as cores do dia e os marcadores do consumo alimentar do Sisvan."""
     alimentos, grupos = [], []
+    todos = [it for itens in refeicoes.values() for it in itens]
     for itens in refeicoes.values():
         for it in itens:
             nome = nome_curto(it["alimento"])
@@ -183,8 +282,29 @@ def resumo_dia(refeicoes: dict[str, list[dict]]) -> dict:
                 grupos.append(g)
     grupos.sort(key=ORDEM_GRUPOS.index)
     n_a, n_g = len(alimentos), len(grupos)
-    mensagem = (f"Hoje você consumiu {n_a} {'alimento diferente' if n_a == 1 else 'alimentos diferentes'} de "
-                f"{n_g} {'grupo alimentar' if n_g == 1 else 'grupos alimentares'}." if n_a else
-                "Nenhuma refeição escolhida hoje ainda.")
+    if not n_a:
+        return {"n_alimentos": 0, "n_grupos": 0, "alimentos": [], "grupos_alimentares": [], "cores": [],
+                "marcadores_saudaveis": [], "marcadores_nao_saudaveis": [], "refeicoes_consideradas": [],
+                "mensagem": "Nenhuma refeição escolhida hoje ainda."}
+    saudaveis = [m for m, tem in zip(MARCADORES_SAUDAVEIS, (
+        FEIJOES in grupos and any(re.search(r"feijao", sem_acento(it["alimento"])) for it in todos),
+        FRUTAS in grupos, LEGUMES in grupos or VERDURAS in grupos), strict=True) if tem]
+    nao_saudaveis = [m for m, rx in MARCADORES_NAO_SAUDAVEIS.items()
+                     if any(re.search(rx, sem_acento(nome_sem_preparo(it["alimento"]))) for it in todos)]
+    cs = cores(todos)
+    texto = [(f"Hoje você consumiu {n_a} {'alimento diferente' if n_a == 1 else 'alimentos diferentes'} de "
+             f"{n_g} {'grupo alimentar' if n_g == 1 else 'grupos alimentares'}.")]
+    if len(saudaveis) == len(MARCADORES_SAUDAVEIS):
+        texto.append("Teve feijão, frutas frescas e verduras ou legumes, os três marcadores de alimentação "
+                     "saudável do SUS.")
+    else:
+        faltou = [m for m in MARCADORES_SAUDAVEIS if m not in saudaveis]
+        texto.append(f"Dos marcadores de alimentação saudável do SUS, faltou {_lista(faltou)}.")
+    if nao_saudaveis:
+        texto.append(f"Teve {_lista(nao_saudaveis)}, marcador{'es' if len(nao_saudaveis) > 1 else ''} de "
+                     f"alimentação não saudável.")
+    if cs:
+        texto.append(f"Cores do dia: {_lista(cs)}.")
     return {"n_alimentos": n_a, "n_grupos": n_g, "alimentos": alimentos, "grupos_alimentares": grupos,
-            "refeicoes_consideradas": list(refeicoes), "mensagem": mensagem}
+            "cores": cs, "marcadores_saudaveis": saudaveis, "marcadores_nao_saudaveis": nao_saudaveis,
+            "refeicoes_consideradas": list(refeicoes), "mensagem": " ".join(texto)}
