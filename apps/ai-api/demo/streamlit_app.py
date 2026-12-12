@@ -24,7 +24,7 @@ REFEICOES_5 = ["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", 
 NOME_REFEICAO = {"cafe_da_manha": "Café da manhã", "lanche_da_manha": "Lanche da manhã", "almoco": "Almoço",
                  "lanche_da_tarde": "Lanche da tarde", "jantar": "Jantar"}
 GRUPO_DO_ROTULO = {"Proteína": "proteina", "Carboidrato": "carboidrato", "Leguminosa": "leguminosa",
-                   "Legumes": "legumes", "Fruta": "fruta"}
+                   "Legumes": "legumes", "Verduras": "verduras", "Fruta": "fruta"}
 ESTILOS = ["onivora", "semivegetariana", "ovolactovegetariana", "lactovegetariana", "vegana", "pescetariana",
            "mediterranea"]
 REGIOES = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]
@@ -85,7 +85,8 @@ def agente_no_ar() -> bool:
 # ---------------------------------------------------------------- estado da página
 def iniciar_estado() -> None:
     padrao = {"sessao": None, "cadastro": None, "bloqueio": None, "dia": None, "substitutos": {},
-              "historico_llm": [], "conversa": [], "plano_desatualizado": False}
+              "historico_llm": [], "conversa": [], "plano_desatualizado": False, "resumo_dia": None,
+              "visao_usuario": True}
     for chave, valor in padrao.items():
         st.session_state.setdefault(chave, valor)
 
@@ -177,7 +178,10 @@ def aba_cadastro(diag: dict | None) -> None:
         nascimento = c1.date_input("Data de nascimento", date(1990, 1, 1), min_value=date(1920, 1, 1),
                                    max_value=datetime.now(UTC).date(), format="DD/MM/YYYY")
         sexo = c2.selectbox("Sexo biológico", ["F", "M"])
-        regiao = c3.selectbox("Região", REGIOES, index=3)
+        regiao = c3.selectbox("Região onde mora", REGIOES, index=3)
+        origem = st.selectbox("Região de origem", ["(a mesma)", *REGIOES],
+                              help="Com uma região de origem diferente, as opções cruzam os alimentos mais comidos "
+                                   "nas duas regiões.")
         c1, c2, c3 = st.columns(3)
         altura = c1.number_input("Altura (cm)", 100, 250, 165)
         peso = c2.number_input("Peso (kg)", 30.0, 250.0, 62.0, step=0.5)
@@ -205,16 +209,19 @@ def aba_cadastro(diag: dict | None) -> None:
                 "estilo_alimentar": estilo, "alergias": sel_alergias, "intolerancias": sel_intol,
                 "condicoes_saude": sel_cond, "refeicoes": REFEICOES_5 if n_refeicoes == 5 else REFEICOES_3,
                 "nao_gosta": nao_gosta}
-    enviar_cadastro(cadastro, data_plano.isoformat(), chave_pessoa)
+    enviar_cadastro(cadastro, data_plano.isoformat(), chave_pessoa,
+                    regiao_origem=None if origem == "(a mesma)" else origem)
 
 
-def enviar_cadastro(cadastro: dict, data: str, chave_pessoa: str, estado: dict | None = None) -> None:
+def enviar_cadastro(cadastro: dict, data: str, chave_pessoa: str, estado: dict | None = None,
+                    regiao_origem: str | None = None) -> None:
     with st.spinner("Guardião analisando, adaptador montando a entrada, Planejador calculando as metas..."):
         status, resposta = chamar("POST", f"{API}/montador/sessoes/cadastro",
                                   {"cadastro": cadastro, "data": data, "chave_pessoa": chave_pessoa,
-                                   "estado_bandit": estado})
+                                   "estado_bandit": estado, "regiao_origem": regiao_origem})
     if status == 200:
-        nova_sessao(resposta, {**cadastro, "_data": data, "_chave": chave_pessoa})
+        st.session_state.resumo_dia = None
+        nova_sessao(resposta, {**cadastro, "_data": data, "_chave": chave_pessoa, "_origem": regiao_origem})
         st.success("Sessão criada. Veja a decisão do Guardião na aba 2 e o plano na aba 3.")
     elif status == 422 and isinstance(resposta.get("detail"), dict):
         st.session_state.update(sessao=None, bloqueio=resposta["detail"], dia=None)
@@ -339,18 +346,42 @@ def painel_metas_e_preferencias(s: dict) -> None:
             st.rerun()
 
 
+QUADRANTE = {"cereais": "🌾 Cereais", "proteinas": "🍗 Proteínas", "legumes": "🥕 Legumes", "verduras": "🥬 Verduras"}
+
+
+def pratinho(p: dict) -> None:
+    """Os quatro quadrantes do pratinho de referência e a fruta de sobremesa."""
+    c1, c2 = st.columns(2)
+    for coluna, quadrantes in ((c1, ("legumes", "verduras")), (c2, ("cereais", "proteinas"))):
+        for q in quadrantes:
+            coluna.markdown(f"{QUADRANTE[q]}: {', '.join(p[q]) or '—'}")
+    if p.get("sobremesa"):
+        st.markdown(f"🍊 Sobremesa: {', '.join(p['sobremesa'])}")
+
+
 def cartao_opcao(refeicao: str, n: int, op: dict) -> None:
-    t = op["totais"]
-    e = t["energia_kcal"]
-    st.markdown(f"**Opção {n + 1}** · {e:.0f} kcal")
-    st.caption(f"carb {pct(t['carboidrato_g'], 4, e)} · prot {pct(t['proteina_g'], 4, e)} · "
-               f"gord {pct(t['gordura_g'], 9, e)} · nota {op['nota']:.2f} · bem-estar {op['bem_estar']:.2f}")
-    for item in op["itens"]:
-        novo = " 🆕" if item.get("novidade") else ""
-        st.write(f"- *{item['grupo']}*: {item['alimento']} ({item['gramas']:.0f} g){novo}")
+    u = op["para_usuario"]
+    if st.session_state.visao_usuario:          # o que a pessoa vê: sem números
+        st.markdown(f"**Opção {n + 1}:** {', '.join(u['alimentos'])}")
+        st.write(u["mensagem"])
+        if "pratinho" in u:
+            pratinho(u["pratinho"])
+    else:                                       # bancada: as contas por dentro
+        t = op["totais"]
+        e = t["energia_kcal"]
+        st.markdown(f"**Opção {n + 1}** · {e:.0f} kcal")
+        st.caption(f"carb {pct(t['carboidrato_g'], 4, e)} · prot {pct(t['proteina_g'], 4, e)} · "
+                   f"gord {pct(t['gordura_g'], 9, e)} · nota {op['nota']:.2f} · bem-estar {op['bem_estar']:.2f}")
+        for item in op["itens"]:
+            novo = " 🆕" if item.get("novidade") else ""
+            st.write(f"- *{item['grupo']}*: {item['alimento']} ({item['gramas']:.0f} g){novo}")
+        st.caption(f"Grupos: {', '.join(u['grupos_alimentares'])} · destaques: {', '.join(u['destaques']) or '—'}")
     escolheu = st.button("Escolher esta", key=f"esc-{refeicao}-{n}")
-    if escolheu and tarefa("escolher", {"refeicao": refeicao, "posicao": n}) is not None:
-        st.toast(f"Escolha registrada: o Avaliador aprendeu com a opção {n + 1} de {NOME_REFEICAO[refeicao]}.")
+    if escolheu:
+        r = tarefa("escolher", {"refeicao": refeicao, "posicao": n})
+        if r is not None:
+            st.session_state.resumo_dia = r.get("resumo_do_dia")
+            st.toast(f"Escolha registrada: o Avaliador aprendeu com a opção {n + 1} de {NOME_REFEICAO[refeicao]}.")
     with st.expander("Trocar um item (SOM)"):
         grupos = [i["grupo"] for i in op["itens"]]
         rotulo = st.selectbox("Item", grupos, key=f"grp-{refeicao}-{n}")
@@ -367,7 +398,8 @@ def cartao_opcao(refeicao: str, n: int, op: dict) -> None:
             if subs["substitutos"]:
                 escolhido = st.selectbox(
                     "Trocar por", subs["substitutos"], key=f"sel-{chave}",
-                    format_func=lambda x: f"{x['nome']} ({x['gramas']:.0f} g)"
+                    format_func=lambda x: (x["nome"] if st.session_state.visao_usuario
+                                           else f"{x['nome']} ({x['gramas']:.0f} g)")
                                           + (" · comum nesta refeição" if x["comum"] else ""))
                 if st.button("Trocar", key=f"tro-{chave}"):
                     r = tarefa("trocar", {"refeicao": refeicao, "posicao": n, "grupo": grupo,
@@ -384,7 +416,12 @@ def aba_plano() -> None:
         "gera as combinações que cabem nas metas e nas faixas (e veta o que é restrito ou evitado), o "
         "**Avaliador** dá a nota (bandit LinUCB + bem-estar − ver menos) e mostra as 3 melhores. "
         "**Escolher** ensina o Avaliador; **Trocar** usa o mapa **SOM** para achar alimentos parecidos e só "
-        "oferece os que passam na trava depois da troca.")
+        "oferece os que passam na trava depois da troca.\n\n"
+        "**Visão do usuário** (padrão): o que a pessoa vê, sem números de nutrientes: os grupos alimentares, se "
+        "há fontes vegetais e animais, até 3 vitaminas e minerais de que a refeição é fonte (≥ 15% do valor "
+        "diário da ANVISA na refeição) e o pratinho de referência no almoço e no jantar. Desligue para ver as "
+        "contas que continuam por dentro (kcal, gramas, faixas, nota).")
+    st.toggle("Visão do usuário (sem números)", key="visao_usuario")
     s = st.session_state.sessao
     if not s:
         st.info("Crie uma sessão na aba 1.")
@@ -399,7 +436,7 @@ def aba_plano() -> None:
             st.session_state.dia, st.session_state.plano_desatualizado = r, False
             atualizar_preferencias(r)
     if c2.button("Próximo dia") and tarefa("novo-dia", {}) is not None:
-        st.session_state.dia = None
+        st.session_state.dia, st.session_state.resumo_dia = None, None
         st.rerun()
     if st.session_state.plano_desatualizado:
         st.warning("A LLM mexeu na sessão (aba 4). Clique em **Montar o dia** para ver o plano atualizado.")
@@ -418,6 +455,14 @@ def aba_plano() -> None:
         for n, (coluna, op) in enumerate(zip(colunas, r["opcoes"], strict=False)):
             with coluna, st.container(border=True):
                 cartao_opcao(refeicao, n, op)
+    st.subheader("Resumo do dia")
+    resumo = st.session_state.resumo_dia
+    if not resumo:
+        st.caption("Escolha as opções do dia para ver quantos alimentos diferentes e de quantos grupos.")
+    else:
+        st.success(resumo["mensagem"])
+        st.caption(f"Grupos: {', '.join(resumo['grupos_alimentares'])}"
+                   + (f" · faltam escolher: {', '.join(resumo['faltam'])}" if resumo["faltam"] else ""))
 
 
 # ---------------------------------------------------------------- 4. conversa com a LLM
@@ -495,7 +540,8 @@ def aba_estado() -> None:
         st.json(estado, expanded=False)
     if st.button("Recriar a sessão com este estado"):
         cad = {k: v for k, v in st.session_state.cadastro.items() if not k.startswith("_")}
-        enviar_cadastro(cad, st.session_state.cadastro["_data"], st.session_state.cadastro["_chave"], estado)
+        enviar_cadastro(cad, st.session_state.cadastro["_data"], st.session_state.cadastro["_chave"], estado,
+                        regiao_origem=st.session_state.cadastro.get("_origem"))
 
 
 # ---------------------------------------------------------------- página

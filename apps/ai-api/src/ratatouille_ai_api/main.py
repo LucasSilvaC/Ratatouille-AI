@@ -9,6 +9,7 @@ entrada_planejador.schema.json). As rotas são as tarefas que o agente pode puxa
   GET  /montador/diagnostico                   qual matriz, quais fichas e se o RAG está ligado (para a demo)
   POST /montador/sessoes/{id}/opcoes           as 3 opções de uma refeição
   POST /montador/sessoes/{id}/dia              as 3 opções de todas as refeições do dia
+  POST /montador/sessoes/{id}/resumo-dia       quantos alimentos diferentes e de quantos grupos (refeições escolhidas)
   POST /montador/sessoes/{id}/substitutos      alimentos parecidos com um item, pelo mapa SOM
   POST /montador/sessoes/{id}/trocar           troca um item por um dos substitutos
   POST /montador/sessoes/{id}/escolher         registra a opção escolhida (o Avaliador aprende)
@@ -42,6 +43,11 @@ Contrato Guardião → Planejador (packages/agents/docs/contrato-guardiao-planej
   `/montador/sessoes` continua aceitando entradas diretas para testes do Planejador e não substitui
   essa validação.
 
+Visão para o usuário (?visao=usuario em /opcoes, /dia e /trocar): sem números de nutrientes, gramas, metas
+nem notas. Cada opção traz os alimentos e `para_usuario` (grupos alimentares, fontes vegetais e animais, até 3
+vitaminas e minerais de que a refeição é fonte, o pratinho de referência no almoço e no jantar, e a mensagem
+pronta). As contas continuam por dentro; a visão completa (padrão) segue para depuração e para a bancada.
+
 Nenhuma rota decide alimento por conta própria: tudo vem do Planejador. As sessões ficam em memória
 (um processo, sem persistência); em produção, guardar o estado do bandit (rota /estado) por usuário e
 recriar a sessão com estado_bandit.
@@ -66,7 +72,9 @@ from ratatouille_ai_api import integracao_guardiao
 from ratatouille_ai_api.integracao_guardiao import criar_planejador_do_guardiao
 
 Refeicao = Literal["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"]
-Grupo = Literal["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]
+Grupo = Literal["proteina", "carboidrato", "leguminosa", "legumes", "verduras", "fruta"]
+Regiao = Literal["Brasil", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]
+Visao = Literal["completa", "usuario"]
 Posicao = Field(ge=0, le=2, description="0, 1 ou 2: a opção entre as 3 mostradas")
 
 app = FastAPI(title="RatatouilleAI — API de IA", version="0.1.0")
@@ -112,6 +120,8 @@ class NovaSessaoGuardiao(BaseModel):
 
 class NovaSessaoCadastro(BaseModel):
     cadastro: dict = Field(description="o cadastro como o formulário envia (CadastroGuardiao)")
+    regiao_origem: Regiao | None = Field(None, description="região de origem da pessoa (opcional): as opções "
+                                                           "cruzam os alimentos da região atual e da de origem")
     data: date | None = None
     chave_pessoa: str | None = Field(None, description="ID estável do usuário (semente do sorteio)")
     estado_bandit: dict | None = Field(None, description="o que /estado devolveu numa sessão anterior")
@@ -325,6 +335,8 @@ def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
             })
         entrada = integracao_guardiao.entrada_planejador_do_guardiao(
             resultado, data_referencia=pedido.data, politicas_aprovadas=catalogo)
+        if pedido.regiao_origem:
+            entrada["regiao_origem"] = pedido.regiao_origem
         p = Planejador.da_entrada(entrada, data=pedido.data, chave_pessoa=pedido.chave_pessoa,
                                   estado_bandit=pedido.estado_bandit)
         if len(SESSOES) >= MAX_SESSOES:
@@ -342,16 +354,51 @@ def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
     return _executar(criar)
 
 
+def _opcao_para_usuario(op: dict) -> dict:
+    """Uma opção sem números: os alimentos (grupo, código e nome, para trocar) e o bloco para_usuario."""
+    return {"itens": [{"grupo": i["grupo"], "codigo": i["codigo"], "alimento": i["alimento"],
+                       "novidade": i.get("novidade", False)} for i in op["itens"]],
+            "para_usuario": op["para_usuario"], "novidade": op.get("novidade", False)}
+
+
+def _refeicao_para_usuario(r: dict) -> dict:
+    """As opções de uma refeição sem metas, notas, gramas nem totais de nutrientes."""
+    return {"refeicao": r["refeicao"], "sem_opcoes_seguras": r["sem_opcoes_seguras"],
+            **({"motivo": r["motivo"]} if r.get("motivo") else {}),
+            "opcoes": [_opcao_para_usuario(op) for op in r["opcoes"]]}
+
+
+def _avisos_para_usuario(p: Planejador) -> dict:
+    """Os avisos em texto (Guardião e calculadora) e o que está sendo evitado; sem as faixas de macronutrientes."""
+    return {"avisos": p.avisos, "avisos_metas": p.metas.get("avisos", []), "preferencias": p.preferencias()}
+
+
 @app.post("/montador/sessoes/{sessao_id}/opcoes")
-def opcoes(sessao_id: str, pedido: PedidoRefeicao):
+def opcoes(sessao_id: str, pedido: PedidoRefeicao, visao: Visao = "completa"):
     p = _sessao(sessao_id)
+    if visao == "usuario":
+        return _executar(lambda: {**_refeicao_para_usuario(p.opcoes(pedido.refeicao)), **_avisos_para_usuario(p)})
     return _executar(lambda: {**p.opcoes(pedido.refeicao), **_avisos(p)})
 
 
 @app.post("/montador/sessoes/{sessao_id}/dia")
-def dia(sessao_id: str):
+def dia(sessao_id: str, visao: Visao = "completa"):
     p = _sessao(sessao_id)
+    if visao == "usuario":
+        def dia_usuario():
+            d = p.dia()
+            return {"data": d["data"], "refeicoes": {r: _refeicao_para_usuario(o) for r, o in d["refeicoes"].items()},
+                    **_avisos_para_usuario(p)}
+        return _executar(dia_usuario)
     return _executar(lambda: {**p.dia(), **_avisos(p)})
+
+
+@app.post("/montador/sessoes/{sessao_id}/resumo-dia")
+def resumo_dia(sessao_id: str):
+    """Quantos alimentos diferentes e de quantos grupos alimentares a pessoa consumiu nas refeições que escolheu
+    hoje (POST /escolher), com a mensagem pronta; `faltam` lista as refeições ainda não escolhidas."""
+    p = _sessao(sessao_id)
+    return _executar(p.resumo_do_dia)
 
 
 @app.post("/montador/sessoes/{sessao_id}/substitutos")
@@ -368,9 +415,13 @@ def substitutos(sessao_id: str, pedido: PedidoSubstitutos):
 
 
 @app.post("/montador/sessoes/{sessao_id}/trocar")
-def trocar(sessao_id: str, pedido: PedidoTroca):
+def trocar(sessao_id: str, pedido: PedidoTroca, visao: Visao = "completa"):
     p = _sessao(sessao_id)
-    return _executar(lambda: p.trocar(pedido.refeicao, pedido.posicao, pedido.grupo, pedido.codigo_novo))
+
+    def trocar_item():
+        op = p.trocar(pedido.refeicao, pedido.posicao, pedido.grupo, pedido.codigo_novo)
+        return _opcao_para_usuario(op) if visao == "usuario" else op
+    return _executar(trocar_item)
 
 
 @app.post("/montador/sessoes/{sessao_id}/escolher")
@@ -379,7 +430,8 @@ def escolher(sessao_id: str, pedido: PedidoEscolha):
 
     def registrar():
         p.escolher(pedido.refeicao, pedido.posicao)
-        return {"registrado": True, "refeicao": pedido.refeicao, "posicao": pedido.posicao}
+        return {"registrado": True, "refeicao": pedido.refeicao, "posicao": pedido.posicao,
+                "resumo_do_dia": p.resumo_do_dia()}
     return _executar(registrar)
 
 

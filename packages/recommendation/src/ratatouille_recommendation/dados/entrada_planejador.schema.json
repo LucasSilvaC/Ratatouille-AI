@@ -70,6 +70,10 @@
       "default": "Brasil",
       "description": "Define quais alimentos aparecem (os mais comidos na região, pela POF)."
     },
+    "regiao_origem": {
+      "enum": ["Brasil", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"],
+      "description": "Opcional: região de origem da pessoa. Com ela, as opções cruzam os alimentos mais comidos nas duas regiões (a atual e a de origem)."
+    },
     "refeicoes_por_dia": {
       "enum": [3, 5],
       "default": 5,

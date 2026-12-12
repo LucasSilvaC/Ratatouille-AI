@@ -5,7 +5,7 @@
 
 export type Refeicao =
   "cafe_da_manha" | "lanche_da_manha" | "almoco" | "lanche_da_tarde" | "jantar";
-export type Grupo = "proteina" | "carboidrato" | "leguminosa" | "legumes" | "fruta";
+export type Grupo = "proteina" | "carboidrato" | "leguminosa" | "legumes" | "verduras" | "fruta";
 
 /** O que POST /montador/sessoes devolve. `avisos` são os do Guardião (ex.: contaminação cruzada). */
 export interface SessaoCriada {

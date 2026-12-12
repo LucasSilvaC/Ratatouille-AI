@@ -20,8 +20,12 @@ const posicao = z
   .max(2)
   .describe("a opção entre as 3 mostradas: 0 = opção 1, 1 = opção 2, 2 = opção 3");
 const grupo = z
-  .enum(["proteina", "carboidrato", "leguminosa", "legumes", "fruta"])
-  .describe("o item da opção: proteina, carboidrato, leguminosa (feijão...), legumes ou fruta");
+  .enum(["proteina", "carboidrato", "leguminosa", "legumes", "verduras", "fruta"])
+  .describe(
+    "o item da opção: proteina, carboidrato, leguminosa (feijão...), legumes, verduras (folhas, brócolis...) ou fruta",
+  );
+/** As opções vão para a LLM na visão do usuário: grupos, fontes e destaques, sem gramas nem nutrientes. */
+const VISAO_USUARIO = "?visao=usuario";
 
 export function criarFerramentas(cliente: ClienteMontador, sessaoId: string) {
   async function chamar(tarefa: string, corpo?: object) {
@@ -36,17 +40,18 @@ export function criarFerramentas(cliente: ClienteMontador, sessaoId: string) {
   return {
     opcoes_refeicao: tool({
       description:
-        "Monta as 3 opções de UMA refeição para a pessoa (alimentos, gramas, nutrientes e % da meta). " +
+        "Monta as 3 opções de UMA refeição para a pessoa: os alimentos e, em para_usuario, os grupos " +
+        "alimentares, as fontes (vegetal, animal), os nutrientes de destaque, o pratinho e a mensagem pronta. " +
         "Use quando o usuário pedir o que comer numa refeição ou quiser ver as opções de novo.",
       inputSchema: z.object({ refeicao }),
-      execute: ({ refeicao }) => chamar("opcoes", { refeicao }),
+      execute: ({ refeicao }) => chamar(`opcoes${VISAO_USUARIO}`, { refeicao }),
     }),
 
     plano_do_dia: tool({
       description:
         "Monta as 3 opções de TODAS as refeições do dia. Use quando o usuário pedir o cardápio do dia.",
       inputSchema: z.object({}),
-      execute: () => chamar("dia"),
+      execute: () => chamar(`dia${VISAO_USUARIO}`),
     }),
 
     substitutos_som: tool({
@@ -66,10 +71,10 @@ export function criarFerramentas(cliente: ClienteMontador, sessaoId: string) {
 
     trocar_item: tool({
       description:
-        "Troca o item `grupo` da opção pelo alimento `codigo_novo` e devolve a opção recalculada. " +
+        "Troca o item `grupo` da opção pelo alimento `codigo_novo` e devolve a opção refeita (com para_usuario). " +
         "codigo_novo TEM de ser o código de um alimento devolvido por substitutos_som nesta conversa.",
       inputSchema: z.object({ refeicao, posicao, grupo, codigo_novo: z.string().min(1) }),
-      execute: (pedido) => chamar("trocar", pedido),
+      execute: (pedido) => chamar(`trocar${VISAO_USUARIO}`, pedido),
     }),
 
     registrar_escolha: tool({
@@ -78,6 +83,14 @@ export function criarFerramentas(cliente: ClienteMontador, sessaoId: string) {
         "Só use depois de o usuário dizer qual opção escolheu.",
       inputSchema: z.object({ refeicao, posicao }),
       execute: (pedido) => chamar("escolher", pedido),
+    }),
+
+    resumo_do_dia: tool({
+      description:
+        "Quantos alimentos diferentes e de quantos grupos alimentares a pessoa consumiu hoje, nas refeições " +
+        "que ela já escolheu (registrar_escolha), com a mensagem pronta. Use no fim do dia ou quando perguntarem.",
+      inputSchema: z.object({}),
+      execute: () => chamar("resumo-dia"),
     }),
 
     explicar_preferencias: tool({

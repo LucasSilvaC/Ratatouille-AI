@@ -65,7 +65,7 @@ function clienteFalso(respostas: Record<string, unknown>) {
     }),
     tarefa: async (sessaoId, tarefa, corpo) => {
       chamadas.push({ sessaoId, tarefa, corpo });
-      const r = respostas[tarefa];
+      const r = respostas[tarefa.split("?")[0] ?? tarefa]; // a rota sem a query (?visao=usuario)
       if (r instanceof Error) throw r;
       return r;
     },
@@ -194,6 +194,26 @@ describe("agente do Montador", () => {
     expect(segundo).toContain("sem_opcoes_seguras");
     expect(segundo).toContain("contaminação cruzada no preparo");
     expect(segundo).toContain("nunca pode ser omitido"); // a regra está nas instruções do agente
+  });
+
+  it("pede as opções na visão do usuário (sem números) e o resumo do dia", async () => {
+    const { cliente, chamadas } = clienteFalso({
+      opcoes: { refeicao: "Almoço", sem_opcoes_seguras: false, opcoes: [], avisos: [] },
+      "resumo-dia": {
+        mensagem: "Hoje você consumiu 9 alimentos diferentes de 6 grupos alimentares.",
+      },
+    });
+    const { modelo } = llmRoteirizada([
+      { ferramenta: "opcoes_refeicao", entrada: { refeicao: "almoco" } },
+      { ferramenta: "resumo_do_dia", entrada: {} },
+      { texto: "ok" },
+    ]);
+    await criarAgenteMontador({ modelo, cliente, sessaoId: "s1" }).generate({
+      prompt: "almoço e meu dia",
+    });
+    expect(chamadas.map((c) => c.tarefa)).toEqual(["opcoes?visao=usuario", "resumo-dia"]);
+    const { INSTRUCOES } = await import("../src/agente");
+    expect(INSTRUCOES).toContain("Nunca diga gramas, calorias, porcentagens");
   });
 
   it("para depois de maxPassos mesmo se a LLM continuar chamando ferramentas", async () => {

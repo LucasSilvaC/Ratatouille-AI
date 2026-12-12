@@ -2,7 +2,9 @@
 Montador por ingredientes (sem receitas): monta as combinações de cada refeição do cronograma.
 
 Para cada refeição, cada combinação tem um alimento de cada grupo:
-    almoço e jantar        : proteína + carboidrato + leguminosa (feijão) + legumes + fruta
+    almoço e jantar        : proteína + carboidrato + leguminosa (feijão) + legumes + verduras + fruta
+                             (os quatro quadrantes do pratinho de referência: cereais, proteínas, legumes e
+                             verduras; e a fruta de sobremesa)
     café da manhã, lanches : carboidrato + proteína + fruta
 O dia tem 3 refeições (café, almoço, jantar) ou 5 (com lanche da manhã e lanche da tarde); os dois lanches usam
 os alimentos que a POF registra como lanche.
@@ -63,23 +65,29 @@ ARQ_DESPENSA = Path(__file__).resolve().parent / "dados" / "despensa.csv"
 GRUPOS_REFEICAO = {
     "cafe_da_manha": ["carboidrato", "proteina", "fruta"],
     "lanche_da_manha": ["carboidrato", "proteina", "fruta"],
-    "almoco": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
+    "almoco": ["proteina", "carboidrato", "leguminosa", "legumes", "verduras", "fruta"],
     "lanche": ["carboidrato", "proteina", "fruta"],            # cronograma antigo de 4 refeições
     "lanche_da_tarde": ["carboidrato", "proteina", "fruta"],
-    "jantar": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"],
+    "jantar": ["proteina", "carboidrato", "leguminosa", "legumes", "verduras", "fruta"],
 }
 # a refeição da POF de onde vêm os alimentos (a despensa só tem um tipo de lanche)
 REFEICAO_NA_DESPENSA = {"lanche_da_manha": "lanche", "lanche_da_tarde": "lanche"}
-TOP_POR_GRUPO = {"leguminosa": 3}          # itens por grupo em cada refeição; os outros grupos usam top_por_grupo
+TOP_POR_GRUPO = {"leguminosa": 3, "legumes": 6, "verduras": 4}          # itens por grupo em cada refeição; os outros grupos usam top_por_grupo
 # desses itens, quantos são os mais comidos (fixos); o resto é sorteado da cauda do núcleo e da diversidade
-POPULARES = {"leguminosa": 2}              # os outros grupos usam metade de top_por_grupo
+POPULARES = {"leguminosa": 2, "legumes": 3, "verduras": 2}              # os outros grupos usam metade de top_por_grupo
 # no máximo quantos dos sorteados podem vir da camada de diversidade (TBCA fora da POF), por grupo. Os demais
 # sorteados vêm da cauda do núcleo: alimentos que as pessoas comem naquela refeição e região, com porção da POF.
 # A diversidade entra em todos os grupos com no máximo 1 item: falafel, tofu e lentilha na proteína e na
 # leguminosa; inhame, pamonha e cuscuz no carboidrato; berinjela e aspargo nos legumes; cereja e graviola na fruta.
 # O que não é prato (louro, casca de laranja, farelo) sai pelo faz_papel_no_grupo, e o prato que já traz carne,
 # ave ou peixe (canelone de frango, escondidinho de camarão) sai fora da proteína (PRATO_COM_PROTEINA).
-DIVERSIDADE_MAX = {"proteina": 1, "leguminosa": 1, "carboidrato": 1, "legumes": 1, "fruta": 1}
+DIVERSIDADE_MAX = {"proteina": 1, "leguminosa": 1, "carboidrato": 1, "legumes": 1, "verduras": 1, "fruta": 1}
+# verduras: folhas, flores e hastes (alface, couve, brócolis...). Na despensa (POF) elas estão no grupo "legumes";
+# o Montador as separa pelo nome do alimento, para o prato ter os quatro quadrantes do pratinho de referência.
+VERDURAS = re.compile(r"^(alface|rucula|agriao|couve(?!-de-bruxelas)|repolho|acelga|espinafre|almeirao|chicoria|"
+                      r"escarola|mostarda|taioba|brocolis|couve-flor|aspargo|aipo|salsao|alho-poro|ora-pro-nobis|"
+                      r"bertalha|vinagreira|cariru|jambu|serralha|endivia|radicchio|broto|catalonha|beldroega|"
+                      r"folha|folhas|repolho roxo|mix de folhas|salada de folhas)\b")
 PRATO_COM_PROTEINA = {"carne", "ave", "peixe", "frutos_do_mar"}
 # no nome (sem a lista de ingredientes): arroz c/ feijão e arroz c/ ovo frito também ocupam dois grupos
 PRATO_DE_DOIS_GRUPOS = re.compile(r"\bfeijao\b|lentilha|grao.de.bico|\bovos?\b|proteina de soja")
@@ -100,7 +108,7 @@ TEMPEROS = re.compile(r"^(alho(?!-)|salsa|cebolinha|cheiro-verde|coentro|gengibr
                       r"hortela|estragao|salvia|endro|curry|paprica|acafrao|curcuma|cardamomo)\b")
 NAO_FAZ_PAPEL = re.compile(r"\b(pipoca|aveia|farelo|farinha|cevada|chia|casca|chips|salgadinho|snack|barra|picles|"
                            r"nestogeno)\b|\bpao,? de queijo\b")
-CRU_SO_EM = {"legumes", "fruta"}           # fora disso, alimento cru não entra (arroz cru, cereal cru)
+CRU_SO_EM = {"legumes", "verduras", "fruta"}           # fora disso, alimento cru não entra (arroz cru, cereal cru)
 NOMES_REFEICAO = {"cafe_da_manha": "Café da manhã", "lanche_da_manha": "Lanche da manhã", "almoco": "Almoço",
                   "lanche": "Lanche", "lanche_da_tarde": "Lanche da tarde", "jantar": "Jantar"}
 FATOR_MIN, FATOR_MAX = 0.5, 1.75
@@ -123,7 +131,7 @@ def faixas_macro(metas: dict) -> dict:
     faixas = metas.get("faixas_pct") or {}
     return {c: (*faixas.get(c, (mn, mx)), kc) for c, (mn, mx, kc) in FAIXAS_MACRO.items()}
 FLV_DIA_G = 400                            # OMS: pelo menos 400 g de frutas e hortaliças por dia
-GRUPOS_FLV = ("legumes", "fruta")
+GRUPOS_FLV = ("legumes", "verduras", "fruta")
 TOLERANCIA = 0.02                          # folga ao conferir um prato pronto (arredondamento de 5 g, trocas)
 ENERGIA_TOLERANCIA = 0.05                  # depois do arredondamento de 5 g, energia a até 5% da meta
 SODIO_VETO = 1.25                          # sódio até 1,25 × o limite da refeição (o Avaliador usa o mesmo)
@@ -148,6 +156,8 @@ SUBTIPOS = {
     "leguminosa": [("carioca", r"carioca"), ("preto", r"preto"), ("fradinho", r"fradinho|corda|macassar")],
     "legumes": [("folha_crua", r"alface|rucula|agriao|couve, crua|repolho, cru|acelga|chicoria"),
                 ("cru", r"crua?\b|crua?,"), ("cozido", r"cozid|vapor|refogad|assad|drenad")],
+    "verduras": [("flor", r"brocolis|couve-flor"), ("crua", r"crua?\b|crua?,|crus\b"),
+                 ("cozida", r"cozid|vapor|refogad|assad|drenad")],
     "fruta": [("banana", r"^banana"), ("citrica", r"laranja|tangerina|mexerica|limao|abacaxi|acerola|ponka"),
               ("tropical", r"mamao|manga|melao|melancia|acai|goiaba|caju"), ("temperada", r"^maca|^pera|^uva|morango")],
 }
@@ -203,6 +213,17 @@ def subtipo(grupo, descricao):
     return "outro"
 
 
+def separar_verduras(tabela: pd.DataFrame) -> pd.DataFrame:
+    """Passa para o grupo "verduras" as folhas, flores e hastes que a despensa (POF) guarda em "legumes"."""
+    if tabela.empty or "grupo" not in tabela:
+        return tabela
+    tabela = tabela.copy()
+    e_verdura = (tabela.grupo == "legumes") & tabela.descricao.map(
+        lambda x: bool(VERDURAS.match(sem_acento(nome_sem_preparo(x))))).astype(bool)
+    tabela.loc[e_verdura, "grupo"] = "verduras"
+    return tabela
+
+
 class SemOpcoesSeguras(ValueError):
     """Nenhuma combinação respeita as restrições de segurança da pessoa nesta refeição. As restrições nunca
     são relaxadas para completar o cardápio (contrato Guardião → Planejador): o Planejador devolve um
@@ -247,7 +268,11 @@ def faz_papel_no_grupo(descricao: str, grupo: str) -> bool:
 
 
 class MontadorIngredientes:
-    def __init__(self, despensa: pd.DataFrame | None = None, regiao: str = "Brasil", top_por_grupo: int = 8):
+    def __init__(self, despensa: pd.DataFrame | None = None, regiao: str = "Brasil", top_por_grupo: int = 8,
+                 regiao_origem: str | None = None):
+        """regiao: onde a pessoa mora; regiao_origem: de onde ela vem (opcional). Com as duas, os alimentos são
+        cruzados: em cada grupo e refeição entram os mais comidos das DUAS regiões, intercalados pela posição na
+        POF (o 1º de cada uma, depois o 2º de cada uma...); um alimento comum às duas aparece uma vez só."""
         d = despensa if despensa is not None else pd.read_csv(
             ARQ_DESPENSA, dtype={"nutriscore": str, "id_base": str}).fillna({"nutriscore": "", "id_base": ""})
         d = d.copy()
@@ -256,17 +281,24 @@ class MontadorIngredientes:
                 d[c] = 0.0
         if regiao not in set(d.regiao):
             regiao = "Brasil"                                   # região desconhecida: usa o Brasil inteiro
-        self.regiao, self.top_por_grupo = regiao, top_por_grupo
+        if regiao_origem not in set(d.regiao) or regiao_origem == regiao:
+            regiao_origem = None                                # sem origem (ou a mesma): só a região atual
+        self.regiao, self.regiao_origem, self.top_por_grupo = regiao, regiao_origem, top_por_grupo
+        regioes = [regiao] + ([regiao_origem] if regiao_origem else [])
         camada = d.camada if "camada" in d else pd.Series("nucleo", index=d.index)
-        # núcleo da região, do mais comido ao menos comido
-        self.d = d[(camada == "nucleo") & (d.regiao == regiao)].sort_values("rank").copy()
+        d = separar_verduras(d)
+        # núcleo das regiões, do mais comido ao menos comido (com duas, intercalado pela posição na POF)
+        nucleo = d[(camada == "nucleo") & (d.regiao.isin(regioes))].copy()
+        nucleo["_ordem_regiao"] = nucleo.regiao.map({r: k for k, r in enumerate(regioes)})
+        nucleo = nucleo.sort_values(["rank", "_ordem_regiao"], kind="stable")
+        self.d = nucleo.drop_duplicates(["refeicao", "grupo", "codigo"]).drop(columns="_ordem_regiao")
         # diversidade (Brasil): vem junto ou, se a despensa veio da API só com o núcleo, do arquivo local
         div = d[camada == "diversidade"]
         if div.empty and ARQ_DESPENSA.exists():
             local = pd.read_csv(ARQ_DESPENSA, dtype={"nutriscore": str, "id_base": str}) \
                 .fillna({"nutriscore": "", "id_base": ""})
             div = local[local.camada == "diversidade"] if "camada" in local else local.iloc[:0]
-        self.diversidade = div[[c for c in self.d.columns if c in div.columns]].copy()
+        self.diversidade = separar_verduras(div[[c for c in self.d.columns if c in div.columns]].copy())
         for t in (self.d, self.diversidade):
             t["subtipo"] = [subtipo(g, n) for g, n in zip(t.grupo, t.descricao)]
         self.log: list[str] = []
@@ -298,6 +330,12 @@ class MontadorIngredientes:
         nucleo = self.d[(self.d.refeicao == refeicao) & (self.d.grupo == grupo)]
         filtrado = self._so_tipos_da_refeicao(self._so_tipos_comuns(no_prato(nucleo), grupo), grupo, refeicao)
         nucleo = filtrado if len(filtrado) else nucleo                       # se esvaziar, fica como estava
+        if nucleo.empty:                # a POF não registra o grupo nesta refeição e região (ex.: verduras):
+            outras = self.d[(self.d.grupo == grupo) & (self.d.refeicao != refeicao)]     # as outras refeições
+            outras = self._so_tipos_da_refeicao(no_prato(outras), grupo, refeicao)
+            if len(outras):
+                nucleo = outras.sort_values("vezes", ascending=False).drop_duplicates("codigo") \
+                    if "vezes" in outras else outras.drop_duplicates("codigo")
         if vetar_item is not None:
             ok = nucleo[[not vetar_item(r) for _, r in nucleo.iterrows()]]
             if ok.empty:                 # ex.: vegano no café, onde as proteínas da POF são todas animais
