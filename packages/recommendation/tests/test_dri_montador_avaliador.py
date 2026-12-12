@@ -77,7 +77,9 @@ def test_montador_bate_a_energia_e_a_proteina(metas):
     assert np.median(np.abs(df.desvio_energia)) < 0.10
     prot = df.proteina_g / metas["almoco"]["proteina_g"]
     assert (prot >= 0.95).mean() > 0.8                           # a meta de proteína é um mínimo
-    assert all(len(it) == 5 and all(i["gramas"] % 5 == 0 for i in it) for it in df.itens)
+    from ratatouille_recommendation.montador import GRUPOS_REFEICAO
+    n_grupos = len(GRUPOS_REFEICAO["almoco"])               # 6: o pratinho tem legumes E verduras
+    assert all(len(it) == n_grupos and all(i["gramas"] % 5 == 0 for i in it) for it in df.itens)
 
 
 def test_trava_vegetariano_e_nao_gosta(metas):

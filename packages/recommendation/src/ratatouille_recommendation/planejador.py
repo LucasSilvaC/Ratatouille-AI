@@ -43,14 +43,15 @@ import pandas as pd
 from .avaliador import AvaliadorIngredientes
 from .restricoes import EntradaInvalida
 from .dri import REPARTICOES, calcular_dri
+from .qualitativo import resumo_dia, resumo_refeicao
 from .montador import (ARQ_DESPENSA, GRUPOS_REFEICAO, NOMES_REFEICAO, MontadorIngredientes, SemOpcoesSeguras,
                        refeicao_na_despensa,
                        sem_acento, serve_no_prato, subtipo)
 
 ROTULO_GRUPO = {"proteina": "Proteína", "carboidrato": "Carboidrato", "leguminosa": "Leguminosa", "legumes": "Legumes",
-                "fruta": "Fruta"}
+                "verduras": "Verduras", "fruta": "Fruta"}
 GENERICOS = {"carne", "peixe", "pao", "farinha", "biscoito", "queijo", "leite", "iogurte", "bebida", "oleo"}
-CAMPOS_ENTRADA = {"nome", "dados_dri", "regiao", "restricoes", "nao_misturar", "nao_gosta", "avisos",
+CAMPOS_ENTRADA = {"nome", "dados_dri", "regiao", "regiao_origem", "restricoes", "nao_misturar", "nao_gosta", "avisos",
                   "ingredientes_excluidos", "criterios_excluidos", "faixas_macro",
                   "refeicoes_por_dia", "refeicoes"}
 AVISO_B12_VEGANO = ("A vitamina B12 só existe em alimentos de origem animal: numa dieta vegana, a meta de B12 "
@@ -118,7 +119,7 @@ def metas_do_perfil(dados_dri: dict, refeicoes_por_dia: int | None = None, veget
 
 
 class Planejador:
-    def __init__(self, dados_dri: dict, restricoes=(), nao_gosta=(), regiao: str = "Brasil",
+    def __init__(self, dados_dri: dict, restricoes=(), nao_gosta=(), regiao: str = "Brasil", regiao_origem=None,
                  nao_misturar=(), avisos=(), estado_bandit: dict | None = None, despensa: pd.DataFrame | None = None,
                  data: date | None = None, variar: bool = True, chave_pessoa: str | None = None,
                  refeicoes_por_dia: int | None = None, refeicoes=None, ingredientes_excluidos=(),
@@ -126,6 +127,7 @@ class Planejador:
         """restricoes  : nomes de RESTRICAO (restricoes.py), ex. ["sem_porco", "sem_frutos_do_mar"]
         nao_misturar : pares de TIPOS que não vão no mesmo prato, ex. [["carne", "laticinio"]]
         nao_gosta    : alimentos recusados (palavras do nome)
+        regiao_origem: de onde a pessoa vem (opcional); com ela, os alimentos cruzam as duas regiões (Montador)
         avisos       : o que o roteador não conseguiu traduzir em regra; só é devolvido, não é usado
         variar       : em cada refeição o Montador usa os mais comidos e alguns alimentos sorteados. O sorteio
                        depende da pessoa (chave_pessoa), da data e da refeição: o mesmo dia dá as mesmas
@@ -170,13 +172,14 @@ class Planejador:
             raise
         if "vegano" in self.avaliador.restricoes:
             self.metas["avisos"].append(AVISO_B12_VEGANO)
-        self.montador = MontadorIngredientes(despensa, regiao=regiao)
+        self.montador = MontadorIngredientes(despensa, regiao=regiao, regiao_origem=regiao_origem)
         self.avaliador.carregar(estado_bandit)
         self.data = data or date.today()
         self.variar = variar
         self.chave_pessoa = chave_pessoa or json.dumps(dados_dri, sort_keys=True, default=str)
         self._combinacoes: dict = {}
         self.mostradas: dict = {}
+        self.escolhidas: dict = {}          # refeição -> posição escolhida hoje (para o resumo do dia)
         self._som = None
 
     @classmethod
@@ -189,6 +192,7 @@ class Planejador:
             raise ValueError("a entrada precisa de dados_dri")
         return cls(entrada["dados_dri"], restricoes=entrada.get("restricoes", []),
                    nao_gosta=entrada.get("nao_gosta", []), regiao=entrada.get("regiao") or "Brasil",
+                   regiao_origem=entrada.get("regiao_origem"),
                    nao_misturar=entrada.get("nao_misturar", []), avisos=entrada.get("avisos", []),
                    refeicoes_por_dia=entrada.get("refeicoes_por_dia"), refeicoes=entrada.get("refeicoes"),
                    ingredientes_excluidos=entrada.get("ingredientes_excluidos", []),
@@ -208,7 +212,7 @@ class Planejador:
     def novo_dia(self, data: date | None = None):
         """Passa para o dia seguinte (ou para a data dada): novos alimentos sorteados; o aprendizado continua."""
         self.data = data or self.data + timedelta(days=1)
-        self._combinacoes, self.mostradas = {}, {}
+        self._combinacoes, self.mostradas, self.escolhidas = {}, {}, {}
 
     def opcoes(self, refeicao: str, politica: str = "bandit") -> dict:
         """As 3 opções de uma refeição. politica: "bandit" (padrão), "fixa" (só bem-estar) ou "aleatoria"."""
@@ -237,7 +241,7 @@ class Planejador:
                                     "segurança do Avaliador", resumo)
         self.mostradas[refeicao] = ops
         return {"refeicao": NOMES_REFEICAO[refeicao], "metas": metas, "avaliacao": resumo,
-                "sem_opcoes_seguras": False, "opcoes": [self._formatar(r, metas) for _, r in ops.iterrows()]}
+                "sem_opcoes_seguras": False, "opcoes": [self._formatar(r, metas, refeicao) for _, r in ops.iterrows()]}
 
     @staticmethod
     def _sem_opcoes(refeicao, metas, motivo, resumo) -> dict:
@@ -254,6 +258,16 @@ class Planejador:
         """posicao: 0, 1 ou 2 (opção escolhida entre as últimas mostradas para essa refeição)."""
         self._mostrada(refeicao, posicao)
         self.avaliador.registrar_escolha(refeicao, self.mostradas[refeicao], posicao)
+        self.escolhidas[refeicao] = posicao
+
+    def resumo_do_dia(self) -> dict:
+        """Quantos alimentos diferentes e de quantos grupos alimentares a pessoa consumiu nas refeições que
+        escolheu hoje (qualitativo.resumo_dia). As refeições ainda não escolhidas ficam em "faltam"."""
+        escolhidas = {r: list(self.mostradas[r].iloc[p].itens) for r, p in self.escolhidas.items()
+                      if r in self.mostradas and p < len(self.mostradas[r])}
+        resumo = resumo_dia({NOMES_REFEICAO[r]: escolhidas[r] for r in self.refeicoes if r in escolhidas})
+        resumo["faltam"] = [NOMES_REFEICAO[r] for r in self.refeicoes if r not in escolhidas]
+        return resumo
 
     def _mostrada(self, refeicao: str, posicao: int):
         """A opção `posicao` entre as últimas mostradas da refeição (ValueError se não existe)."""
@@ -353,7 +367,7 @@ class Planejador:
             chave = self._mesmo_alimento(x["nome"])
             if chave in vistos or not serve_no_prato(x["nome"]):
                 continue
-            if grupo not in ("legumes", "fruta") and re.search(r"\bcrua?\b|\bcrus\b", sem_acento(x["nome"])):
+            if grupo not in ("legumes", "verduras", "fruta") and re.search(r"\bcrua?\b|\bcrus\b", sem_acento(x["nome"])):
                 continue
             vistos.add(chave)
             candidatos.append({**{k: x[k] for k in ("codigo", "nome", "motivo", "distancia_no_mapa", "por_100g")},
@@ -414,10 +428,10 @@ class Planejador:
         ops = self.mostradas[refeicao]
         linha.index = [ops.index[posicao]]
         self.mostradas[refeicao] = pd.concat([ops.iloc[:posicao], linha[ops.columns], ops.iloc[posicao + 1:]])
-        return self._formatar(self.mostradas[refeicao].iloc[posicao], self.metas["refeicoes"][refeicao])
+        return self._formatar(self.mostradas[refeicao].iloc[posicao], self.metas["refeicoes"][refeicao], refeicao)
 
     @staticmethod
-    def _formatar(r, metas):
+    def _formatar(r, metas, refeicao=""):
         pct = lambda v, m: round(100 * v / m) if m else None
         return {
             "itens": [{"grupo": ROTULO_GRUPO[i["grupo"]], "codigo": i["codigo"], "alimento": i["alimento"],
@@ -435,4 +449,6 @@ class Planejador:
                                    "sodio_do_limite": pct(r.sodio_mg, metas["sodio_mg_max"])},
             "bem_estar": float(r.bem_estar), "nota": float(r.nota),
             "novidade": bool(r.get("novidade", False)),
+            # o que a pessoa vê, sem números de nutrientes (qualitativo.py)
+            "para_usuario": resumo_refeicao(list(r.itens), refeicao),
         }
