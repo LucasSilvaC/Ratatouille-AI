@@ -24,6 +24,7 @@ from ratatouille_agents.tools.nutripedia.trechos import (
     carregar_indice,
     carregar_ou_criar_indice,
     dividir_em_trechos,
+    ler_documentos_markdown,
     ler_fichas,
     salvar_indice,
 )
@@ -148,7 +149,92 @@ def test_indice_e_recriado_quando_entra_uma_ficha(tmp_path):
     assert modelo.chamadas == 3  # ficha editada também recria
 
 
+PCDT = """<!-- source: https://www.gov.br/conitec/pcdt-exemplo.pdf -->
+
+###### PORTARIA Nº 1, DE 1 DE JANEIRO DE 2020
+
+Aprova o protocolo. Texto curto.
+
+# PROTOCOLO CLÍNICO E DIRETRIZES TERAPÊUTICAS DA DOENÇA CELÍACA
+
+#### 1. TRATAMENTO
+
+O tratamento é a [dieta isenta de glúten](https://exemplo.gov.br/dieta) por toda a vida, com
+leitura de rótulos. ![figura](imagem.png)
+
+| Alimento | Pode? |
+| --- | --- |
+| Arroz | Sim, é naturalmente isento de glúten |
+
+###### Ficha catalográfica
+
+curta
+"""
+
+
+def test_pcdt_vira_trechos_com_o_nome_do_protocolo(tmp_path):
+    pasta = tmp_path / "pcdt"
+    pasta.mkdir()
+    (pasta / "7.md").write_text(PCDT, encoding="utf-8")
+    trechos = ler_documentos_markdown(pasta)
+    assert len(trechos) == 1  # portaria e ficha catalográfica são curtas demais
+    trecho = trechos[0]
+    assert trecho.arquivo == "pcdt/7.md"
+    assert trecho.texto.startswith("PCDT Doença celíaca. 1. TRATAMENTO: O tratamento é a dieta isenta")
+    for sujeira in ("](", "http", "|", "---", "<!--", "imagem.png"):
+        assert sujeira not in trecho.texto
+    assert "Arroz Sim, é naturalmente isento de glúten" in trecho.texto
+
+
+def test_indice_inclui_pcdt_e_recria_quando_entra_um(tmp_path):
+    pdfs, indice, fichas, pcdt = (tmp_path / n for n in ("pdfs", "indice", "fichas", "pcdt"))
+    for pasta in (pdfs, fichas, pcdt):
+        pasta.mkdir()
+    (fichas / "ovo.md").write_text(FICHA, encoding="utf-8")
+    modelo = ModeloEmLote()
+    carregar_ou_criar_indice(pdfs, indice, modelo, fichas, pcdt)
+    (pcdt / "7.md").write_text(PCDT, encoding="utf-8")
+    trechos, _ = carregar_ou_criar_indice(pdfs, indice, modelo, fichas, pcdt)
+    assert modelo.chamadas == 2
+    assert {t.arquivo for t in trechos} == {"fichas/ovo.md", "pcdt/7.md"}
+
+
 # ---------- busca ----------
+
+
+FICHAS_DE_BUSCA = [
+    Trecho("fichas/estilos/onivora.md", 1, "Alimentação onívora. O que é: come alimentos de origem vegetal e animal."),
+    Trecho("fichas/doencas/diabetes-tipo-1.md", 1, "Diabetes tipo 1. O que é: o corpo não produz insulina."),
+    Trecho("fichas/doencas/diabetes-tipo-2.md", 1, "Diabetes tipo 2 e pré-diabetes. O que evitar: ultraprocessados."),
+    Trecho("fichas/doencas/diabetes-gestacional.md", 1, "Diabetes gestacional. O que é: diabetes na gravidez."),
+    Trecho("fichas/intolerancias/frutose.md", 1, "Intolerância à frutose. O que excluir: mel e xarope de milho."),
+    Trecho("fichas/intolerancias/frutos-do-mar.md", 1, "Intolerância a frutos do mar. O que excluir: camarão."),
+]
+
+
+@pytest.fixture
+def com_fichas():
+    trechos = TRECHOS + FICHAS_DE_BUSCA
+    modelo = ModeloFalso()
+    return Nutripedia(trechos, np.array([modelo.encode(t.texto) for t in trechos]), modelo)
+
+
+@pytest.mark.parametrize(("consulta", "esperadas"), [
+    ("Quais orientações a bibliografia apresenta para estilo alimentar: onivora?", ["fichas/estilos/onivora.md"]),
+    ("condição de saúde: Diabetes tipo 1", ["fichas/doencas/diabetes-tipo-1.md"]),
+    ("Diabetes tipo 2 / pré-diabetes", ["fichas/doencas/diabetes-tipo-2.md"]),
+    ("intolerância: Frutose", ["fichas/intolerancias/frutose.md"]),
+    ("Qual hormônio está envolvido no diabetes?", []),  # 3 fichas empatadas: ambíguo
+    ("A aveia contém gluten?", []),
+])
+def test_fichas_citadas_pelo_nome(com_fichas, consulta, esperadas):
+    assert com_fichas.fichas_citadas(consulta) == esperadas
+
+
+def test_ficha_citada_vem_primeiro_na_busca_hibrida(com_fichas):
+    resultados = com_fichas.buscar_hibrida("Orientações de alimentação e gluten para estilo alimentar: onívora", k=3)
+    assert resultados[0].trecho.arquivo == "fichas/estilos/onivora.md"
+    assert len({r.indice for r in resultados}) == 3  # sem repetir trechos
 
 
 def test_tokenizar_ignora_palavras_curtas_e_caixa():
@@ -203,6 +289,7 @@ def test_prompt_numera_trechos_com_fonte(nutripedia):
     assert "[1] (celiaca.pdf, página 1)" in prompt
     assert "[2] (" in prompt
     assert FRASE_RECUSA in prompt
+    assert "Resumo:" in prompt and "sobrescrito" in prompt
     assert prompt.rstrip().endswith("RESPOSTA:")
 
 
@@ -219,8 +306,11 @@ def test_detecta_recusa(texto, esperado):
 
 
 def test_detecta_citacao():
-    assert citou_fonte("Sim, contém [2][4].")
+    assert citou_fonte("Resumo: sim, contém¹².")
+    assert citou_fonte("Pode haver contaminação⁴.")
+    assert citou_fonte("Sim, contém [2][4].")  # formato antigo continua aceito
     assert not citou_fonte("Sim, contém.")
+    assert not citou_fonte("Contém 1 g por porção.")
 
 
 class _Resposta:

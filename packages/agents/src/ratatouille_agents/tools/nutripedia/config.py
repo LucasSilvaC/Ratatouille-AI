@@ -18,6 +18,7 @@ PASTA_PDFS = PASTA_DADOS / "pdfs"
 PASTA_INDICE = PASTA_DADOS / "indice"
 # fichas escritas pelo grupo (uma por alergia, doença, intolerância ou estilo); ficam no Git
 PASTA_FICHAS = PASTA_DADOS / "fichas"
+PASTA_PCDT = PASTA_DADOS / "pcdt"  # PCDTs do Conitec já convertidos para Markdown
 ARQUIVO_ENV = _RAIZ / "infra" / ".env"
 
 MODELO_EMBEDDING = "paraphrase-multilingual-MiniLM-L12-v2"
