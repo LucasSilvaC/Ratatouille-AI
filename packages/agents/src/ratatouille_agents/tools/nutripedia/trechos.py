@@ -1,6 +1,7 @@
 """Leitura dos PDFs, divisão em trechos e índice de embeddings guardado em disco."""
 
 import json
+import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -104,6 +105,66 @@ def ler_fichas(pasta: Path) -> list[Trecho]:
     return trechos
 
 
+_COMENTARIO = re.compile(r"<!--.*?-->", re.S)
+_IMAGEM = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
+_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
+_TITULO_PCDT = re.compile(
+    r"PROTOCOLOS? CL[IÍ]NICOS? E DIRE?T\w* TERAP[EÊ]UTICAS?\s+(?:D[AOE]S?\s+)?(.{3,90})", re.I)
+
+
+def _limpar_documento(texto: str) -> str:
+    texto = _IMAGEM.sub(" ", _COMENTARIO.sub(" ", texto))
+    texto = _TAG.sub(" ", _LINK.sub(r"\1", texto))
+    texto = texto.replace("\\|", " ").replace("|", " ").replace("---", " ")
+    return _limpar_markdown(texto)
+
+
+def _titulo_do_documento(linhas: list[str], reserva: str) -> str:
+    """O nome do protocolo (ex.: "PCDT Sobrepeso e Obesidade em Adultos") ou o primeiro título."""
+    titulos = [_limpar_documento(linha.lstrip("#")) for linha in linhas if linha.startswith("#")]
+    for titulo in titulos + [_limpar_documento(linha) for linha in linhas[:80]]:
+        achado = _TITULO_PCDT.search(titulo)
+        if achado:
+            nome = achado.group(1).strip(" .:-")
+            return "PCDT " + (nome.capitalize() if nome.isupper() else nome)
+    return titulos[0] if titulos else reserva
+
+
+def ler_documentos_markdown(pasta: Path) -> list[Trecho]:
+    """Lê documentos longos já convertidos para Markdown (ex.: os PCDTs do Conitec).
+
+    Cada título (`#` a `######`) abre uma seção; `pagina` guarda o número da seção. Cada trecho
+    começa com o nome do documento e o da seção, como nas fichas. Links, imagens, tabelas e o
+    comentário com a URL de origem são limpos; seções curtas (créditos, ficha catalográfica)
+    ficam de fora.
+    """
+    trechos = []
+    for caminho in sorted(pasta.glob("*.md")):
+        if caminho.name.lower() == "readme.md":
+            continue
+        linhas = caminho.read_text(encoding="utf-8").splitlines()
+        titulo = _titulo_do_documento(linhas, caminho.stem)
+        nome = caminho.relative_to(pasta.parent).as_posix()
+        secoes = [["", []]]  # o texto antes do primeiro título é a seção sem nome
+        for linha in linhas:
+            if linha.startswith("#"):
+                secoes.append([_limpar_documento(linha.lstrip("#"))[:80], []])
+            else:
+                secoes[-1][1].append(linha)
+        quantos = 0
+        for numero, (secao, corpo_linhas) in enumerate(secoes, start=1):
+            corpo = _limpar_documento("\n".join(corpo_linhas))
+            if len(corpo) < MINIMO:
+                continue
+            prefixo = f"{titulo}. {secao}: " if secao else f"{titulo}: "
+            pedacos = [p for p in dividir_em_trechos(corpo, TAMANHO - len(prefixo)) if len(p) >= MINIMO]
+            trechos.extend(Trecho(nome, numero, prefixo + p) for p in pedacos)
+            quantos += len(pedacos)
+        print(f"  {quantos:5d} trechos | {nome} | {titulo[:70]}")
+    return trechos
+
+
 def salvar_indice(pasta: Path, trechos: list[Trecho], vetores: np.ndarray) -> None:
     pasta.mkdir(parents=True, exist_ok=True)
     np.save(pasta / "vetores.npy", vetores)
@@ -120,23 +181,26 @@ def carregar_indice(pasta: Path) -> tuple[list[Trecho], np.ndarray] | None:
     return trechos, np.load(arq_vetores)
 
 
-def _arquivos_de_origem(pasta_pdfs: Path, pasta_fichas: Path | None) -> set[str]:
-    """PDFs pelo nome; fichas pelo nome e tamanho, para que editar uma ficha recrie o índice."""
+def _arquivos_de_origem(pasta_pdfs: Path, pasta_fichas: Path | None,
+                        pasta_pcdt: Path | None = None) -> set[str]:
+    """PDFs pelo nome; Markdown (fichas e PCDTs) pelo nome e tamanho, para que editar recrie o índice."""
     nomes = {p.name for p in pasta_pdfs.glob("*.pdf")}
-    if pasta_fichas is not None and pasta_fichas.exists():
-        nomes |= {f"{p.relative_to(pasta_fichas.parent).as_posix()}:{p.stat().st_size}"
-                  for p in pasta_fichas.rglob("*.md") if p.name.lower() != "readme.md"}
+    for pasta, arquivos in ((pasta_fichas, "rglob"), (pasta_pcdt, "glob")):
+        if pasta is not None and pasta.exists():
+            nomes |= {f"{p.relative_to(pasta.parent).as_posix()}:{p.stat().st_size}"
+                      for p in getattr(pasta, arquivos)("*.md") if p.name.lower() != "readme.md"}
     return nomes
 
 
 def carregar_ou_criar_indice(pasta_pdfs: Path, pasta_indice: Path, modelo,
-                             pasta_fichas: Path | None = None) -> tuple[list[Trecho], np.ndarray]:
-    """Usa o índice salvo; se não existir, lê PDFs e fichas, calcula os embeddings e salva.
+                             pasta_fichas: Path | None = None,
+                             pasta_pcdt: Path | None = None) -> tuple[list[Trecho], np.ndarray]:
+    """Usa o índice salvo; se não existir, lê PDFs, fichas e PCDTs, calcula os embeddings e salva.
 
-    O índice é recriado sozinho quando entra ou sai um arquivo, ou quando uma ficha muda de
+    O índice é recriado sozinho quando entra ou sai um arquivo, ou quando um Markdown muda de
     tamanho. Ao trocar o conteúdo de um PDF mantendo o nome, apague a pasta do índice.
     """
-    origem = _arquivos_de_origem(pasta_pdfs, pasta_fichas)
+    origem = _arquivos_de_origem(pasta_pdfs, pasta_fichas, pasta_pcdt)
     arq_origem = pasta_indice / "origem.json"
     salvo = carregar_indice(pasta_indice)
     if salvo is not None:
@@ -150,6 +214,8 @@ def carregar_ou_criar_indice(pasta_pdfs: Path, pasta_indice: Path, modelo,
     trechos = ler_pdfs(pasta_pdfs) if any(pasta_pdfs.glob("*.pdf")) or not tem_fichas else []
     if tem_fichas:
         trechos += ler_fichas(pasta_fichas)
+    if pasta_pcdt is not None and pasta_pcdt.exists():
+        trechos += ler_documentos_markdown(pasta_pcdt)
     if not trechos:
         raise FileNotFoundError(f"Nenhum PDF ou ficha com texto em {pasta_pdfs} e {pasta_fichas}")
     vetores = modelo.encode([t.texto for t in trechos], normalize_embeddings=True, show_progress_bar=True)

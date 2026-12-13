@@ -41,8 +41,9 @@ def carregar_modelo_embedding(nome: str = config.MODELO_EMBEDDING):
 
 
 def criar_nutripedia(pasta_pdfs: Path = config.PASTA_PDFS, pasta_indice: Path = config.PASTA_INDICE,
-                     pasta_fichas: Path | None = config.PASTA_FICHAS) -> Nutripedia:
-    """Carrega o modelo de embeddings e o índice (criando-o a partir dos PDFs e das fichas se preciso)."""
+                     pasta_fichas: Path | None = config.PASTA_FICHAS,
+                     pasta_pcdt: Path | None = config.PASTA_PCDT) -> Nutripedia:
+    """Carrega o modelo de embeddings e o índice (criando-o a partir de PDFs, fichas e PCDTs se preciso)."""
     modelo = carregar_modelo_embedding()
-    trechos, vetores = carregar_ou_criar_indice(pasta_pdfs, pasta_indice, modelo, pasta_fichas)
+    trechos, vetores = carregar_ou_criar_indice(pasta_pdfs, pasta_indice, modelo, pasta_fichas, pasta_pcdt)
     return Nutripedia(trechos, vetores, modelo)
