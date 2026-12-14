@@ -1,0 +1,21 @@
+Norte|Frutas|abricó;abiu;açaí;araçá;bacaba;bacuri;banana-pacova;biribá;buriti;cajarana;camu-camu;castanha-do-pará;cubiu;cupuaçu;cupuí;cutite;guaraná;inajá;ingá;jambo;mangaba;murici;piquiá;pupunha;sapato-do-solimões;sorva;taperebá;tucumã;umari;uxi
+Norte|Legumes e Verduras|bertalha;espinafre-d'água;jambu;maxixe-do-reino;quiabo-de-metro;chicória-do-pará;pimenta-do-reino
+Norte|Leguminosas|feijão carioca
+Norte|Tubérculos, raízes e cereais|ariá;inhame-roxo;jacatupé
+Norte|Farinhas|farinha de carimã;farinha de piracuí;farinha de uarini;maniçoba;tucupi
+Nordeste|Frutas|acerola;banana-nanica;banana-da-terra;cacau;cajá;cajarana;caju;ciriguela;coco;dendê;fruta-pão;graviola;juá;mamão;maracujá;pitomba;sapoti;tamarindo;umbu
+Nordeste|Legumes e Verduras|abóbora;agrião;jurubeba;major-gomes;maxixe;palma;quiabo;vinagreira;cebolinha;coentro
+Nordeste|Leguminosas|algaroba;feijão;feijão-de-corda;feijão-verde;guandu
+Nordeste|Tubérculos, raízes e cereais|araruta;gergelim;inhame;junça;mandioca;sorgo
+Nordeste|Farinhas|farinha de tapioca
+Centro-Oeste|Frutas|abacaxi-do-cerrado;araticum;baru;cagaita;cajuí;coco-babão;coco-cabeçudo;coco-indaiá;coroa-de-frade;curriola;guabiroba;guapeva;jaracatiá;jatobá;jenipapo;lobeira;macaúba;mama-cadela;maracujá;marmelada-de-cachorro;pequi;pera-do-cerrado;pitanga;xixá
+Centro-Oeste|Legumes e Verduras|abóbora;almeirão-de-árvore;caruru;couve;croá;dente-de-leão;fisalis;gueroba;serralha;açafrão-da-terra;cheiro-verde;cebola
+Centro-Oeste|Tubérculos, raízes e cereais|mangarito;mandioca;milho-verde
+Sudeste|Frutas|abacate;brejaúva;caqui;carambola;goiaba;jabuticaba;jaca;jambolão;laranja;manga;pinha;sapucaia;sapoti
+Sudeste|Legumes e Verduras|abobrinha;agrião;berinjela;beldroega;capiçoba;capuchinha;chuchu;couve;espinafre;jiló;mostarda-de-folha;ora-pro-nóbis;pimentão;quiabo;repolho;rúcula;taioba;vagem;coentro;salsa
+Sudeste|Leguminosas|feijão-branco;grão-de-bico;orelha-de-padre
+Sudeste|Tubérculos, raízes e cereais|mandioca;mandioquinha-salsa;milho;taro
+Sul|Frutas|amora;banana;figo;maçã;morango;nectarina;pêssego;pinhão;tangerina;uva
+Sul|Legumes e Verduras|almeirão;azedinha;beterraba;broto-de-bambu;crem;gila;muricato;ora-pro-nóbis;radite;repolho;tomate;tomate-de-árvore;canela;cominho;cravo
+Sul|Leguminosas|lentilha
+Sul|Tubérculos, raízes e cereais|batata-doce;batata;milho

@@ -437,6 +437,9 @@ def html_opcao(u: dict) -> str:
     if u.get("cores"):
         selos.append(chip(f"{len(u['cores'])} {'cor' if len(u['cores']) == 1 else 'cores'}", dica=", ".join(u["cores"]))
                      + pontos_de_cor(u["cores"], u.get("sobre_cores")))
+    for r in u.get("regionais", []):
+        selos.append(chip(f"📍 {r['alimento']} · regional do {r['regiao']}", "fonte",
+                          "Alimentos regionais brasileiros (Ministério da Saúde, 2015)"))
     blocos.append(f'<div style="margin-top:8px">{"".join(selos)}</div>')
     return "".join(blocos)
 
@@ -552,6 +555,7 @@ def aba_plano() -> None:
         html = "".join(chip(("✓ " if m in resumo.get("marcadores_saudaveis", []) else "✗ ") + m,
                             "bom" if m in resumo.get("marcadores_saudaveis", []) else "aviso") for m in marcadores)
         html += "".join(chip("⚠ " + m, "aviso") for m in resumo.get("marcadores_nao_saudaveis", []))
+        html += "".join(chip(f"📍 {r['alimento']} · {r['regiao']}", "fonte") for r in resumo.get("regionais", []))
         st.caption("Marcadores de alimentação do SUS")
         st.markdown(html, unsafe_allow_html=True)
         if resumo["faltam"]:

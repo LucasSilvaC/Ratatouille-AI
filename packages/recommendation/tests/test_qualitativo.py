@@ -237,3 +237,73 @@ def test_marcadores_do_sus_no_resumo_do_dia():
     assert r["marcadores_nao_saudaveis"] == ["hambúrguer e/ou embutidos"]
     assert "faltou frutas frescas e verduras e/ou legumes" in r["mensagem"]
     assert "Teve hambúrguer e/ou embutidos, marcador de alimentação não saudável." in r["mensagem"]
+
+
+# ---------------------------------------------------------------- alimentos regionais
+def test_tabela_de_regionais():
+    from ratatouille_recommendation.regionais import regionais_de, tabela
+    t = tabela()
+    assert set(t.tipo) <= {"fruta", "legumes", "leguminosa", "carboidrato"}       # sem temperos e farinhas
+    assert (t.codigo != "").all()
+    nordeste = regionais_de(["Nordeste"])
+    umbu = t[(t.alimento == "umbu")].codigo.iloc[0]
+    assert nordeste[umbu] == "Nordeste"
+    assert regionais_de(["Brasil"]) == {} and regionais_de(["Marte"]) == {}
+    # a primeira região vence quando o alimento é regional das duas
+    couve = t[(t.alimento == "couve") & (t.regiao == "Sudeste")].codigo.iloc[0]
+    assert regionais_de(["Sudeste", "Centro-Oeste"])[couve] == "Sudeste"
+    assert regionais_de(["Centro-Oeste", "Sudeste"])[couve] == "Centro-Oeste"
+
+
+def test_cruzamento_nao_pega_outro_alimento():
+    from ratatouille_recommendation.regionais import tabela
+    t = tabela()
+    assert not t[t.alimento == "cajá"].descricao_tbca.str.contains("Manga").any()       # cajá-manga é outra fruta
+    assert not t[t.alimento == "couve"].descricao_tbca.str.contains("flor").any()
+    assert not t[t.alimento == "batata"].descricao_tbca.str.contains("doce").any()
+
+
+@pytest.mark.parametrize("grupo", ["fruta", "legumes", "verduras"])
+def test_sorteio_reserva_uma_vaga_para_regional(grupo):
+    import numpy as np
+    m = MontadorIngredientes(regiao="Nordeste")
+    for semente in range(5):
+        itens = m.itens("almoco", grupo, rng=np.random.default_rng(semente))
+        assert set(itens.codigo) & set(m.regionais), (grupo, itens.descricao.tolist())
+
+
+def test_bonus_regional_no_avaliador():
+    from ratatouille_recommendation.avaliador import (
+        BONUS_REGIONAL,
+        MAX_REGIONAIS_BONUS,
+        AvaliadorIngredientes,
+    )
+    a = AvaliadorIngredientes()
+    a.regionais = {"r1", "r2", "r3"}
+    b = a._bonus_regional([[{"codigo": "r1"}], [{"codigo": "x"}], [{"codigo": "r1"}, {"codigo": "r2"}, {"codigo": "r3"}]])
+    assert b.tolist() == [BONUS_REGIONAL, 0, BONUS_REGIONAL * MAX_REGIONAIS_BONUS]
+    assert AvaliadorIngredientes()._bonus_regional([[{"codigo": "r1"}]]).tolist() == [0]
+
+
+def test_etiqueta_e_frase_de_regional():
+    itens = [item("legumes", "Maxixe, cru", "m1"), item("fruta", "Umbu, in natura", "u1"), item("fruta", "Pequi", "p1")]
+    u = resumo_refeicao(itens, "almoco", {"m1": "Nordeste", "u1": "Nordeste"})
+    assert u["regionais"] == [{"alimento": "Maxixe", "regiao": "Nordeste"}, {"alimento": "Umbu", "regiao": "Nordeste"}]
+    assert "Alimentos regionais do Nordeste: Maxixe e Umbu." in u["mensagem"]
+    r = resumo_dia({"Almoço": itens}, {"m1": "Nordeste", "p1": "Centro-Oeste"})
+    assert "Você comeu 2 alimentos regionais: Maxixe (Nordeste) e Pequi (Centro-Oeste)." in r["mensagem"]
+    assert resumo_refeicao(itens, "almoco")["regionais"] == []
+
+
+def test_planejador_liga_regionais_ao_avaliador():
+    p = Planejador(DRI, regiao="Nordeste", regiao_origem="Sul")
+    assert p.avaliador.regionais == set(p.montador.regionais)
+    assert set(p.montador.regionais.values()) == {"Nordeste", "Sul"}
+
+
+def test_amostras_nao_e_ostra():
+    """"(média de amostras)" na descrição da TBCA não é fruto do mar; ostra de verdade continua sendo."""
+    from ratatouille_recommendation.montador import sem_acento
+    from ratatouille_recommendation.restricoes import tipos_do_alimento
+    assert tipos_do_alimento(sem_acento("Açaí, polpa (média de amostras)")) == set()
+    assert tipos_do_alimento(sem_acento("Ostra, crua")) == {"frutos_do_mar"}

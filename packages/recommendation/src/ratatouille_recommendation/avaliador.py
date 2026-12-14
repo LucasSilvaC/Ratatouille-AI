@@ -55,6 +55,8 @@ DESCONTO_FRITURA = 0.2      # por item frito, na nota de qualidade
 # embutidos. O bem-estar vale até 1, então 0,3 por fritura e 1,0 por embutido mudam a ordem de verdade.
 PENALIDADE_FRITURA = 0.3
 PENALIDADE_EMBUTIDO = 1.0
+BONUS_REGIONAL = 0.1          # por alimento regional da região da pessoa (alimentos_regionais.csv)
+MAX_REGIONAIS_BONUS = 2
 EMBUTIDO = re.compile(r"linguica|salsich|presunto|mortadela|calabresa|salame|\bbacon|apresuntado|toucinho|"
                       r"torresmo|hamburguer, bovino|nuggets|peito de peru|blanquet|churrasquinho misto")
 LEGUMINOSA_BASE = re.compile(r"feijao|lentilha|grao de bico|grao-de-bico|homus|hommus|ervilha|\bfava|"
@@ -95,6 +97,7 @@ class AvaliadorIngredientes:
         self.evitar: dict[str, dict] = {}       # termo -> {termo, motivo, origem, fonte}
         self.ver_menos: dict[str, dict] = {}    # termo -> {termo, nivel}
         self.criterios: dict[str, dict] = {}    # critério -> {criterio, motivo, fonte}
+        self.regionais: set[str] = set()          # códigos dos alimentos regionais da pessoa (o Planejador põe)
 
     def excluir_criterio(self, criterio: str, motivo: str | None = None, fonte: str | None = None) -> dict:
         """Tira todo alimento que cai num critério de CRITERIOS (vem do Guardião). ValueError se o critério não
@@ -165,6 +168,14 @@ class AvaliadorIngredientes:
             return (PENALIDADE_FRITURA * sum("frit" in n for n in nomes)
                     + PENALIDADE_EMBUTIDO * sum(bool(EMBUTIDO.search(n)) for n in nomes))
         return np.array([desconto(itens) for itens in itens_por_opcao], dtype=float)
+
+    def _bonus_regional(self, itens_por_opcao) -> np.ndarray:
+        """Bônus na nota por alimento regional da região da pessoa, até MAX_REGIONAIS_BONUS por opção: entre
+        opções parecidas, vence a que tem o regional; pequeno o bastante para não passar por cima do gosto."""
+        if not self.regionais:
+            return np.zeros(len(itens_por_opcao))
+        return np.array([BONUS_REGIONAL * min(MAX_REGIONAIS_BONUS, sum(i["codigo"] in self.regionais for i in itens))
+                         for itens in itens_por_opcao], dtype=float)
 
     def _penalidade_ver_menos(self, itens_por_opcao) -> np.ndarray:
         if not self.ver_menos:
@@ -319,7 +330,8 @@ class AvaliadorIngredientes:
             nota = ok.bem_estar.to_numpy()
         else:
             nota = self.rng.random(len(ok))
-        nota = nota - self._penalidade_ver_menos(ok.itens) - self._penalidade_qualidade(ok.itens)
+        nota = (nota - self._penalidade_ver_menos(ok.itens) - self._penalidade_qualidade(ok.itens)
+                + self._bonus_regional(ok.itens))
         ordem = np.argsort(-nota)
         cods = ok.codigos.to_numpy()
         tipo = lambda g: [next((i["subtipo"] for i in it if i["grupo"] == g), "") for it in ok.itens]
