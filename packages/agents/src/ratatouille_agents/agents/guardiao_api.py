@@ -19,6 +19,7 @@ from .guardiao import (
     PendenciaGuardiao,
     ReferenciaFonte,
     ResultadoGuardiao,
+    RegraOperacionalGuardiao,
     RespostaNutripediaGuardiao,
     StatusAtendimento,
     SugestaoPoliticaGuardiao,
@@ -38,13 +39,13 @@ def analisar_cadastro(
         Callable[[RespostaNutripediaGuardiao], SugestaoPoliticaGuardiao] | None
     ) = None,
     liberado_pela_matriz: Callable[[str, str], bool] | None = None,
+    bloqueado_pela_matriz: Callable[[str, str], bool] | None = None,
+    restricoes_deterministicas: Callable[[str, str], list[str] | None] | None = None,
 ) -> ResultadoGuardiao:
-    """Valida o cadastro e anexa evidências da Nutripédia sem liberar regras pendentes.
+    """Validate the profile using RAG evidence and available deterministic mappings.
 
-    liberado_pela_matriz(categoria, declaracao) diz se a declaração tem política ATENDE
-    aprovada por revisão humana (matriz de políticas). Uma alergia, intolerância ou
-    condição liberada deixa de abrir pendência e o atendimento fica COM_CUIDADOS; as
-    não liberadas continuam pendentes. Sem a função, nada é liberado (como antes).
+    Manual matrix entries may allow or veto declarations. Known explicit choices can also
+    be resolved by deterministic restrictions; risks without an applicable rule stay pending.
     """
     perfil = validar_cadastro(dados)
 
@@ -54,26 +55,74 @@ def analisar_cadastro(
             and liberado_pela_matriz(categoria.value, declaracao)
         )
 
+    def bloqueado(categoria: CategoriaConsultaNutripedia, declaracao: str) -> bool:
+        return bool(
+            bloqueado_pela_matriz is not None
+            and bloqueado_pela_matriz(categoria.value, declaracao)
+        )
+
+    def tem_restricao_deterministica(
+        categoria: CategoriaConsultaNutripedia, declaracao: str
+    ) -> bool:
+        if restricoes_deterministicas is None:
+            return False
+        restricoes = restricoes_deterministicas(categoria.value, declaracao)
+        return restricoes is not None and (
+            bool(restricoes)
+            or categoria == CategoriaConsultaNutripedia.ESTILO_ALIMENTAR
+        )
+
+    declaracoes_nao_atendidas = [
+        (CategoriaConsultaNutripedia.ESTILO_ALIMENTAR, perfil.estilo_alimentar.value)
+    ] if bloqueado(
+        CategoriaConsultaNutripedia.ESTILO_ALIMENTAR,
+        perfil.estilo_alimentar.value,
+    ) else []
     alergias_pendentes = [
         item for item in perfil.alergias
         if not liberado(CategoriaConsultaNutripedia.ALERGIA, item)
+        and not tem_restricao_deterministica(CategoriaConsultaNutripedia.ALERGIA, item)
+        and not bloqueado(CategoriaConsultaNutripedia.ALERGIA, item)
     ]
+    declaracoes_nao_atendidas.extend(
+        (CategoriaConsultaNutripedia.ALERGIA, item)
+        for item in perfil.alergias
+        if bloqueado(CategoriaConsultaNutripedia.ALERGIA, item)
+    )
     intolerancias_pendentes = [
         item for item in perfil.intolerancias
         if not liberado(CategoriaConsultaNutripedia.INTOLERANCIA, item)
+        and not tem_restricao_deterministica(CategoriaConsultaNutripedia.INTOLERANCIA, item)
+        and not bloqueado(CategoriaConsultaNutripedia.INTOLERANCIA, item)
     ]
+    declaracoes_nao_atendidas.extend(
+        (CategoriaConsultaNutripedia.INTOLERANCIA, item)
+        for item in perfil.intolerancias
+        if bloqueado(CategoriaConsultaNutripedia.INTOLERANCIA, item)
+    )
     condicoes_pendentes = [
         item for item in perfil.condicoes_saude
         if not liberado(CategoriaConsultaNutripedia.CONDICAO_SAUDE, item)
+        and not bloqueado(CategoriaConsultaNutripedia.CONDICAO_SAUDE, item)
     ]
-    liberadas_pela_matriz = (
-        len(perfil.alergias) - len(alergias_pendentes)
-        + len(perfil.intolerancias) - len(intolerancias_pendentes)
-        + len(perfil.condicoes_saude) - len(condicoes_pendentes)
+    declaracoes_nao_atendidas.extend(
+        (CategoriaConsultaNutripedia.CONDICAO_SAUDE, item)
+        for item in perfil.condicoes_saude
+        if bloqueado(CategoriaConsultaNutripedia.CONDICAO_SAUDE, item)
+    )
+    liberadas_pela_matriz = sum(
+        liberado(categoria, item)
+        for categoria, itens in (
+            (CategoriaConsultaNutripedia.ALERGIA, perfil.alergias),
+            (CategoriaConsultaNutripedia.INTOLERANCIA, perfil.intolerancias),
+            (CategoriaConsultaNutripedia.CONDICAO_SAUDE, perfil.condicoes_saude),
+        )
+        for item in itens
     )
     bloqueio_imc = not perfil.imc_atendido
     bloqueio_gestacao_ou_lactacao = perfil.gestante or perfil.lactante or perfil.amamentando
     respostas_nutripedia: list[RespostaNutripediaGuardiao] = []
+    regras_operacionais: list[RegraOperacionalGuardiao] = []
     consultas_indisponiveis: set[tuple[str, str]] = set()
     sugestoes_indisponiveis: list[tuple[str, str]] = []
     declaracoes = [
@@ -88,6 +137,8 @@ def analisar_cadastro(
 
     if consultor_nutripedia is not None and not bloqueio_imc:
         for categoria, declaracao in declaracoes:
+            if (categoria, declaracao) in declaracoes_nao_atendidas:
+                continue
             consulta = (
                 f"Quais orientações alimentares e cuidados gerais a bibliografia "
                 f"apresenta para {categoria}: {declaracao}?"
@@ -132,6 +183,20 @@ def analisar_cadastro(
                             "estado_extracao_sugestao": EstadoExtracaoSugestao.CONCLUIDA,
                         }
                     )
+                    if (
+                        categoria == CategoriaConsultaNutripedia.CONDICAO_SAUDE
+                        and sugestao.politica_sugerida.value == "ATENDE"
+                    ):
+                        for regra in sugestao.regras_sugeridas:
+                            if regra.restricoes_planejador:
+                                regras_operacionais.append(
+                                    RegraOperacionalGuardiao(
+                                        categoria=categoria,
+                                        declaracao=declaracao,
+                                        restricoes_planejador=regra.restricoes_planejador,
+                                        fontes=regra.fontes,
+                                    )
+                                )
                 except Exception as erro:
                     LOGGER.warning(
                         "Extração de sugestão de política indisponível (%s)",
@@ -147,14 +212,30 @@ def analisar_cadastro(
                     sugestoes_indisponiveis.append((categoria, declaracao))
             respostas_nutripedia.append(resposta_guardiao)
 
+    declaracoes_com_regra_fonte = {
+        item.declaracao for item in regras_operacionais
+    }
+    condicoes_pendentes = [
+        item for item in condicoes_pendentes
+        if item not in declaracoes_com_regra_fonte
+    ]
+
     tem_declaracoes_de_seguranca = bool(
         perfil.alergias or perfil.intolerancias or perfil.condicoes_saude
     )
     status = consolidar_status(
-        bloqueio_deterministico=bloqueio_imc or bloqueio_gestacao_ou_lactacao,
+        bloqueio_deterministico=(
+            bloqueio_imc
+            or bloqueio_gestacao_ou_lactacao
+            or bool(declaracoes_nao_atendidas)
+        ),
         risco_novo_nao_resolvido=bool(alergias_pendentes or intolerancias_pendentes),
         consulta_rag_necessaria=bool(condicoes_pendentes),
-        requer_cuidados=bool(liberadas_pela_matriz),
+        requer_cuidados=bool(
+            liberadas_pela_matriz or regras_operacionais
+            or any(tem_restricao_deterministica(CategoriaConsultaNutripedia.ALERGIA, item) for item in perfil.alergias)
+            or any(tem_restricao_deterministica(CategoriaConsultaNutripedia.INTOLERANCIA, item) for item in perfil.intolerancias)
+        ),
     )
 
     pendencias: list[PendenciaGuardiao] = []
@@ -198,6 +279,15 @@ def analisar_cadastro(
 
     alertas: list[AlertaGuardiao] = []
     orientacoes: list[OrientacaoSeguranca] = []
+    alertas.extend(
+        AlertaGuardiao(
+            descricao=(
+                f"Atendimento não permitido pela política aprovada na matriz para "
+                f"{categoria.value}: {declaracao}."
+            )
+        )
+        for categoria, declaracao in declaracoes_nao_atendidas
+    )
     alertas.extend(
         AlertaGuardiao(
             descricao=(
@@ -337,11 +427,20 @@ def analisar_cadastro(
             "Cadastro validado estruturalmente. O atendimento está bloqueado "
             "porque gestação ou lactação exigem acompanhamento especializado."
         )
+    elif declaracoes_nao_atendidas:
+        resumo = (
+            "Atendimento não permitido pela política aprovada na matriz para: "
+            + ", ".join(
+                f"{categoria.value}: {declaracao}"
+                for categoria, declaracao in declaracoes_nao_atendidas
+            )
+            + "."
+        )
     elif tem_declaracoes_de_seguranca and status == StatusAtendimento.COM_CUIDADOS:
         resumo = (
             f"Cadastro validado estruturalmente. IMC calculado: {perfil.imc} "
-            f"({faixa_imc}). Todas as declarações de segurança têm política "
-            "aprovada por revisão humana na matriz; o atendimento segue com cuidados."
+            f"({faixa_imc}). As declaracoes usam mapeamento deterministico, ficha revisada "
+            "ou regras operacionais citadas; o atendimento segue com cuidados."
         )
     elif tem_declaracoes_de_seguranca:
         resumo = (
@@ -359,6 +458,7 @@ def analisar_cadastro(
     return ResultadoGuardiao(
         perfil_validado=perfil,
         respostas_nutripedia=respostas_nutripedia,
+        regras_operacionais=regras_operacionais,
         orientacoes_seguranca=orientacoes,
         alertas=alertas,
         pendencias=pendencias,

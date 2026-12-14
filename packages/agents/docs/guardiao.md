@@ -1,11 +1,6 @@
 # Guardião — visão do agente
 
-**Estado:** rascunho em construção. O núcleo inicial de modelos e validação está implementado
-em [`guardiao.py`](../src/ratatouille_agents/agents/guardiao.py). O backend do protótipo local
-consulta a Nutripédia, devolve respostas e fontes e pode gerar uma sugestão preliminar com o
-GPT-6 Luna. Políticas aprovadas estruturadas e integração com o Planejador ainda não estão
-implementadas.
-Este documento não representa validação clínica.
+**Estado:** nucleo do Guardiao e ponte experimental com o Planejador implementados em packages/agents e apps/ai-api. Escolhas conhecidas usam mapeamentos deterministas; condicoes de saude podem gerar regras operacionais limitadas a IDs validos e trechos recuperados. A matriz manual continua fornecendo politicas e vetos. Este fluxo nao representa validacao clinica.
 
 ## 1. Objetivo
 
@@ -25,8 +20,7 @@ dos ingredientes estão incompletos ou há risco de contaminação cruzada.
 - **venv:** ambiente virtual isolado para desenvolver e testar o pacote.
 - **Pydantic:** modelagem e validação estrutural dos dados de entrada e saída; isso não
   substitui a validação das regras de segurança.
-- **LLM:** extração de uma sugestão estruturada para avaliação humana. A sugestão não decide
-  se o planejamento é seguro nem altera o status ou as restrições.
+- **LLM:** extrai propostas estruturadas de trechos recuperados. IDs passam por validacao deterministica; a proposta nao pode ignorar veto manual ou regra de seguranca.
 - **RAG:** consulta compartilhada à base científica e técnica por meio da Nutripédia, com
   fontes preservadas.
 - **pytest:** testes automatizados para validar regras, fluxos e casos de borda.
@@ -41,8 +35,7 @@ servidor ou em `infra/.env`.
 ## 3. Princípios de decisão
 
 - Regras determinísticas implementam decisões conhecidas e validadas.
-- RAG fornece evidências; o LLM pode estruturar uma sugestão preliminar com referências para
-  avaliação humana, sem transformá-la em política aprovada.
+- RAG fornece evidencias; o LLM pode propor regra operacional com citacao e IDs conhecidos. A matriz pode acrescentar decisoes e vetos, mas nao precisa repetir mapeamentos deterministas.
 - Condições já validadas como fora do escopo bloqueiam o plano automático por regra
   determinística; a classificação preliminar do protótipo ainda precisa de validação.
 - O LLM pode vetar a continuação do planejamento diante de um possível risco novo ou
@@ -56,8 +49,7 @@ servidor ou em `infra/.env`.
   do app na primeira versão.
 - Uma resposta do usuário pode esclarecer um dado cadastral, mas não valida uma condição
   clínica nem reverte sozinha um alerta de segurança.
-- Uma sugestão do LLM ou evidência do RAG não pode remover uma restrição obrigatória, virar
-  política aprovada automaticamente ou liberar silenciosamente um caso incerto.
+- Uma sugestao do LLM ou evidencia do RAG nao pode remover restricao obrigatoria nem ignorar veto explicito. Sem regra citada executavel ou com incerteza, o caso permanece pendente.
 - Falta de evidência, conflito ou incerteza relevante deve resultar em uma ação explícita,
   como pedir esclarecimento ou interromper o planejamento.
 
@@ -83,13 +75,7 @@ nem substituir o status de política. Se a correspondência for ambígua, a fich
 indisponível ou houver conflito relevante, o resultado é `PENDENTE`, não uma liberação
 automática.
 
-No protótipo local, a Nutripédia retorna texto e fontes para cada declaração de alergia,
-intolerância ou condição. O GPT-6 Luna pode produzir uma classificação e regras sugeridas,
-com as fontes vinculadas, mas a sugestão permanece `PENDENTE_AVALIACAO`. A saída não é usada
-para inferir ou validar o status da ficha, não altera restrições e não libera o atendimento.
-As declarações continuam pendentes até que a política estruturada e as regras de segurança
-sejam integradas e avaliadas. A ficha e seu status de política devem ser preservados como
-dados distintos das evidências clínicas.
+Na API, a Nutripedia retorna texto e trechos para cada declaracao. Com RAG e chave OpenAI configurados, o GPT-6 Luna pode extrair regra para condicao de saude quando cita trecho, sugere ATENDE e retorna IDs existentes. O Guardiao mantem evidencia, sugestao e regra em campos separados; o adaptador valida IDs antes do envio. Vetos manuais NAO_ATENDE prevalecem. Alergias e intolerancias conhecidas usam mapeamentos deterministas; termos sem regra executavel continuam pendentes.
 
 Os requisitos de integração estão em
 [`contrato-rag-guardiao.md`](contrato-rag-guardiao.md). A implementação do RAG é de
@@ -97,11 +83,7 @@ responsabilidade de outra pessoa e não será alterada pelo trabalho do Guardiã
 
 ### Estado do protótipo e avaliação manual — 2026-12-08
 
-O fluxo local está em `prototipos/guardiao/`: `servidor_local.py` conecta o formulário em
-`cadastro.html` à API do Guardião. Os contratos e a coordenação estão em
-`src/ratatouille_agents/agents/guardiao.py` e `guardiao_api.py`; a extração de sugestão do
-GPT-6 Luna fica em `guardiao_llm.py`. A sugestão segue como rascunho e não altera o status,
-as restrições ou a decisão de atendimento.
+O fluxo local usa os contratos em guardiao.py e guardiao_api.py; a API chama o extrator em guardiao_llm.py quando o RAG esta ativo. Regras operacionais guardam fontes e IDs sugeridos separadamente da politica manual.
 
 A avaliação em lote está em [`../evals/guardiao/avaliar.py`](../evals/guardiao/avaliar.py).
 As cinco expectativas manuais informadas para Retocolite ulcerativa, Cirrose,
@@ -122,15 +104,9 @@ O contrato de entrada atual do Planejador e os testes da branch do Montador est�
 Montador com JSON construído para o schema, mas ainda não testam a conversão de um resultado
 real do Guardião.
 
-O arquivo editável para revisar políticas e seus mapeamentos é
-[`matriz_politicas_guardiao.csv`](../evals/guardiao/matriz_politicas_guardiao.csv). Ele não
-altera o comportamento do sistema; sugestões da LLM continuam separadas das políticas
-aprovadas, que precisam de validação determinística antes de chegar ao Planejador.
+O arquivo editavel para decisoes manuais e [matriz_politicas_guardiao.csv](../evals/guardiao/matriz_politicas_guardiao.csv). Ele pode vetar atendimento ou vincular fichas revisadas. Mapeamentos deterministas e regras extraidas de fontes citadas sao caminhos adicionais, sujeitos a validacao de IDs e a barreira de status.
 
-**Próxima etapa:** definir e implementar o adaptador Guardião → Planejador, incluindo a
-barreira de status e o mapeamento validado de estilo alimentar e restrições. Até isso estar
-testado, `ResultadoGuardiao` não deve ser enviado diretamente ao Montador; `PENDENTE` e
-`NAO_PERMITIDO` nunca podem gerar plano.
+Proxima etapa: ampliar cobertura de fontes e mapeamentos e avaliar casos de borda antes de conectar esta ponte ao web-app. PENDENTE e NAO_PERMITIDO nunca geram plano.
 
 ## 5. Fluxo conceitual inicial
 

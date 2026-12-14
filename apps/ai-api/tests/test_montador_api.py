@@ -100,9 +100,7 @@ def test_novo_dia_muda_a_data():
     assert cliente.post(f"/montador/sessoes/{sid}/novo-dia").json()["data"] == "2026-12-02"
 
 
-def test_sessao_de_guardiao_bloqueia_sem_aprovacao_e_aceita_politica_aprovada(
-    monkeypatch,
-):
+def test_sessao_de_guardiao_aceita_mapeamento_deterministico_sem_matriz(monkeypatch):
     from ratatouille_agents.agents.guardiao_api import analisar_cadastro
 
     from ratatouille_ai_api import integracao_guardiao
@@ -124,9 +122,10 @@ def test_sessao_de_guardiao_bloqueia_sem_aprovacao_e_aceita_politica_aprovada(
     )
     payload = {"resultado_guardiao": resultado.model_dump(mode="json")}
 
+    monkeypatch.setattr(integracao_guardiao, "carregar_politicas_aprovadas", lambda: {})
     sem_aprovacao = cliente.post("/montador/sessoes/guardiao", json=payload)
-    assert sem_aprovacao.status_code == 422
-    assert "não há política aprovada" in sem_aprovacao.json()["detail"]
+    assert sem_aprovacao.status_code == 200, sem_aprovacao.text
+    assert sem_aprovacao.json()["refeicoes"] == ["cafe_da_manha", "almoco", "jantar"]
 
     monkeypatch.setattr(
         integracao_guardiao,

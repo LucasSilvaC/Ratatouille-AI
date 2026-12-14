@@ -32,10 +32,19 @@ RESTRICAO = {
     "pescetariano": (None, None, r"\bboi\b|bovin|carneiro|cordeiro|ovino|cabrito|caprino|vitela|frango|galinha|"
                                  r"\bperu\b|\bpato\b|chester|figado|charque|carne seca|" + _PORCO),
     "sem_lactose": ("alergeno_leite", 0, r"\bleite|queijo|manteiga|iogurte|requeijao|creme de leite"),
+    "sem_ovo": ("alergeno_ovos", 0, r"\bovo|maionese|omelete"),
     "alergia_ovo": ("alergeno_ovos", 0, r"\bovo|maionese|omelete"),
+    "alergia_leite": ("alergeno_leite", 0, r"leite|casein|lactoalbumin|lactoglobulin|lactosoro|lactitol|"
+                      r"queijo|manteiga|iogurte|requeijao|creme de leite"),
+    "alergia_gergelim": (None, None, r"gergelim|sesamo|tahine|tahini|ajonjoli"),
+    "alergia_trigo": (None, None, r"trigo|wheat|farinha de trigo|germem de trigo"),
+    "alergia_centeio": (None, None, r"centeio|rye"),
+    "alergia_cevada": (None, None, r"cevada|barley|malte"),
+    "alergia_aveia": (None, None, r"aveia|oat"),
     "celiaco": ("alergeno_gluten", 0, r"trigo|\bpao\b|macarrao|biscoito|aveia|cevada|centeio"),
     "alergia_amendoim": ("alergeno_amendoim", 0, r"amendoim|pacoca|pe de moleque"),
     "alergia_castanhas": ("alergeno_castanhas_nozes", 0, r"castanha|\bnoz|nozes|amendoa|avela|pistache|macadamia|"
+                                                         r"pinoli|pinha|"
                                                          r"pecan"),
     "alergia_soja": ("alergeno_soja", 0, r"\bsoja|tofu|shoyu|misso|edamame|tempeh"),
     "alergia_peixe": ("alergeno_peixes", 0, _PEIXE),

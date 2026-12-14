@@ -207,6 +207,11 @@ def criar_sessao(pedido: NovaSessao):
 @app.post("/montador/sessoes/guardiao")
 def criar_sessao_do_guardiao(pedido: NovaSessaoGuardiao):
     def criar():
+        if pedido.resultado_guardiao.regras_operacionais:
+            raise HTTPException(
+                422,
+                "regras operacionais com fontes so podem ser geradas no fluxo interno do Guardiao",
+            )
         p = criar_planejador_do_guardiao(
             pedido.resultado_guardiao,
             data=pedido.data,
@@ -296,10 +301,19 @@ def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
 
     def criar():
         catalogo = integracao_guardiao.carregar_politicas_aprovadas()
+        from ratatouille_agents.agents.guardiao_llm import ExtratorPoliticaOpenAI
+        from ratatouille_recommendation.restricoes import RESTRICAO
+
         resultado = analisar_cadastro(
             pedido.cadastro,
             consultor_nutripedia=consultor,
+            extrator_politica=(
+                ExtratorPoliticaOpenAI(restricoes_validas=set(RESTRICAO))
+                if consultor is not None else None
+            ),
             liberado_pela_matriz=integracao_guardiao.liberado_pela_matriz(catalogo),
+            bloqueado_pela_matriz=integracao_guardiao.bloqueado_pela_matriz(catalogo),
+            restricoes_deterministicas=integracao_guardiao.mapear_restricoes_deterministicas,
         )
         if resultado.status_atendimento not in {StatusAtendimento.PERMITIDO, StatusAtendimento.COM_CUIDADOS}:
             raise HTTPException(422, {

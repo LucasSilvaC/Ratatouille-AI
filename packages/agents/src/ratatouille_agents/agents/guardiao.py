@@ -221,6 +221,16 @@ class ReferenciaFonte(ModeloEstrito):
 class RegraSugeridaGuardiao(ModeloEstrito):
     descricao: str = Field(min_length=1)
     fontes: list[ReferenciaFonte] = Field(min_length=1)
+    restricoes_planejador: list[str] = Field(default_factory=list)
+
+
+class RegraOperacionalGuardiao(ModeloEstrito):
+    """Rule supported by cited sources and limited to the planner vocabulary."""
+
+    categoria: CategoriaConsultaNutripedia
+    declaracao: str = Field(min_length=1)
+    restricoes_planejador: list[str] = Field(min_length=1)
+    fontes: list[ReferenciaFonte] = Field(min_length=1)
 
 
 class SugestaoPoliticaGuardiao(ModeloEstrito):
@@ -332,6 +342,7 @@ class ResultadoGuardiao(ModeloEstrito):
     perfil_validado: CadastroGuardiao
     restricoes: list[RestricaoGuardiao] = Field(default_factory=list)
     ingredientes_excluidos: list[IngredienteExcluido] = Field(default_factory=list)
+    regras_operacionais: list[RegraOperacionalGuardiao] = Field(default_factory=list)
     respostas_nutripedia: list[RespostaNutripediaGuardiao] = Field(default_factory=list)
     orientacoes_seguranca: list[OrientacaoSeguranca] = Field(default_factory=list)
     alertas: list[AlertaGuardiao] = Field(default_factory=list)
@@ -471,6 +482,7 @@ __all__ = [
     "ProvenienciaRestricao",
     "ReferenciaFonte",
     "RegraSugeridaGuardiao",
+    "RegraOperacionalGuardiao",
     "RespostaNutripediaGuardiao",
     "RespostaFichaRAG",
     "ResultadoConsultaRAG",

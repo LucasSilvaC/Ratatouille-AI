@@ -6,14 +6,9 @@ e respostas estruturadas. Restrições obrigatórias são aplicadas em código n
 recommendation; um parecer do LLM não substitui essa validação.
 
 Status: **a Nutripédia (RAG sobre a bibliografia) está implementada** em
-`src/ratatouille_agents/tools/nutripedia`, com testes e avaliação. O núcleo inicial do
-Guardião consulta a Nutripédia no protótipo local e devolve respostas e fontes. O protótipo
-também pode pedir ao GPT-6 Luna uma sugestão estruturada e rastreável, sempre não aprovada e
-sem efeito sobre a decisão de atendimento. O adaptador HTTP Guardião → Planejador está disponível em `apps/ai-api` e bloqueia políticas
-pendentes, não aprovadas ou sem IDs verificáveis. O runtime lê apenas os campos de aprovação
-manual da matriz; atualmente não há políticas aprovadas. Essa integração entre pacotes Python
-não conecta o web-app. A visão do Guardião está documentada em
-[`docs/guardiao.md`](docs/guardiao.md); os protótipos em HTML e Python ficam em
+`src/ratatouille_agents/tools/nutripedia`, com testes e avaliacao.
+O nucleo inicial do Guardiao consulta a Nutripedia e devolve respostas e fontes. O GPT-6 Luna pode extrair regras para condicoes de saude com trechos citados e IDs existentes. Escolhas e alergias/intolerancias mapeaveis usam regras deterministicas. A matriz continua fornecendo politicas e vetos NAO_ATENDE; incerteza ou falta de regra mantem o caso pendente. A ponte nao conecta o web-app.
+[`docs/guardiao.md`](docs/guardiao.md); os prototipos em HTML e Python ficam em
 [`prototipos/guardiao`](prototipos/guardiao/README.md).
 As expectativas de avaliação manual do Luna e a planilha versionada ficam em
 [`evals/guardiao`](evals/guardiao/).

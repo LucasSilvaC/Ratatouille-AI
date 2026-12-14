@@ -1,5 +1,4 @@
-"""Fluxo completo: cadastro → Guardião → adaptador → Planejador → opções, com uma matriz e fichas DE TESTE
-(tests/dados). Nada aqui é revisão humana real: a matriz de verdade continua com todas as linhas pendentes."""
+"""Fluxo completo: cadastro → Guardião → adaptador → Planejador → opções, com dados DE TESTE."""
 import unicodedata
 from pathlib import Path
 
@@ -84,11 +83,37 @@ def test_ficha_com_bloco_sem_revisao_bloqueia(matriz_de_teste):
     assert "sem revisado_por" in r.json()["detail"]
 
 
-def test_matriz_real_continua_bloqueando(monkeypatch):
-    monkeypatch.delenv("RATATOUILLE_MATRIZ_POLITICAS", raising=False)
-    r = criar({**CADASTRO, "alergias": [], "condicoes_saude": []})
-    assert r.status_code == 422
-    assert "não há política aprovada" in r.json()["detail"]
+def test_escolhas_conhecidas_nao_dependem_da_matriz(monkeypatch):
+    from ratatouille_ai_api import integracao_guardiao
+
+    monkeypatch.setattr(integracao_guardiao, "carregar_politicas_aprovadas", lambda: {})
+    resposta = criar({**CADASTRO, "alergias": [], "condicoes_saude": []})
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["guardiao"]["status_atendimento"] == "PERMITIDO"
+    assert resposta.json()["entrada_planejador"]["restricoes"] == []
+
+def test_politica_nao_atende_bloqueia_sem_criar_pendencia(monkeypatch):
+    from ratatouille_agents.agents.guardiao import StatusAtendimento
+    from ratatouille_ai_api import integracao_guardiao
+
+    monkeypatch.setattr(
+        integracao_guardiao,
+        "carregar_politicas_aprovadas",
+        lambda: {
+            ("estilo alimentar", "onivora"): integracao_guardiao.PoliticaAprovadaGuardiao(
+                estado_revisao="APROVADA",
+                politica="NAO_ATENDE",
+                fonte_criterio_aprovacao="Revisão humana documentada.",
+            )
+        },
+    )
+    cadastro = {**CADASTRO, "alergias": [], "intolerancias": [], "condicoes_saude": []}
+    resposta = criar(cadastro)
+    assert resposta.status_code == 422
+    detalhe = resposta.json()["detail"]
+    assert detalhe["status_atendimento"] == StatusAtendimento.NAO_PERMITIDO.value
+    assert detalhe["pendencias"] == []
+    assert any("política aprovada na matriz" in alerta for alerta in detalhe["alertas"])
 
 
 def test_cadastro_invalido_da_422(matriz_de_teste):

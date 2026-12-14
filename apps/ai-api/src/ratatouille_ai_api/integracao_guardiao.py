@@ -98,6 +98,51 @@ REGIOES_PLANEJADOR = {
     "Sul",
 }
 
+# Deterministic mappings for explicit form selections. The matrix can add reviewed
+# guidance and vetoes, but known restrictions do not require a matrix row.
+_ESTILOS_RESTRICOES = {
+    "onivora": [],
+    "semivegetariana": ["sem_carne_vermelha"],
+    "vegetariana": ["vegano"],
+    "ovolactovegetariana": ["vegetariano"],
+    "lactovegetariana": ["vegetariano", "sem_ovo"],
+    "vegana": ["vegano"],
+    "pescetariana": ["pescetariano"],
+    "mediterranea": [],
+}
+_ALERGIAS_RESTRICOES = {
+    "ovo": ["alergia_ovo"], "leite (aplv)": ["alergia_leite"],
+    "amendoim": ["alergia_amendoim"], "soja": ["alergia_soja"],
+    "peixes": ["alergia_peixe"], "crustaceos": ["alergia_crustaceos"],
+    "gergelim": ["alergia_gergelim"], "trigo": ["alergia_trigo"],
+    "centeio": ["alergia_centeio"], "cevada": ["alergia_cevada"],
+    "aveia": ["alergia_aveia"],
+    "amendoa": ["alergia_castanhas"], "avela": ["alergia_castanhas"],
+    "castanha-de-caju": ["alergia_castanhas"],
+    "castanha-do-brasil": ["alergia_castanhas"],
+    "macadamia": ["alergia_castanhas"], "noz": ["alergia_castanhas"],
+    "peca": ["alergia_castanhas"], "pistache": ["alergia_castanhas"],
+    "pinoli": ["alergia_castanhas"],
+}
+_INTOLERANCIAS_RESTRICOES = {
+    "lactose": ["sem_lactose"], "gluten": ["celiaco"],
+    "frutos do mar": ["sem_frutos_do_mar"],
+    "carne de porco": ["sem_porco"],
+}
+
+
+def mapear_restricoes_deterministicas(categoria: str, declaracao: str) -> list[str] | None:
+    """Map explicit choices to known IDs; None means interpretation is still needed."""
+    mapas = {
+        CategoriaConsultaNutripedia.ESTILO_ALIMENTAR.value: _ESTILOS_RESTRICOES,
+        CategoriaConsultaNutripedia.ALERGIA.value: _ALERGIAS_RESTRICOES,
+        CategoriaConsultaNutripedia.INTOLERANCIA.value: _INTOLERANCIAS_RESTRICOES,
+    }
+    mapa = mapas.get(categoria)
+    if mapa is None:
+        return None
+    return mapa.get(_normalizar_chave(declaracao))
+
 
 def _normalizar_chave(valor: str) -> str:
     normalizado = unicodedata.normalize("NFKD", valor).casefold()
@@ -211,6 +256,18 @@ def liberado_pela_matriz(catalogo: CatalogoPoliticas):
             and bool(politica.fonte_criterio_aprovacao.strip())
         )
     return liberado
+
+
+def bloqueado_pela_matriz(catalogo: CatalogoPoliticas):
+    """Função para o analisar_cadastro: a política aprovada é NAO_ATENDE?"""
+    def bloqueado(categoria: str, declaracao: str) -> bool:
+        politica = catalogo.get((categoria, _normalizar_chave(declaracao)))
+        return (
+            isinstance(politica, PoliticaAprovadaGuardiao)
+            and politica.estado_revisao == "APROVADA"
+            and politica.politica == "NAO_ATENDE"
+        )
+    return bloqueado
 
 
 def ler_bloco_ficha(caminho: Path) -> dict | None:
@@ -397,6 +454,60 @@ def entrada_planejador_do_guardiao(
     )
     for categoria, itens in declaracoes:
         for declaracao in itens:
+            chave = (categoria, _normalizar_chave(declaracao))
+            politica_existente = catalogo.get(chave)
+            restricoes_diretas = mapear_restricoes_deterministicas(categoria, declaracao)
+            if categoria == CategoriaConsultaNutripedia.ESTILO_ALIMENTAR.value:
+                if politica_existente is not None and politica_existente.politica == "NAO_ATENDE":
+                    raise IntegracaoGuardiaoInvalida("estilo alimentar vetado pela matriz")
+                if restricoes_diretas is None:
+                    raise IntegracaoGuardiaoInvalida(f"estilo alimentar desconhecido: {declaracao}")
+                restricoes_politicas.extend(restricoes_diretas)
+                if politica_existente is not None and politica_existente.politica == "ATENDE":
+                    restricoes_politicas.extend(politica_existente.ids_planejador_aprovados)
+                    if politica_existente.ficha:
+                        for campo, itens_ficha in _campos_da_ficha(declaracao, politica_existente.ficha).items():
+                            campos_fichas[campo].extend(itens_ficha)
+                continue
+            if categoria in {
+                CategoriaConsultaNutripedia.ALERGIA.value,
+                CategoriaConsultaNutripedia.INTOLERANCIA.value,
+            } and restricoes_diretas is not None:
+                if politica_existente is not None and politica_existente.politica == "NAO_ATENDE":
+                    raise IntegracaoGuardiaoInvalida("Declaracao vetada pela matriz.")
+                restricoes_politicas.extend(restricoes_diretas)
+                if politica_existente is not None and politica_existente.politica == "ATENDE":
+                    restricoes_politicas.extend(politica_existente.ids_planejador_aprovados)
+                    if politica_existente.ficha:
+                        for campo, itens_ficha in _campos_da_ficha(declaracao, politica_existente.ficha).items():
+                            campos_fichas[campo].extend(itens_ficha)
+                continue
+            regra_fonte = next(
+                (
+                    regra for regra in resultado.regras_operacionais
+                    if regra.categoria.value == categoria
+                    and _normalizar_chave(regra.declaracao) == chave[1]
+                ),
+                None,
+            )
+            regra_fonte_aplicavel = (
+                regra_fonte is not None
+                and categoria == CategoriaConsultaNutripedia.CONDICAO_SAUDE.value
+            )
+            if regra_fonte_aplicavel:
+                if politica_existente is not None and politica_existente.politica == "NAO_ATENDE":
+                    raise IntegracaoGuardiaoInvalida(
+                        f"policy veto for {categoria}: {declaracao}"
+                    )
+                try:
+                    validar_entrada(restricoes=regra_fonte.restricoes_planejador)
+                except ValueError as erro:
+                    raise IntegracaoGuardiaoInvalida(
+                        f"cited rule contains an invalid restriction: {erro}"
+                    ) from erro
+                restricoes_politicas.extend(regra_fonte.restricoes_planejador)
+                if politica_existente is None or politica_existente.politica != "ATENDE":
+                    continue
             politica = _politica_aprovada(catalogo, categoria, declaracao)
             if categoria in {
                 CategoriaConsultaNutripedia.ALERGIA.value,

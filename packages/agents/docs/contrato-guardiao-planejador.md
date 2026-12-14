@@ -1,9 +1,6 @@
 # Contrato de integração: Guardião → Planejador
 
-**Estado:** rascunho de integração. A interface de entrada do Planejador e o suporte a PAL
-contínuo e idade a partir de 18 anos estão implementados. A conversão do resultado do
-Guardião para essa entrada ainda não está implementada; as demais seções registram
-requisitos e propostas que dependem de alinhamento.
+**Estado:** integracao experimental Guardiao -> Planejador na API. Mapeamentos deterministas cobrem escolhas conhecidas; regras citadas podem cobrir condicoes de saude com IDs suportados. Vetos manuais da matriz prevalecem. As demais secoes registram limitacoes e propostas futuras.
 
 ## Interface atual do Planejador
 
@@ -27,6 +24,7 @@ O Planejador recebe um objeto JSON por `Planejador.da_entrada(...)`. O schema es
 - `restricoes` aceita somente os IDs fechados definidos em
   [`restricoes.py`](../../recommendation/src/ratatouille_recommendation/restricoes.py).
   Um ID desconhecido é rejeitado; não deve ser enviado texto livre.
+  `sem_ovo` representa exclusão por escolha alimentar; `alergia_ovo` representa alergia.
 - `nao_misturar` aceita pares de tipos conhecidos pelo Avaliador. `nao_gosta` aceita termos
   para comparação com nomes de alimentos; não substitui uma restrição de segurança.
 - `avisos` são devolvidos ao consumidor, mas não são usados para filtrar alimentos. Portanto,
@@ -49,9 +47,7 @@ restrições fechadas e resultados sem opções seguras.
 
 ## Estado da integração com o Guardião
 
-O formato de entrada do Planejador pode ser testado diretamente com
-`Planejador.da_entrada(...)`. A ponte HTTP descrita abaixo também aceita um
-`ResultadoGuardiao` real; as políticas ainda dependem de aprovação explícita.
+O formato de entrada do Planejador pode ser testado diretamente com Planejador.da_entrada(...). A ponte HTTP tambem aceita ResultadoGuardiao; projecoes podem vir de decisao manual, mapeamento determinista de escolha explicita ou regra operacional ligada a fonte citada.
 
 Para editar os mapeamentos e decisões, use a
 [`matriz_politicas_guardiao.csv`](../evals/guardiao/matriz_politicas_guardiao.csv). Ela guarda
@@ -66,19 +62,12 @@ Para testar o Planejador sem o Guardião, use os exemplos válidos do schema e
 
 A API de IA agora oferece `POST /montador/sessoes/guardiao`, que recebe um
 `ResultadoGuardiao` e cria uma sessão somente se o status for `PERMITIDO` ou `COM_CUIDADOS`.
-Ela converte PAL, sexo, idade, região, refeições, avisos e IDs de restrições; rejeita
-declarações sem política aprovada, políticas diferentes de `ATENDE`, IDs desconhecidos ou sem
-correspondência aprovada, e `ingredientes_excluidos`, que o Planejador ainda não aplica.
-Sugestões da Nutripédia/LLM nunca são lidas como aprovação.
+Ela converte PAL, sexo, idade, regiao, refeicoes, avisos e restricoes. Para condicoes de saude, aceita regra operacional do Guardiao se citar trecho recuperado, sugerir ATENDE e usar IDs do Planejador. A matriz fornece politicas manuais e NAO_ATENDE sempre veta. IDs desconhecidos, falta de fonte, extracao inconclusiva ou regra sem restricao executavel nao liberam sessao. RAG e extrator recebem apenas categoria, declaracao e trechos, sem dados de identificacao.
 
-O runtime lê a própria matriz por `carregar_politicas_aprovadas`, em
-`apps/ai-api/src/ratatouille_ai_api/integracao_guardiao.py`, e considera somente as colunas
-manuais. Para ativar uma declaração, revise a linha e preencha `Estado da revisao` como
-`APROVADA`, `Politica aprovada (manual)`, `IDs Planejador aprovados` como uma lista JSON
-(por exemplo, `["vegano"]`) e `Fonte/criterio de aprovacao`. As colunas de sugestão da LLM
-nunca são usadas como autorização. Atualmente, nenhuma política está aprovada; portanto, a
-rota integrada falha fechada até que exista ao menos a política aprovada para o estilo
-declarado. A rota
+O runtime le decisoes manuais da matriz. A API tambem aplica mapeamentos deterministas de formulario e regras operacionais citadas, desde que os IDs sejam aceitos pelo Planejador. A LLM nao pode emitir IDs fora dessa lista. Um veto NAO_ATENDE prevalece sobre qualquer mapeamento ou regra extraida.
+A versao atual da matriz tem 66 declaracoes manualmente aprovadas: 43 ATENDE e 23 NAO_ATENDE. INCONCLUSIVO sem regra operacional citada e validavel mantem o caso pendente; escolhas explicitas com mapeamento fechado continuam aplicaveis. Tres declaracoes sem ID deterministico (Outra texto livre para alergia e intolerancia, e Corantes alimenticios) continuam sem regra e falham fechado.
+A matriz não contém declarações pendentes de revisão manual, mas a aprovação não amplia as
+capacidades do Planejador. A rota
 `POST /montador/sessoes` continua disponível para testes isolados com entrada manual e não
 passa pelo Guardião.
 
