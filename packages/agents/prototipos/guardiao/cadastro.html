@@ -145,6 +145,14 @@
       </fieldset>
 
       <fieldset>
+        <legend>Gestação e lactação</legend>
+        <div class="tags">
+          <label><input type="checkbox" name="gestante" value="true"> Estou gestante</label>
+          <label><input type="checkbox" name="lactante" value="true"> Estou lactante/amamentando</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend>Nível de atividade física</legend>
         <label class="field" for="atividade_pal">
           PAL: <output id="pal-atual">1.55</output>
@@ -159,6 +167,7 @@
           <select name="estilo_alimentar" required>
             <option value="onivora">Onívora</option>
             <option value="semivegetariana">Semivegetariana</option>
+            <option value="vegetariana">Vegetariana</option>
             <option value="ovolactovegetariana">Ovolactovegetariana</option>
             <option value="lactovegetariana">Lactovegetariana</option>
             <option value="vegana">Vegana</option>
@@ -322,6 +331,8 @@
           peso_kg: Number(dados.get("peso_kg")),
           sexo_biologico: dados.get("sexo_biologico"),
           atividade_pal: Number(dados.get("atividade_pal")),
+          gestante: dados.get("gestante") === "true",
+          lactante: dados.get("lactante") === "true",
           estilo_alimentar: dados.get("estilo_alimentar"),
           alergias: adicionarTextoLivre(valoresMarcados(dados, "alergias"), dados.get("alergia_outra")),
           intolerancias: adicionarTextoLivre(valoresMarcados(dados, "intolerancias"), dados.get("intolerancia_outra")),

@@ -47,6 +47,22 @@ def test_analisar_cadastro_sem_declaracoes_retorna_permitido():
 
 
 @pytest.mark.parametrize(
+    "campo",
+    ["gestante", "lactante", "amamentando"],
+)
+def test_gestacao_ou_lactacao_bloqueiam_atendimento(campo):
+    resultado = analisar_cadastro(cadastro(**{campo: True}))
+
+    assert resultado.status_atendimento == StatusAtendimento.NAO_PERMITIDO
+    assert resultado.pendencias == []
+    assert any(
+        "gestação" in alerta.descricao.casefold()
+        or "lactação" in alerta.descricao.casefold()
+        for alerta in resultado.alertas
+    )
+
+
+@pytest.mark.parametrize(
     "alteracoes, tipo_pendencia",
     [
         (

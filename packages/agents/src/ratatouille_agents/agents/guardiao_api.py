@@ -72,6 +72,7 @@ def analisar_cadastro(
         + len(perfil.condicoes_saude) - len(condicoes_pendentes)
     )
     bloqueio_imc = not perfil.imc_atendido
+    bloqueio_gestacao_ou_lactacao = perfil.gestante or perfil.lactante or perfil.amamentando
     respostas_nutripedia: list[RespostaNutripediaGuardiao] = []
     consultas_indisponiveis: set[tuple[str, str]] = set()
     sugestoes_indisponiveis: list[tuple[str, str]] = []
@@ -150,7 +151,7 @@ def analisar_cadastro(
         perfil.alergias or perfil.intolerancias or perfil.condicoes_saude
     )
     status = consolidar_status(
-        bloqueio_deterministico=bloqueio_imc,
+        bloqueio_deterministico=bloqueio_imc or bloqueio_gestacao_ou_lactacao,
         risco_novo_nao_resolvido=bool(alergias_pendentes or intolerancias_pendentes),
         consulta_rag_necessaria=bool(condicoes_pendentes),
         requer_cuidados=bool(liberadas_pela_matriz),
@@ -213,6 +214,24 @@ def analisar_cadastro(
                 descricao=(
                     f"Atendimento não permitido: IMC {perfil.imc} ({faixa_imc}). "
                     "A faixa atendida é de IMC 18,5 até abaixo de 35,0."
+                )
+            )
+        )
+    if perfil.gestante:
+        alertas.append(
+            AlertaGuardiao(
+                descricao=(
+                    "Gestação informada. Este serviço não gera o plano automaticamente "
+                    "e a pessoa deve continuar o acompanhamento pré-natal."
+                )
+            )
+        )
+    if perfil.lactante or perfil.amamentando:
+        alertas.append(
+            AlertaGuardiao(
+                descricao=(
+                    "Lactação/amamentação informada. Este serviço não gera o plano "
+                    "automaticamente e a pessoa deve ser acompanhada por profissional."
                 )
             )
         )
@@ -312,6 +331,11 @@ def analisar_cadastro(
         resumo = (
             f"IMC calculado: {perfil.imc} ({faixa_imc}). O atendimento está "
             "bloqueado porque o IMC está fora da faixa definida para este serviço."
+        )
+    elif bloqueio_gestacao_ou_lactacao:
+        resumo = (
+            "Cadastro validado estruturalmente. O atendimento está bloqueado "
+            "porque gestação ou lactação exigem acompanhamento especializado."
         )
     elif tem_declaracoes_de_seguranca and status == StatusAtendimento.COM_CUIDADOS:
         resumo = (

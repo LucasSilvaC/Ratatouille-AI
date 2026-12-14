@@ -62,6 +62,7 @@ class Refeicao(StrEnum):
 class EstiloAlimentar(StrEnum):
     ONIVORA = "onivora"
     SEMIVEGETARIANA = "semivegetariana"
+    VEGETARIANA = "vegetariana"
     OVOLACTOVEGETARIANA = "ovolactovegetariana"
     LACTOVEGETARIANA = "lactovegetariana"
     VEGANA = "vegana"
@@ -156,6 +157,9 @@ class CadastroGuardiao(ModeloEstrito):
         le=PAL_MAXIMO,
         multiple_of=PASSO_PAL,
     )
+    gestante: bool = False
+    lactante: bool = False
+    amamentando: bool = False
     estilo_alimentar: EstiloAlimentar
     alergias: list[str]
     intolerancias: list[str]

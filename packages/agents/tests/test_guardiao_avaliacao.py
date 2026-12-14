@@ -50,8 +50,8 @@ def test_construir_casos_cobre_as_25_condicoes_do_formulario():
 def test_construir_casos_matriz_preserva_categorias_e_esperativas():
     casos = avaliar_guardiao.construir_casos_matriz()
 
-    assert len(casos) == 65
-    assert sum(caso["grupo"] == "Estilo alimentar" for caso in casos) == 7
+    assert len(casos) == 66
+    assert sum(caso["grupo"] == "Estilo alimentar" for caso in casos) == 8
     assert sum(caso["grupo"] == "Alergia" for caso in casos) == 21
     assert sum(caso["grupo"] == "Intolerancia" for caso in casos) == 8
     assert sum(caso["grupo"] == "Condicao de saude" for caso in casos) == 25

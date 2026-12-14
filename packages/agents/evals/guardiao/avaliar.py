@@ -90,6 +90,7 @@ ARQUIVO_MATRIZ = PASTA / "matriz_politicas_guardiao.csv"
 ROTULOS_ESTILO = {
     "onivora": "onívora",
     "semivegetariana": "semivegetariana",
+    "vegetariana": "vegetariana",
     "ovolactovegetariana": "ovolactovegetariana",
     "lactovegetariana": "lactovegetariana",
     "vegana": "vegana",
