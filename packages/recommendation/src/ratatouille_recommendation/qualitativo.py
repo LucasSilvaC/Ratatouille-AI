@@ -220,7 +220,27 @@ def nome_curto(alimento: str) -> str:
     return nome[:1].upper() + nome[1:]
 
 
-def resumo_refeicao(itens: list[dict], refeicao: str) -> dict:
+def _regionais(itens: list[dict], regionais: dict | None) -> list[dict]:
+    """Os alimentos regionais da opção: [{alimento, regiao}], sem repetir o nome."""
+    saida, vistos = [], set()
+    for it in itens:
+        reg = (regionais or {}).get(it["codigo"])
+        nome = nome_curto(it["alimento"])
+        if reg and nome not in vistos:
+            vistos.add(nome)
+            saida.append({"alimento": nome, "regiao": reg})
+    return saida
+
+
+def _frase_regionais(regs: list[dict], comeco: str) -> str:
+    """Uma região: "<começo> do Nordeste: maxixe e caju." Duas: "<começo>: maxixe (Nordeste) e pequi (Sul)."."""
+    regioes = {r["regiao"] for r in regs}
+    if len(regioes) == 1:
+        return f"{comeco} do {regioes.pop()}: {_lista([r['alimento'] for r in regs])}."
+    return f"{comeco}: {_lista([r['alimento'] + ' (' + r['regiao'] + ')' for r in regs])}."
+
+
+def resumo_refeicao(itens: list[dict], refeicao: str, regionais: dict | None = None) -> dict:
     """O que a pessoa vê de uma opção: alimentos, grupos, fontes, destaques, pratinho e a mensagem. Sem números
     de nutrientes."""
     grupos, origens = [], set()
@@ -252,9 +272,12 @@ def resumo_refeicao(itens: list[dict], refeicao: str) -> dict:
     cs = cores(itens)
     if cs:
         texto.append(f"{'A cor' if len(cs) == 1 else 'As cores'} das frutas e hortaliças: {_lista(cs)}.")
+    regs = _regionais(itens, regionais)
+    if regs:
+        texto.append(_frase_regionais(regs, "Alimento regional" if len(regs) == 1 else "Alimentos regionais"))
     resumo = {"alimentos": [nome_curto(it["alimento"]) for it in itens], "grupos_alimentares": grupos,
               "n_grupos": len(grupos), "fontes": fontes, "destaques": nutrientes, "processamento": proc,
-              "cores": cs, "sobre_cores": {c: SOBRE_COR[c] for c in cs}}
+              "cores": cs, "sobre_cores": {c: SOBRE_COR[c] for c in cs}, "regionais": regs}
     if refeicao in REFEICOES_COM_PRATINHO:
         pratinho = {q: [nome_curto(it["alimento"]) for it in itens if grupo_alimentar(it)[0] in gs]
                     for q, gs in QUADRANTES.items()}
@@ -267,7 +290,7 @@ def resumo_refeicao(itens: list[dict], refeicao: str) -> dict:
     return resumo
 
 
-def resumo_dia(refeicoes: dict[str, list[dict]]) -> dict:
+def resumo_dia(refeicoes: dict[str, list[dict]], regionais: dict | None = None) -> dict:
     """refeicoes: {refeição: itens da opção escolhida}. Quantos alimentos diferentes (pelo nome, sem preparo) e
     de quantos grupos alimentares, as cores do dia e os marcadores do consumo alimentar do Sisvan."""
     alimentos, grupos = [], []
@@ -283,7 +306,7 @@ def resumo_dia(refeicoes: dict[str, list[dict]]) -> dict:
     grupos.sort(key=ORDEM_GRUPOS.index)
     n_a, n_g = len(alimentos), len(grupos)
     if not n_a:
-        return {"n_alimentos": 0, "n_grupos": 0, "alimentos": [], "grupos_alimentares": [], "cores": [],
+        return {"n_alimentos": 0, "n_grupos": 0, "alimentos": [], "grupos_alimentares": [], "cores": [], "regionais": [],
                 "marcadores_saudaveis": [], "marcadores_nao_saudaveis": [], "refeicoes_consideradas": [],
                 "mensagem": "Nenhuma refeição escolhida hoje ainda."}
     saudaveis = [m for m, tem in zip(MARCADORES_SAUDAVEIS, (
@@ -305,6 +328,9 @@ def resumo_dia(refeicoes: dict[str, list[dict]]) -> dict:
                      f"alimentação não saudável.")
     if cs:
         texto.append(f"Cores do dia: {_lista(cs)}.")
+    regs = _regionais(todos, regionais)
+    if regs:
+        texto.append(_frase_regionais(regs, f"Você comeu {len(regs)} {'alimento regional' if len(regs) == 1 else 'alimentos regionais'}"))
     return {"n_alimentos": n_a, "n_grupos": n_g, "alimentos": alimentos, "grupos_alimentares": grupos,
-            "cores": cs, "marcadores_saudaveis": saudaveis, "marcadores_nao_saudaveis": nao_saudaveis,
+            "cores": cs, "regionais": regs, "marcadores_saudaveis": saudaveis, "marcadores_nao_saudaveis": nao_saudaveis,
             "refeicoes_consideradas": list(refeicoes), "mensagem": " ".join(texto)}

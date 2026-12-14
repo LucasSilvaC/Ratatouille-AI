@@ -22,7 +22,8 @@ Regras:
   use a "mensagem" dela; não acrescente nutriente que não esteja em "destaques".
 - "para_usuario" também traz "processamento" (in natura ou minimamente processados, processados e
   ultraprocessados, pela classificação NOVA) e "cores" (as cores das frutas, legumes e verduras). Se a pessoa
-  perguntar o que uma cor traz, use só o texto de "sobre_cores".
+  perguntar o que uma cor traz, use só o texto de "sobre_cores". "regionais" lista os alimentos regionais da
+  região da pessoa (livro Alimentos regionais brasileiros, do Ministério da Saúde); pode valorizá-los na conversa.
 - Quando a pessoa escolher as refeições do dia, ou perguntar como foi o dia, chame resumo_do_dia e use a
   "mensagem" dele (alimentos diferentes, grupos, cores e os marcadores de consumo alimentar do SUS).
 - Perguntas sobre mitos de alimentação (glúten, ovo, detox, jejum...) não são respondidas por você nem pelas

@@ -22,7 +22,7 @@ import unicodedata
 #   palavras são a segunda rede de segurança.
 _PORCO = (r"porco|suin|bacon|toucinho|torresmo|banha|presunto|apresuntado|mortadela|salame|\bcopa\b|\blombo(?! de (bacalhau|peixe|atum|salmao))|pernil|"
           r"linguica|calabresa|paio|pepperoni|chouri|salsicha")
-_FRUTOS_DO_MAR = (r"camar|lagost|caranguej|\bsiri\b|marisco|mexilh|ostra|\blula|polvo|vieira|sururu|lambreta|"
+_FRUTOS_DO_MAR = (r"camar|lagost|caranguej|\bsiri\b|marisco|mexilh|\bostra|\blula|polvo|vieira|sururu|lambreta|"
                   r"molusco|frutos do mar|\bkani")
 _PEIXE = (r"peixe|pescad|atum|sardinha|bacalhau|salmao|tilapia|merluza|corvina|robalo|badejo|abadejo|linguado|"
           r"tainha|anchova|cavala|truta|pirarucu|tambaqui|pacu|surubim|pintado|cacao\b|bagre|namorado|sushi")

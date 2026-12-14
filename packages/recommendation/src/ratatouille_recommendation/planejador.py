@@ -173,6 +173,7 @@ class Planejador:
         if "vegano" in self.avaliador.restricoes:
             self.metas["avisos"].append(AVISO_B12_VEGANO)
         self.montador = MontadorIngredientes(despensa, regiao=regiao, regiao_origem=regiao_origem)
+        self.avaliador.regionais = set(self.montador.regionais)     # bônus para os alimentos regionais
         self.avaliador.carregar(estado_bandit)
         self.data = data or date.today()
         self.variar = variar
@@ -241,7 +242,8 @@ class Planejador:
                                     "segurança do Avaliador", resumo)
         self.mostradas[refeicao] = ops
         return {"refeicao": NOMES_REFEICAO[refeicao], "metas": metas, "avaliacao": resumo,
-                "sem_opcoes_seguras": False, "opcoes": [self._formatar(r, metas, refeicao) for _, r in ops.iterrows()]}
+                "sem_opcoes_seguras": False, "opcoes": [self._formatar(r, metas, refeicao, self.montador.regionais)
+                                                          for _, r in ops.iterrows()]}
 
     @staticmethod
     def _sem_opcoes(refeicao, metas, motivo, resumo) -> dict:
@@ -265,7 +267,8 @@ class Planejador:
         escolheu hoje (qualitativo.resumo_dia). As refeições ainda não escolhidas ficam em "faltam"."""
         escolhidas = {r: list(self.mostradas[r].iloc[p].itens) for r, p in self.escolhidas.items()
                       if r in self.mostradas and p < len(self.mostradas[r])}
-        resumo = resumo_dia({NOMES_REFEICAO[r]: escolhidas[r] for r in self.refeicoes if r in escolhidas})
+        resumo = resumo_dia({NOMES_REFEICAO[r]: escolhidas[r] for r in self.refeicoes if r in escolhidas},
+                            self.montador.regionais)
         resumo["faltam"] = [NOMES_REFEICAO[r] for r in self.refeicoes if r not in escolhidas]
         return resumo
 
@@ -428,10 +431,11 @@ class Planejador:
         ops = self.mostradas[refeicao]
         linha.index = [ops.index[posicao]]
         self.mostradas[refeicao] = pd.concat([ops.iloc[:posicao], linha[ops.columns], ops.iloc[posicao + 1:]])
-        return self._formatar(self.mostradas[refeicao].iloc[posicao], self.metas["refeicoes"][refeicao], refeicao)
+        return self._formatar(self.mostradas[refeicao].iloc[posicao], self.metas["refeicoes"][refeicao], refeicao,
+                              self.montador.regionais)
 
     @staticmethod
-    def _formatar(r, metas, refeicao=""):
+    def _formatar(r, metas, refeicao="", regionais=None):
         pct = lambda v, m: round(100 * v / m) if m else None
         return {
             "itens": [{"grupo": ROTULO_GRUPO[i["grupo"]], "codigo": i["codigo"], "alimento": i["alimento"],
@@ -450,5 +454,5 @@ class Planejador:
             "bem_estar": float(r.bem_estar), "nota": float(r.nota),
             "novidade": bool(r.get("novidade", False)),
             # o que a pessoa vê, sem números de nutrientes (qualitativo.py)
-            "para_usuario": resumo_refeicao(list(r.itens), refeicao),
+            "para_usuario": resumo_refeicao(list(r.itens), refeicao, regionais),
         }

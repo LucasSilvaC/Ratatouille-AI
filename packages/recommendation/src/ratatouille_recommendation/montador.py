@@ -57,6 +57,7 @@ import numpy as np
 import pandas as pd
 
 from .dri import FAIXA_CARBOIDRATO, FAIXA_GORDURA, FAIXA_PROTEINA
+from .regionais import regionais_de
 from .restricoes import tipos_do_alimento
 
 ARQ_DESPENSA = Path(__file__).resolve().parent / "dados" / "despensa.csv"
@@ -109,6 +110,7 @@ TEMPEROS = re.compile(r"^(alho(?!-)|salsa|cebolinha|cheiro-verde|coentro|gengibr
 NAO_FAZ_PAPEL = re.compile(r"\b(pipoca|aveia|farelo|farinha|cevada|chia|casca|chips|salgadinho|snack|barra|picles|"
                            r"nestogeno)\b|\bpao,? de queijo\b")
 CRU_SO_EM = {"legumes", "verduras", "fruta"}           # fora disso, alimento cru não entra (arroz cru, cereal cru)
+GRUPOS_COM_REGIONAL = ("legumes", "verduras", "fruta")  # uma vaga sorteada vai para um alimento regional
 NOMES_REFEICAO = {"cafe_da_manha": "Café da manhã", "lanche_da_manha": "Lanche da manhã", "almoco": "Almoço",
                   "lanche": "Lanche", "lanche_da_tarde": "Lanche da tarde", "jantar": "Jantar"}
 FATOR_MIN, FATOR_MAX = 0.5, 1.75
@@ -285,6 +287,7 @@ class MontadorIngredientes:
             regiao_origem = None                                # sem origem (ou a mesma): só a região atual
         self.regiao, self.regiao_origem, self.top_por_grupo = regiao, regiao_origem, top_por_grupo
         regioes = [regiao] + ([regiao_origem] if regiao_origem else [])
+        self.regionais = regionais_de(regioes)          # {código: região} dos alimentos regionais (regionais.py)
         camada = d.camada if "camada" in d else pd.Series("nucleo", index=d.index)
         d = separar_verduras(d)
         # núcleo das regiões, do mais comido ao menos comido (com duas, intercalado pela posição na POF)
@@ -362,14 +365,43 @@ class MontadorIngredientes:
                 div = div[[not PRATO_DE_DOIS_GRUPOS.search(sem_parenteses(x)) for x in div.descricao]]
             if vetar_item is not None and len(div):
                 div = div[[not vetar_item(r) for _, r in div.iterrows()]]
+        # uma vaga para um alimento regional da região da pessoa (ou da de origem), em legumes, verduras e frutas
+        da_reg = div.iloc[:0]
+        if grupo in GRUPOS_COM_REGIONAL and self.regionais and n_sortear:
+            reg = self._regionais_do_grupo(grupo, refeicao, no_prato, vetar_item)
+            da_reg = self._sortear(reg[~reg.codigo.isin(populares.codigo)], 1, rng)
+            n_sortear -= len(da_reg)
+            if len(da_reg) and not da_reg.codigo.isin(self.d.codigo).all():   # veio da diversidade: conta no limite
+                n_div = max(0, n_div - 1)
+            cauda, div = cauda[~cauda.codigo.isin(da_reg.codigo)], div[~div.codigo.isin(da_reg.codigo)]
         # primeiro a diversidade (até n_div), depois a cauda do núcleo; se a cauda acabar, completa com a diversidade
         da_div = self._sortear(div, min(n_div, n_sortear), rng)
         da_cauda = self._sortear(cauda, n_sortear - len(da_div), rng)
         if len(da_div) + len(da_cauda) < n_sortear and len(div):
             resto = div[~div.codigo.isin(da_div.codigo)]
             da_div = pd.concat([da_div, self._sortear(resto, n_sortear - len(da_div) - len(da_cauda), rng)])
-        t = pd.concat([populares.assign(novidade=False), da_cauda.assign(novidade=True), da_div.assign(novidade=True)])
+        t = pd.concat([populares.assign(novidade=False), da_reg.assign(novidade=True), da_cauda.assign(novidade=True),
+                       da_div.assign(novidade=True)])
         return t.drop_duplicates("codigo").reset_index(drop=True)
+
+    def _regionais_do_grupo(self, grupo, refeicao, no_prato, vetar_item):
+        """Os alimentos regionais do grupo que a despensa tem (núcleo das regiões e diversidade), com porção da
+        POF: primeiro os desta refeição, depois os das outras; sem os que a pessoa não pode."""
+        fontes = [self.d, self.diversidade] if len(self.diversidade) else [self.d]
+        t = pd.concat(fontes)
+        t = t[(t.grupo == grupo) & t.codigo.isin(self.regionais)]
+        if t.empty:
+            return t
+        t = self._so_tipos_da_refeicao(no_prato(t), grupo, refeicao)
+        if len(t):                       # os mesmos filtros da diversidade: nada de prato com carne ou de dois grupos
+            t = t[[not (PRATO_COM_PROTEINA & tipos_do_alimento(sem_acento(x)))
+                   and not PRATO_DE_DOIS_GRUPOS.search(sem_parenteses(x)) for x in t.descricao]]
+        if vetar_item is not None and len(t):
+            t = t[[not vetar_item(r) for _, r in t.iterrows()]]
+        if t.empty:
+            return t
+        t = t.assign(_outra=(t.refeicao != refeicao)).sort_values("_outra", kind="stable")
+        return t.drop_duplicates("codigo").drop(columns="_outra")
 
     def _do_grupo_em_outras_refeicoes(self, grupo, refeicao, vetar_item, no_prato):
         """Quando as restrições tiram todo o grupo desta refeição: os alimentos permitidos do mesmo grupo nas

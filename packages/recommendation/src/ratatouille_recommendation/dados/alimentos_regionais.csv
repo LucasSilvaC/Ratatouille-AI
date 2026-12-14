@@ -1,0 +1,809 @@
+regiao,grupo_livro,alimento,tipo,codigo,descricao_tbca,na_despensa
+Norte,Frutas,abricó,fruta,C0291C,"Abricó (damasco), in natura, Mammea americana",True
+Norte,Frutas,abiu,fruta,C0069C,"Abiu, in natura, Lucuma caimito (Ruiz & Pav.) Roem & Schult",True
+Norte,Frutas,açaí,fruta,C0003C,"Açaí, polpa (média de amostras), Euterpe oleracea Mart.",True
+Norte,Frutas,açaí,fruta,C0095C,"Açaí, polpa, com xarope de guaraná e glucose",False
+Norte,Frutas,açaí,fruta,C0177C,"Açaí, polpa, c/ xarope de guaraná, glucose, c/ granola caseira, (aveia em flocos, flocos de milho, semente de chia e linhaça, coco, mel, oleagionosas - noz, castanha de caju e Brasil, amêndoa e avelã, damasco seco, uva passa, c/ óleo de milho, c/ canela)",False
+Norte,Frutas,açaí,fruta,C0185C,"Açaí, solteiro, polpa",True
+Norte,Frutas,açaí,fruta,C0201C,"Açaí, polpa, c/ xarope de guaraná, c/ cupuaçu, polpa",False
+Norte,Frutas,araçá,fruta,C0228C,"Araça, polpa, com casca, sem semente, in natura, Psidium cattleianum",True
+Norte,Frutas,bacaba,fruta,,,False
+Norte,Frutas,bacuri,fruta,C0232C,"Bacuri, polpa, in natura, Platonia insignis",True
+Norte,Frutas,banana-pacova,fruta,C0092C,"Banana, pacova, in natura, Musa acuminata Colla x Musa balbisiana Colla, Grupo AAB",True
+Norte,Frutas,biribá,fruta,,,False
+Norte,Frutas,buriti,fruta,C0235C,"Buriti, polpa, sem casca, in natura, Mauritia flexuosa",True
+Norte,Frutas,cajarana,fruta,,,False
+Norte,Frutas,camu-camu,fruta,C0292C,"Camu-camu, in natura, Myrciaria dubia",True
+Norte,Frutas,castanha-do-pará,fruta,C0003U,"Castanha do Brasil, crua, Bertholletia excelsa H.B.K.",False
+Norte,Frutas,castanha-do-pará,fruta,C0020U,"Castanha do Brasil, caramelizada",False
+Norte,Frutas,cubiu,fruta,C0294C,"Cubiu (Maná-cubiu), in natura, Solanum sessiliflorum",True
+Norte,Frutas,cupuaçu,fruta,C0075C,"Cupuaçu, in natura, Theobroma grandiflorum (Willd. ex Sprengel) Schumann",True
+Norte,Frutas,cupuaçu,fruta,C0076C,"Cupuaçu, polpa, congelada",True
+Norte,Frutas,cupuí,fruta,,,False
+Norte,Frutas,cutite,fruta,,,False
+Norte,Frutas,guaraná,fruta,C0049L,"Guaraná, em pó",False
+Norte,Frutas,inajá,fruta,,,False
+Norte,Frutas,ingá,fruta,,,False
+Norte,Frutas,jambo,fruta,C0080C,"Jambo, in natura, Eugenia malaccensis L.",True
+Norte,Frutas,mangaba,fruta,C0288C,"Mangaba, c/ casca, in natura, Hancornia speciosa",True
+Norte,Frutas,mangaba,fruta,C0289C,"Mangaba, polpa, s/ casca, Hancornia speciosa, Hancornia speciosa",True
+Norte,Frutas,murici,fruta,C0248C,"Murici (mirici, muricizinho), polpa, s/ casca, in natura, Byrsonima crassifolia",True
+Norte,Frutas,piquiá,fruta,,,False
+Norte,Frutas,pupunha,fruta,C0008U,"Pupunha, fruto, cozido, s/ sal, Bactris gasipaes",False
+Norte,Frutas,sapato-do-solimões,fruta,,,False
+Norte,Frutas,sorva,fruta,C0295C,"Sorvinha (sorva), in natura, Couma utilis (Mart.)",True
+Norte,Frutas,taperebá,fruta,C0296C,"Tapereba (cajá-da-mata), in natura, Spomdias mombin L.",True
+Norte,Frutas,tucumã,fruta,C0088C,"Tucumã, in natura, Astrocaryum vulgare",True
+Norte,Frutas,umari,fruta,,,False
+Norte,Frutas,uxi,fruta,,,False
+Norte,Legumes e Verduras,bertalha,legumes,,,False
+Norte,Legumes e Verduras,espinafre-d'água,legumes,,,False
+Norte,Legumes e Verduras,jambu,legumes,C0715B,"Jambu, cru, Spilanthes oleracea L.",False
+Norte,Legumes e Verduras,maxixe-do-reino,legumes,,,False
+Norte,Legumes e Verduras,quiabo-de-metro,legumes,,,False
+Norte,Legumes e Verduras,chicória-do-pará,legumes,C0716B,"Chicória do Pará (coentro bravo), cru, Eryngium cf. campestre",True
+Norte,Legumes e Verduras,pimenta-do-reino,tempero,,,False
+Norte,Leguminosas,feijão carioca,leguminosa,C0001T,"Feijão, carioca, cozido (50% grão e 50% caldo), s/ óleo, s/ sal, Phaseolus vulgaris L.",True
+Norte,Leguminosas,feijão carioca,leguminosa,C0002T,"Feijão, carioca, cru, Phaseolus vulgaris L.",False
+Norte,Leguminosas,feijão carioca,leguminosa,C0090T,"Feijão, carioca, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, s/ sal, Phaseolus vulgaris L.",True
+Norte,Leguminosas,feijão carioca,leguminosa,C0091T,"Feijão, carioca, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, c/ sal, Phaseolus vulgaris L.",True
+Norte,Leguminosas,feijão carioca,leguminosa,C0254T,"Feijão, carioca, drenado, s/ óleo, s/ sal, Phaseolus vulgaris L.",False
+Norte,Leguminosas,feijão carioca,leguminosa,C0255T,"Feijão, carioca, drenado, s/ óleo, c/ sal, Phaseolus vulgaris L.",True
+Norte,"Tubérculos, raízes e cereais",ariá,carboidrato,,,False
+Norte,"Tubérculos, raízes e cereais",inhame-roxo,carboidrato,,,False
+Norte,"Tubérculos, raízes e cereais",jacatupé,carboidrato,,,False
+Norte,Farinhas,farinha de carimã,farinha,,,False
+Norte,Farinhas,farinha de piracuí,farinha,,,False
+Norte,Farinhas,farinha de uarini,farinha,,,False
+Norte,Farinhas,maniçoba,farinha,C0130B,"Maniçoba, s/ sal, (folha da mandioca brava (maniva), toucinho defumado (bacon), carne seca dessalgada, carne suína (lombo, orelha, rabo e costela dessalgada), bucho bovino, chouriço, linguiça portuguesa, paio, alho, pimenta-de-cheiro, s/ óleo, s/sal)",False
+Norte,Farinhas,maniçoba,farinha,C0960B,"Maniçoba, c/ sal, (folha da mandioca brava (maniva), toucinho defunado (bacon), carne seca dessalgada, carne suína (lombo, orelha, rabo e costela dessalgada), bucho bovino, chouriço, linguiça portuguesa, paio, alho, pimenta-de-cheiro, s/ óleo, c/sal)",True
+Norte,Farinhas,tucupi,farinha,C0139B,"Tucupi, com pimenta-de-cheiro, s/ óleo, s/ sal",False
+Norte,Farinhas,tucupi,farinha,C0971B,"Tucupi, com pimenta-de-cheiro, s/ óleo, c/ sal",True
+Nordeste,Frutas,acerola,fruta,C0004C,"Acerola, madura, polpa, Malpighia spp.",True
+Nordeste,Frutas,banana-nanica,fruta,C0007C,"Banana, nanica, in natura, Musa spp.",True
+Nordeste,Frutas,banana-nanica,fruta,C0106C,"Banana, nanica, à milanesa (farinha de trigo, ovo e farinha de rosca), frita em imersão, s/ açúcar, Musa acuminata Colla x Musa balbisiana Colla",False
+Nordeste,Frutas,banana-da-terra,fruta,C0008C,"Banana, da terra, in natura, Musa acuminata Colla x Musa balbisiana Colla",True
+Nordeste,Frutas,banana-da-terra,fruta,C0103C,"Banana, da terra, frita, c/ óleo de soja, Musa acuminata Colla x Musa balbisiana Colla",False
+Nordeste,Frutas,banana-da-terra,fruta,C0104C,"Banana, da terra, frita, c/ manteiga, Musa acuminata Colla x Musa balbisiana Colla",False
+Nordeste,Frutas,banana-da-terra,fruta,C0105C,"Banana, da terra, à milanesa (farinha de rosca e ovo), frita em imersão (c/ óleo de soja), s/ açúcar",False
+Nordeste,Frutas,banana-da-terra,fruta,C0107C,"Banana, da terra, assada, s/ adição de ingredientes, Musa acuminata Colla x Musa balbisiana Colla",True
+Nordeste,Frutas,cacau,fruta,C0071C,"Cacau, in natura, Theobroma arábi L.",True
+Nordeste,Frutas,cajá,fruta,C0073C,"Cajá, polpa, congelada",True
+Nordeste,Frutas,cajarana,fruta,,,False
+Nordeste,Frutas,caju,fruta,C0049C,"Caju, polpa, in natura, Anacardium occidentale L.",True
+Nordeste,Frutas,caju,fruta,C0050C,"Caju, suco, concentrado, envasado",False
+Nordeste,Frutas,caju,fruta,C0051C,"Caju, polpa, congelada",True
+Nordeste,Frutas,ciriguela,fruta,C0074C,"Ciriguela, in natura, Spondias purpurea L.",True
+Nordeste,Frutas,coco,fruta,C0013C,"Coco, polpa, in natura, Cocos nucifera",True
+Nordeste,Frutas,coco,fruta,C0174C,"Coco, água",True
+Nordeste,Frutas,coco,fruta,C0175C,"Coco, leite",True
+Nordeste,Frutas,dendê,tempero,,,False
+Nordeste,Frutas,fruta-pão,fruta,C0058C,"Fruta pão, in natura, Artocarpus altilis (Parkinson) Fosberg",True
+Nordeste,Frutas,fruta-pão,fruta,C0284C,"Fruta pão, cozida, s/ manteiga, s/ açúcar",True
+Nordeste,Frutas,fruta-pão,fruta,C0285C,"Fruta pão, cozida, c/ manteiga, c/ açúcar",True
+Nordeste,Frutas,graviola,fruta,C0077C,"Graviola, in natura, Psidium guajava L.",True
+Nordeste,Frutas,graviola,fruta,C0078C,"Graviola, polpa, congelada",True
+Nordeste,Frutas,juá,fruta,,,False
+Nordeste,Frutas,mamão,fruta,C0024C,"Mamão, polpa, in natura, Carica papaya L.",True
+Nordeste,Frutas,mamão,fruta,C0044C,"Mamão, Papaia, polpa, in natura, Carica papaya L.",True
+Nordeste,Frutas,mamão,fruta,C0045C,"Mamão, Formosa, polpa, in natura, Carica papaya L.",True
+Nordeste,Frutas,mamão,fruta,C0098C,"Mamão, doce, em calda, drenado",False
+Nordeste,Frutas,mamão,fruta,C0099C,"Mamão, verde, doce, em calda, drenado",False
+Nordeste,Frutas,maracujá,fruta,C0026C,"Maracujá, amarelo, polpa, in natura, Passiflora edulis",True
+Nordeste,Frutas,maracujá,fruta,C0082C,"Maracujá, polpa, congelada",True
+Nordeste,Frutas,maracujá,fruta,C0083C,"Maracujá, suco, concentrado, envasado",False
+Nordeste,Frutas,pitomba,fruta,C0287C,"Pitomba, polpa, crua, Talisia esculenta",False
+Nordeste,Frutas,sapoti,fruta,,,False
+Nordeste,Frutas,tamarindo,fruta,C0087C,"Tamarindo, in natura, Tamarindus indica L.",True
+Nordeste,Frutas,umbu,fruta,C0089C,"Umbu, in natura, Spondias tuberosa Arruda ex Koster",True
+Nordeste,Frutas,umbu,fruta,C0090C,"Umbu, polpa, congelada",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0001B,"Abóbora, s/ casca, s/ sementes, crua, Curcubita spp.",False
+Nordeste,Legumes e Verduras,abóbora,legumes,C0002B,"Abóbora, cabotian (japonesa), s/ casca, s/sementes, crua, Cucurbita maxima x Cucurbita moschata",False
+Nordeste,Legumes e Verduras,abóbora,legumes,C0003B,"Abóbora, menina brasileira, s/ casca, s/ sementes, crua, Cucurbita moschata",False
+Nordeste,Legumes e Verduras,abóbora,legumes,C0004B,"Abóbora, moranga, s/ casca, s/ sementes, crua, Curcubita spp.",False
+Nordeste,Legumes e Verduras,abóbora,legumes,C0005B,"Abóbora, pescoço, s/ casca, s/ sementes, crua, Cucurbita moschata",False
+Nordeste,Legumes e Verduras,abóbora,legumes,C0059B,"Abóbora, cabotian (japonesa), s/ casca, cozida, drenada, s/ óleo, s/ sal, Cucurbita maxima x Cucurbita moschata",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0064B,"Abóbora, paulista, crua, Cucurbita maxima Duchesne",False
+Nordeste,Legumes e Verduras,abóbora,legumes,C0101B,"Abóbora, moranga, refogada (c/ óleo, cebola e alho), s/ sal, Cucurbita maxima",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0151B,"Abóbora, moranga, refogada (c/ óleo, cebola e alho), c/ sal",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0165B,"Abóbora, moranga, s/ casca, s/ semente, cozida, drenada, s/ óleo, s/ sal",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0166B,"Abóbora, moranga, s/ casca, s/ semente, cozida, drenada, s/ óleo, c/ sal",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0225B,"Abóbora, moranga, s/ casca, s/ semente, cozida, drenada, c/ óleo de soja, s/ sal",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0226B,"Abóbora, moranga, s/ casca, s/ semente, cozida, drenada, c/ óleo de soja, c/ sal",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0227B,"Abóbora, pescoço, s/ casca, s/ semente, cozida, drenada, s/ óleo, s/ sal",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0228B,"Abóbora, pescoço, s/ casca, s/ semente, cozida, drenada, s/ óleo, c/ sal",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0269B,"Abóbora, moranga, s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ salsa, c/ pimenta-do-reino, s/ sal, Curcubita spp.",False
+Nordeste,Legumes e Verduras,abóbora,legumes,C0270B,"Abóbora, moranga, s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ salsa, c/ pimenta-do-reino, c/ sal, Curcubita spp.",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0354B,"Abóbora, moranga, s/ casca, s/ semente, assada, s/ óleo, s/ sal",False
+Nordeste,Legumes e Verduras,abóbora,legumes,C0355B,"Abóbora, moranga, s/ casca, s/ semente, assada, s/ óleo, c/ sal",True
+Nordeste,Legumes e Verduras,abóbora,legumes,C0680B,"Abóbora, cabotian (japonesa), c/ quiabo, refogado (c/ óleo, cebola e alho), c/ salsa, c/ sal",True
+Nordeste,Legumes e Verduras,agrião,legumes,C0008B,"Agrião, cru, Nasturtium officinale",True
+Nordeste,Legumes e Verduras,agrião,legumes,C0162B,"Agrião, cozido, drenado, s/ óleo, s/ sal, Nasturtium officinale",True
+Nordeste,Legumes e Verduras,agrião,legumes,C0219B,"Agrião, cozido, drenado, c/ óleo de soja, s/ sal",False
+Nordeste,Legumes e Verduras,agrião,legumes,C0220B,"Agrião, cozido, drenado, c/ óleo de soja, c/ sal",True
+Nordeste,Legumes e Verduras,agrião,legumes,C0914B,"Agrião, cozido, drenado, s/ óleo, c/ sal",True
+Nordeste,Legumes e Verduras,jurubeba,legumes,C0086B,"Jurubeba, crua, Solanum spp.",False
+Nordeste,Legumes e Verduras,major-gomes,legumes,,,False
+Nordeste,Legumes e Verduras,maxixe,legumes,C0029B,"Maxixe, maduro, c/ casca, cru, Cucumis anguria",False
+Nordeste,Legumes e Verduras,maxixe,legumes,C0247B,"Maxixe, c/ casca, cozido, drenado, s/ óleo, s/ sal, Cucumis anguria",True
+Nordeste,Legumes e Verduras,maxixe,legumes,C0248B,"Maxixe, c/ casca, cozido, drenado, s/ óleo, c/ sal, Cucumis anguria",True
+Nordeste,Legumes e Verduras,maxixe,legumes,C0249B,"Maxixe, c/ casca, cozido, drenado, c/ óleo de soja, s/ sal, Cucumis anguria",True
+Nordeste,Legumes e Verduras,maxixe,legumes,C0250B,"Maxixe, c/ casca, cozido, drenado, c/ óleo de soja, c/ sal, Cucumis anguria",True
+Nordeste,Legumes e Verduras,maxixe,legumes,C0251B,"Maxixe, c/ casca, refogado (c/ óleo, cebola e alho), s/ sal, Cucumis anguria",False
+Nordeste,Legumes e Verduras,maxixe,legumes,C0252B,"Maxixe, c/ casca, refogado (c/ óleo, cebola e alho), c/ sal, Cucumis anguria",True
+Nordeste,Legumes e Verduras,palma,legumes,,,False
+Nordeste,Legumes e Verduras,quiabo,legumes,C0032B,"Quiabo, cru, Hibiscus esculentus L.",False
+Nordeste,Legumes e Verduras,quiabo,legumes,C0055B,"Quiabo, cozido, drenado, s/ óleo, s/ sal, Hibiscus esculentus L.",True
+Nordeste,Legumes e Verduras,quiabo,legumes,C0155B,"Quiabo, c/ casca, cozido, drenado, s/ óleo, c/ sal, Hibiscus esculentus L.",True
+Nordeste,Legumes e Verduras,quiabo,legumes,C0199B,"Quiabo, c/ casca, refogado (c/ óleo, cebola e alho), s/ sal, Hibiscus esculentus L.",True
+Nordeste,Legumes e Verduras,quiabo,legumes,C0200B,"Quiabo, c/ casca, refogado (c/ óleo, cebola e alho), c/ sal, Hibiscus esculentus L.",True
+Nordeste,Legumes e Verduras,quiabo,legumes,C0223B,"Quiabo, c/ casca, cozido, drenado, c/ óleo de soja, s/ sal, Hibiscus esculentus L.",True
+Nordeste,Legumes e Verduras,quiabo,legumes,C0224B,"Quiabo, c/ casca, cozido, drenado, c/ óleo de soja, c/ sal, Hibiscus esculentus L.",True
+Nordeste,Legumes e Verduras,quiabo,legumes,C1135B,"Quiabo, à milanesa, s/ sal (quiabo, farinha de trigo, farinha de rosca, ovo, frito (c/ óleo de soja), s/ sal)",False
+Nordeste,Legumes e Verduras,vinagreira,legumes,,,False
+Nordeste,Legumes e Verduras,cebolinha,tempero,C0019B,"Cebolinha, verde, crua, Allium fistulosum L.",False
+Nordeste,Legumes e Verduras,cebolinha,tempero,C0084B,"Cebolinha, verde, cozida, s/ óleo, s/ sal, Allium fistulosum L.",True
+Nordeste,Legumes e Verduras,cebolinha,tempero,C0921B,"Cebolinha, verde, cozida, s/ óleo, c/ sal",True
+Nordeste,Legumes e Verduras,coentro,tempero,C0085B,"Coentro, folhas, desidratadas, Coriandrum sativum L.",False
+Nordeste,Legumes e Verduras,coentro,tempero,C0775B,"Coentro, folha, cru, Coriandrum sativum",False
+Nordeste,Leguminosas,algaroba,leguminosa,,,False
+Nordeste,Leguminosas,feijão,leguminosa,C0001T,"Feijão, carioca, cozido (50% grão e 50% caldo), s/ óleo, s/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0002T,"Feijão, carioca, cru, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0003T,"Feijão, fradinho, cozido (50% grão e 50% caldo), s/ óleo, sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0004T,"Feijão, fradinho (corda), cru, Vigna unguiculata (L.) Walp.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0005T,"Feijão, guandu, grão, cru, Cajanus cajan",False
+Nordeste,Leguminosas,feijão,leguminosa,C0006T,"Feijão, jalo, cozido (50% grão e 50% caldo), s/ óleo, s/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0007T,"Feijão, jalo, cru, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0008T,"Feijão, preto, cozido (50% grão e 50% caldo), s/ óleo, s/ sal, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0009T,"Feijão, preto, cru, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0010T,"Feijão, rajado, cozido (50% grão 50% caldo), s/ óleo, s/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0011T,"Feijão, rajado, cru, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0013T,"Feijão, rosinha, cru, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0014T,"Feijão, roxo, cozido (50% grão e 50% caldo), s/ óleo, s/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0015T,"Feijão, roxo, cru, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0027T,"Feijão, branco, cru, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0028T,"Feijão, branco, cozido, s/ óleo, s/ sal, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0029T,"Feijão, vermelho, cozido, s/ óleo, s/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0030T,"Feijão, vermelho, cru, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0074B,"Feijão, broto, cru, Vigna radiata (L.) R. Wilczek",False
+Nordeste,Leguminosas,feijão,leguminosa,C0079T,"Feijão, guandu, grão, seco, cozido, drenado, s/ óleo, s/ sal, Cajanus cajan",False
+Nordeste,Leguminosas,feijão,leguminosa,C0080T,"Feijão, guandu, grão, seco, cozido, drenado, s/ óleo, c/ sal, Cajanus cajan",True
+Nordeste,Leguminosas,feijão,leguminosa,C0081T,"Feijão, guandu, grão, seco, cozido (50% grão e 50% caldo), s/ óleo, cebola e alho, s/ sal, Cajanus cajan",True
+Nordeste,Leguminosas,feijão,leguminosa,C0082T,"Feijão, guandu, grão, seco, cozido (50% grão e 50% caldo), s/ óleo, cebola e alho, c/ sal, Cajanus cajan",True
+Nordeste,Leguminosas,feijão,leguminosa,C0090T,"Feijão, carioca, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, s/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0091T,"Feijão, carioca, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, c/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0099T,"Feijão, fradinho, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, s/ sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0100T,"Feijão, fradinho, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, c/ sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0107T,"Feijão, preto, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, s/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0108T,"Feijão, preto, cozido (50% grão e 50% caldo), c/ óleo e cebola e alho, c/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0118T,"Feijão, fradinho (corda), cozido, drenado, s/ óleo, s/ sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0119T,"Feijão, fradinho, cozido, drenado, s/ óleo, c/ sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0183T,"Feijão, preto, drenado, s/ óleo, s/ sal, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0184T,"Feijão, preto, drenado, s/ óleo, c/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0194T,"Feijão, preto, cozido (50% grão e 50% caldo), c/ carne de boi, músculo, s/ gordura, c/ óleo, cebola e alho, c/ sal",True
+Nordeste,Leguminosas,feijão,leguminosa,C0195T,"Feijão, preto, cozido (50% grão e 50% caldo), c/ carne de boi, músculo, s/ gordura, c/ óleo, cebola e alho, s/ sal",False
+Nordeste,Leguminosas,feijão,leguminosa,C0196T,"Feijão, preto, cozido (50% grão e 50% caldo), c/ carne de boi, charque (jaba, carne seca, carne de sol), c/ óleo, cebola e alho, c/ sal",True
+Nordeste,Leguminosas,feijão,leguminosa,C0197T,"Feijão, preto, cozido (50% grão e 50% caldo), c/ carne de boi, charque (jaba, carne seca, carne de sol), c/ óleo, cebola e alho, s/ sal",False
+Nordeste,Leguminosas,feijão,leguminosa,C0208T,"Feijão, branco, cozido, c/ azeite de oliva, c/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0209T,"Feijão, branco, cozido, c/ azeite de oliva, s/ sal, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0220T,"Feijão, branco, cozido, s/ óleo, c/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0254T,"Feijão, carioca, drenado, s/ óleo, s/ sal, Phaseolus vulgaris L.",False
+Nordeste,Leguminosas,feijão,leguminosa,C0255T,"Feijão, carioca, drenado, s/ óleo, c/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0258T,"Feijão, preto, cozido (50% grão e 50% caldo), s/ óleo, c/ sal, Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0275B,"Feijão, broto, cozido, drenado, s/ óleo, s/ sal, Vigna radiata (L.) R. Wilczek",False
+Nordeste,Leguminosas,feijão,leguminosa,C0275T,"Feijão, preto, cozido no vapor, s/ óleo, s/ sal , Phaseolus vulgaris L.",True
+Nordeste,Leguminosas,feijão,leguminosa,C0276B,"Feijão, broto, cozido, drenado, s/ óleo, c/ sal, Vigna radiata (L.) R. Wilczek",True
+Nordeste,Leguminosas,feijão,leguminosa,C1133B,"Feijão, broto, refogado, c/ óleo de soja, cebola e alho, s/ sal",False
+Nordeste,Leguminosas,feijão,leguminosa,C1134B,"Feijão, broto, refogado, c/ óleo de soja, cebola e alho, c/ sal",True
+Nordeste,Leguminosas,feijão-de-corda,leguminosa,C0003T,"Feijão, fradinho, cozido (50% grão e 50% caldo), s/ óleo, sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão-de-corda,leguminosa,C0004T,"Feijão, fradinho (corda), cru, Vigna unguiculata (L.) Walp.",False
+Nordeste,Leguminosas,feijão-de-corda,leguminosa,C0099T,"Feijão, fradinho, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, s/ sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão-de-corda,leguminosa,C0100T,"Feijão, fradinho, cozido (50% grão e 50% caldo), c/ óleo, cebola e alho, c/ sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão-de-corda,leguminosa,C0118T,"Feijão, fradinho (corda), cozido, drenado, s/ óleo, s/ sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão-de-corda,leguminosa,C0119T,"Feijão, fradinho, cozido, drenado, s/ óleo, c/ sal, Vigna unguiculata (L.) Walp.",True
+Nordeste,Leguminosas,feijão-verde,leguminosa,,,False
+Nordeste,Leguminosas,guandu,leguminosa,C0005T,"Feijão, guandu, grão, cru, Cajanus cajan",False
+Nordeste,Leguminosas,guandu,leguminosa,C0079T,"Feijão, guandu, grão, seco, cozido, drenado, s/ óleo, s/ sal, Cajanus cajan",False
+Nordeste,Leguminosas,guandu,leguminosa,C0080T,"Feijão, guandu, grão, seco, cozido, drenado, s/ óleo, c/ sal, Cajanus cajan",True
+Nordeste,Leguminosas,guandu,leguminosa,C0081T,"Feijão, guandu, grão, seco, cozido (50% grão e 50% caldo), s/ óleo, cebola e alho, s/ sal, Cajanus cajan",True
+Nordeste,Leguminosas,guandu,leguminosa,C0082T,"Feijão, guandu, grão, seco, cozido (50% grão e 50% caldo), s/ óleo, cebola e alho, c/ sal, Cajanus cajan",True
+Nordeste,"Tubérculos, raízes e cereais",araruta,carboidrato,,,False
+Nordeste,"Tubérculos, raízes e cereais",gergelim,carboidrato,C0016U,"Gergelim, semente, crua, Sesamum indicum L.",False
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0025B,"Inhame, s/ casca, cru, Colocasia esculenta",False
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0342B,"Inhame, s/ casca, cozido, drenado, s/ óleo, s/ sal, Colocasia esculenta",True
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0343B,"Inhame, s/ casca, cozido, drenado, s/ óleo, c/ sal, Colocasia esculenta",True
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0344B,"Inhame, s/ casca, cozido, drenado, c/ óleo de soja, s/ sal, Colocasia esculenta",True
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0345B,"Inhame, c/ casca, cozido, drenado, c/ óleo de soja, c/ sal, Colocasia esculenta",True
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0346B,"Inhame, s/ casca, assado, s/ óleo, s/ sal, Colocasia esculenta",False
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0347B,"Inhame, s/ casca, assado, s/ óleo, c/ sal, Colocasia esculenta",True
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0348B,"Inhame, s/ casca, refogado (c/ óleo, cebola e alho), s/ sal, Colocasia esculenta",True
+Nordeste,"Tubérculos, raízes e cereais",inhame,carboidrato,C0349B,"Inhame, s/ casca, refogado (c/ óleo, cebola e alho), c/ sal, Colocasia esculenta",True
+Nordeste,"Tubérculos, raízes e cereais",junça,carboidrato,,,False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0027B,"Mandioca (aipim, macaxeira), s/ casca, crua, Manihot esculenta Crantz",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0053B,"Mandioca (aipim, macaxeira), s/ casca, cozida, drenada, s/ óleo, s/ sal, Manihot esculenta Crantz",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0087B,"Mandioca, farinha, crua",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0088B,"Mandioca (aipim, macaxeira), farinha, torrada",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0089B,"Mandioca, farofa, temperada, c/ sal",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0090B,"Mandioca (aipim, macaxeira), fécula, Manihot esculenta",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0091B,"Mandioca (aipim, macaxeira), frita, s/ sal, Manihot esculenta Crantz",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0092B,"Mandioca, farinha, puba, crua",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0306B,"Mandioca (aipim, macaxeira), s/ casca, cozida, sauté (c/ margarina e salsa), s/ sal, Manihot esculenta Crantz",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0307B,"Mandioca (aipim, macaxeira), s/ casca, cozida, sauté (c/ margarina e salsa), c/ sal, Manihot esculenta Crantz",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0308B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ óleo de soja, s/ sal, Manihot esculenta Crantz",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0309B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ óleo de soja, c/ sal, Manihot esculenta Crantz",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0310B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), s/ sal, Manihot esculenta Crantz",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0311B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ sal, Manihot esculenta Crantz",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0360B,"Mandioca (aipim, macaxeira), s/ casca, cozida, assada, s/ óleo, s/ sal, Manihot esculenta Crantz",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0361B,"Mandioca (aipim, macaxeira), s/ casca, cozida, assada, s/ óleo, c/ sal, Manihot esculenta Crantz",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0870B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, c/ manteiga, c/ pimenta-do-reino, c/ sal",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0871B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, c/ manteiga, c/ pimenta-do-reino, s/ sal",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0872B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, s/ óleo, c/ pimenta-do-reino, c/ sal",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0898B,"Mandioca (aipim, macaxeira), sagu, cru, Manihot esculenta",False
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0908B,"Mandioca (aipim, macaxeira), s/ casca, cozida, drenada, s/ óleo, c/ sal, Manihot esculenta Crantz.",True
+Nordeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0909B,"Mandioca (aipim, macaxeira), frita, c/ sal, Manihot esculenta Crantz.",True
+Nordeste,"Tubérculos, raízes e cereais",sorgo,carboidrato,,,False
+Nordeste,Farinhas,farinha de tapioca,farinha,,,False
+Centro-Oeste,Frutas,abacaxi-do-cerrado,fruta,,,False
+Centro-Oeste,Frutas,araticum,fruta,,,False
+Centro-Oeste,Frutas,baru,fruta,,,False
+Centro-Oeste,Frutas,cagaita,fruta,,,False
+Centro-Oeste,Frutas,cajuí,fruta,,,False
+Centro-Oeste,Frutas,coco-babão,fruta,,,False
+Centro-Oeste,Frutas,coco-cabeçudo,fruta,,,False
+Centro-Oeste,Frutas,coco-indaiá,fruta,,,False
+Centro-Oeste,Frutas,coroa-de-frade,fruta,,,False
+Centro-Oeste,Frutas,curriola,fruta,,,False
+Centro-Oeste,Frutas,guabiroba,fruta,,,False
+Centro-Oeste,Frutas,guapeva,fruta,,,False
+Centro-Oeste,Frutas,jaracatiá,fruta,,,False
+Centro-Oeste,Frutas,jatobá,fruta,,,False
+Centro-Oeste,Frutas,jenipapo,fruta,C0259C,"Jenipapo, in natura (média c/ e s/ casca), Genipa americana L.",True
+Centro-Oeste,Frutas,lobeira,fruta,,,False
+Centro-Oeste,Frutas,macaúba,fruta,C0081C,"Macaúba, in natura, Acrocomia aculeata (Jacq.) Lood. ex Mart.",True
+Centro-Oeste,Frutas,mama-cadela,fruta,,,False
+Centro-Oeste,Frutas,maracujá,fruta,C0026C,"Maracujá, amarelo, polpa, in natura, Passiflora edulis",True
+Centro-Oeste,Frutas,maracujá,fruta,C0082C,"Maracujá, polpa, congelada",True
+Centro-Oeste,Frutas,maracujá,fruta,C0083C,"Maracujá, suco, concentrado, envasado",False
+Centro-Oeste,Frutas,marmelada-de-cachorro,fruta,,,False
+Centro-Oeste,Frutas,pequi,fruta,C0173C,"Pequi, polpa, maduro, in natura, Caryocar brasiliense Camb.",True
+Centro-Oeste,Frutas,pequi,fruta,C0929B,"Pequi, polpa, cozido, s/ óleo, s/ sal, Caryocar brasiliense",True
+Centro-Oeste,Frutas,pequi,fruta,C0930B,"Pequi, polpa, cozido, s/ óleo, c/ sal, Caryocar brasiliense",True
+Centro-Oeste,Frutas,pera-do-cerrado,fruta,,,False
+Centro-Oeste,Frutas,pitanga,fruta,C0068C,"Pitanga, in natura, Eugenia uniflora L.",True
+Centro-Oeste,Frutas,pitanga,fruta,C0085C,"Pitanga, polpa, congelada",True
+Centro-Oeste,Frutas,xixá,fruta,,,False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0001B,"Abóbora, s/ casca, s/ sementes, crua, Curcubita spp.",False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0002B,"Abóbora, cabotian (japonesa), s/ casca, s/sementes, crua, Cucurbita maxima x Cucurbita moschata",False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0003B,"Abóbora, menina brasileira, s/ casca, s/ sementes, crua, Cucurbita moschata",False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0004B,"Abóbora, moranga, s/ casca, s/ sementes, crua, Curcubita spp.",False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0005B,"Abóbora, pescoço, s/ casca, s/ sementes, crua, Cucurbita moschata",False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0059B,"Abóbora, cabotian (japonesa), s/ casca, cozida, drenada, s/ óleo, s/ sal, Cucurbita maxima x Cucurbita moschata",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0064B,"Abóbora, paulista, crua, Cucurbita maxima Duchesne",False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0101B,"Abóbora, moranga, refogada (c/ óleo, cebola e alho), s/ sal, Cucurbita maxima",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0151B,"Abóbora, moranga, refogada (c/ óleo, cebola e alho), c/ sal",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0165B,"Abóbora, moranga, s/ casca, s/ semente, cozida, drenada, s/ óleo, s/ sal",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0166B,"Abóbora, moranga, s/ casca, s/ semente, cozida, drenada, s/ óleo, c/ sal",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0225B,"Abóbora, moranga, s/ casca, s/ semente, cozida, drenada, c/ óleo de soja, s/ sal",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0226B,"Abóbora, moranga, s/ casca, s/ semente, cozida, drenada, c/ óleo de soja, c/ sal",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0227B,"Abóbora, pescoço, s/ casca, s/ semente, cozida, drenada, s/ óleo, s/ sal",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0228B,"Abóbora, pescoço, s/ casca, s/ semente, cozida, drenada, s/ óleo, c/ sal",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0269B,"Abóbora, moranga, s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ salsa, c/ pimenta-do-reino, s/ sal, Curcubita spp.",False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0270B,"Abóbora, moranga, s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ salsa, c/ pimenta-do-reino, c/ sal, Curcubita spp.",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0354B,"Abóbora, moranga, s/ casca, s/ semente, assada, s/ óleo, s/ sal",False
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0355B,"Abóbora, moranga, s/ casca, s/ semente, assada, s/ óleo, c/ sal",True
+Centro-Oeste,Legumes e Verduras,abóbora,legumes,C0680B,"Abóbora, cabotian (japonesa), c/ quiabo, refogado (c/ óleo, cebola e alho), c/ salsa, c/ sal",True
+Centro-Oeste,Legumes e Verduras,almeirão-de-árvore,legumes,,,False
+Centro-Oeste,Legumes e Verduras,caruru,legumes,C0069B,"Caruru, folha, crua, Amaranthus deflexus L.",False
+Centro-Oeste,Legumes e Verduras,caruru,legumes,C0245B,"Caruru, cozido, drenado, s/ óleo, s/ sal, Amaranthus deflexus L.",False
+Centro-Oeste,Legumes e Verduras,caruru,legumes,C0246B,"Caruru, cozido, drenado, s/ óleo, c/ sal, Amaranthus deflexus L.",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0023B,"Couve, crua, Brassica oleracea var. Acephala",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0051B,"Couve, cozida, drenada, s/ óleo, s/ sal, Brassica oleracea",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0102B,"Couve, manteiga, refogada (c/ óleo, cebola e alho), s/ sal, Brassica oleracea var. Acephala",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0144B,"Couve, cozida, drenada, s/ óleo, c/ sal, Brassica oleracea var. Acephala",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0145B,"Couve, manteiga, refogada (c/ óleo, cebola e alho), c/ sal, Brassica oleracea var. Acephala",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0175B,"Couve, cozida, drenada, c/ óleo de soja, s/ sal, Brassica oleracea var. Acephala",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0176B,"Couve, cozida, drenada, c/ óleo de soja, c/ sal, Brassica oleracea var. Acephala",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0861B,"Couve, manteiga, refogada, c/ óleo, cebola e alho, c/ sal, Brassica oleracea var. Acephala",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0892B,"Couve, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ salsa, c/ pimenta-do-reino, c/ sal, Brassica oleracea",True
+Centro-Oeste,Legumes e Verduras,couve,legumes,C0893B,"Couve, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ salsa, c/ pimenta-do-reino, s/ sal, Brassica oleracea",False
+Centro-Oeste,Legumes e Verduras,croá,legumes,,,False
+Centro-Oeste,Legumes e Verduras,dente-de-leão,legumes,,,False
+Centro-Oeste,Legumes e Verduras,fisalis,legumes,,,False
+Centro-Oeste,Legumes e Verduras,gueroba,legumes,,,False
+Centro-Oeste,Legumes e Verduras,serralha,legumes,C0082B,"Serralha, folha, crua, Sonchus oleraceus L.",False
+Centro-Oeste,Legumes e Verduras,serralha,legumes,C0233B,"Serralha, folha, cozida, drenada, s/ óleo, s/ sal, Sonchus oleraceus L.",False
+Centro-Oeste,Legumes e Verduras,serralha,legumes,C0234B,"Serralha, folha, cozida, drenada, s/ óleo, c/ sal, Sonchus oleraceus L.",True
+Centro-Oeste,Legumes e Verduras,serralha,legumes,C0235B,"Serralha, folha, refogada (c/ óleo, cebola e alho), s/ sal",True
+Centro-Oeste,Legumes e Verduras,serralha,legumes,C0236B,"Serralha, folha, refogada (c/ óleo, cebola e alho), c/ sal, Sonchus oleraceus L.",True
+Centro-Oeste,Legumes e Verduras,açafrão-da-terra,tempero,,,False
+Centro-Oeste,Legumes e Verduras,cheiro-verde,tempero,C0021B,"Cheiro verde (50% cebolinha verde, 50% salsa), cru",False
+Centro-Oeste,Legumes e Verduras,cheiro-verde,tempero,C0110B,"Cheiro-verde (50% cebolinha verde, 50% salsa), cozido, s/ óleo, s/ sal",True
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0018B,"Cebola, branca, crua, Allium cepa L.",True
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0112B,"Cebola, branca, refogada, c/ óleo de soja, s/ sal, Allium cepa L.",True
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0114B,"Cebola, branca, cozida, s/ óleo, s/ sal, Allium cepa L.",False
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0288B,"Cebola, branca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), s/ sal, Allium cepa L.",False
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0289B,"Cebola, branca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ sal, Allium cepa L.",True
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0356B,"Cebola, branca, assada, s/ óleo, s/ sal, Allium cepa L.",False
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0357B,"Cebola, branca, assada, s/ óleo, c/ sal, Allium cepa L.",True
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0917B,"Cebola, branca, refogada, c/ óleo de soja, c/ sal, Allium cepa L.",True
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C0918B,"Cebola, branca, cozida, s/ óleo, c/ sal, Allium cepa L.",True
+Centro-Oeste,Legumes e Verduras,cebola,tempero,C1076B,"Cebola, em pó, Allium cepa L.",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mangarito,carboidrato,,,False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0027B,"Mandioca (aipim, macaxeira), s/ casca, crua, Manihot esculenta Crantz",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0053B,"Mandioca (aipim, macaxeira), s/ casca, cozida, drenada, s/ óleo, s/ sal, Manihot esculenta Crantz",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0087B,"Mandioca, farinha, crua",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0088B,"Mandioca (aipim, macaxeira), farinha, torrada",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0089B,"Mandioca, farofa, temperada, c/ sal",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0090B,"Mandioca (aipim, macaxeira), fécula, Manihot esculenta",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0091B,"Mandioca (aipim, macaxeira), frita, s/ sal, Manihot esculenta Crantz",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0092B,"Mandioca, farinha, puba, crua",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0306B,"Mandioca (aipim, macaxeira), s/ casca, cozida, sauté (c/ margarina e salsa), s/ sal, Manihot esculenta Crantz",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0307B,"Mandioca (aipim, macaxeira), s/ casca, cozida, sauté (c/ margarina e salsa), c/ sal, Manihot esculenta Crantz",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0308B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ óleo de soja, s/ sal, Manihot esculenta Crantz",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0309B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ óleo de soja, c/ sal, Manihot esculenta Crantz",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0310B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), s/ sal, Manihot esculenta Crantz",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0311B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ sal, Manihot esculenta Crantz",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0360B,"Mandioca (aipim, macaxeira), s/ casca, cozida, assada, s/ óleo, s/ sal, Manihot esculenta Crantz",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0361B,"Mandioca (aipim, macaxeira), s/ casca, cozida, assada, s/ óleo, c/ sal, Manihot esculenta Crantz",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0870B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, c/ manteiga, c/ pimenta-do-reino, c/ sal",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0871B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, c/ manteiga, c/ pimenta-do-reino, s/ sal",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0872B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, s/ óleo, c/ pimenta-do-reino, c/ sal",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0898B,"Mandioca (aipim, macaxeira), sagu, cru, Manihot esculenta",False
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0908B,"Mandioca (aipim, macaxeira), s/ casca, cozida, drenada, s/ óleo, c/ sal, Manihot esculenta Crantz.",True
+Centro-Oeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0909B,"Mandioca (aipim, macaxeira), frita, c/ sal, Manihot esculenta Crantz.",True
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0006A,"Milho, verde, grão, cru (média de diferentes amostras), Zea may",False
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0007A,"Milho, verde, grão, enlatado, drenado (média de diferentes marcas)",True
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0138A,"Milho, verde, grão, cozido no vapor, Jurema",True
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0174A,"Milho, verde, grão, cozido, drenado, c/ manteiga, s/ sal",False
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0175A,"Milho, verde, grão, cozido, drenado, c/ manteiga, c/ sal",True
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0176A,"Milho, verde, grão, cozido, drenado, s/ sal, Zea mays",True
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0177A,"Milho, verde, grão, cozido, drenado, c/ sal, Zea mays",True
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0178A,"Milho, verde, grão, assado, c/ manteiga, s/ sal",False
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0179A,"Milho, verde, grão, assado, c/ manteiga, c/ sal",True
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0180A,"Milho, verde, grão, assado, s/ sal, Zea mays",False
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0181A,"Milho, verde, grão, assado, c/ sal, Zea mays",True
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0182A,"Milho, verde, grão, refogado (c/ óleo, cebola e alho), s/ sal",False
+Centro-Oeste,"Tubérculos, raízes e cereais",milho-verde,carboidrato,C0183A,"Milho, verde, grão, refogado (c/ óleo, cebola e alho), c/ sal",True
+Sudeste,Frutas,abacate,fruta,C0001C,"Abacate, polpa, in natura, Persea americana Mill",True
+Sudeste,Frutas,brejaúva,fruta,,,False
+Sudeste,Frutas,caqui,fruta,C0012C,"Caqui,  c/ casca, in natura, Diospyros kaki L.",True
+Sudeste,Frutas,carambola,fruta,C0055C,"Carambola, c/ casca, in natura, Averrhoa carambola L.",True
+Sudeste,Frutas,goiaba,fruta,C0014C,"Goiaba, inteira, in natura, Psidium guajava L.",True
+Sudeste,Frutas,goiaba,fruta,C0015C,"Goiaba, branca, inteira, c/ casca, in natura, Psidium guajava L.",True
+Sudeste,Frutas,goiaba,fruta,C0016C,"Goiaba, vermelha, inteira, c/ casca,  in natura, Psidium guajava L.",True
+Sudeste,Frutas,goiaba,fruta,C0096C,"Goiaba, doce, em pasta",False
+Sudeste,Frutas,goiaba,fruta,C0097C,"Goiaba, doce, cascão",False
+Sudeste,Frutas,jabuticaba,fruta,C0079C,"Jabuticaba, in natura, Myrciaria cauliflora Berg.",False
+Sudeste,Frutas,jaca,fruta,C0059C,"Jaca, in natura, Artocarpus integrifolia L. f.",True
+Sudeste,Frutas,jaca,fruta,C0271C,"Jaca, cozida, s/ óleo, s/ sal",True
+Sudeste,Frutas,jaca,fruta,C0272C,"Jaca, cozida, temperada, c/ sal, (jaca, tomate, cebolinha e salsinha, pimenta do reino, c/ óleo de soja, cebola e alho, c/ sal)",True
+Sudeste,Frutas,jambolão,fruta,,,False
+Sudeste,Frutas,laranja,fruta,C0017C,"Laranja, in natura, Citrus spp.",True
+Sudeste,Frutas,laranja,fruta,C0018C,"Laranja, Baía, in natura, Citrus sinensis",True
+Sudeste,Frutas,laranja,fruta,C0019C,"Laranja, Lima, in natura, Citrus sinensis (L.) Osbeck",True
+Sudeste,Frutas,laranja,fruta,C0020C,"Laranja, Pera, in natura, Citrus sinensis",True
+Sudeste,Frutas,laranja,fruta,C0021C,"Laranja, Seleta, in natura, Citrus aurantium L.",True
+Sudeste,Frutas,laranja,fruta,C0298C,"Laranja, casca, in natura, Citrus spp.",True
+Sudeste,Frutas,manga,fruta,C0025C,"Manga, polpa, in natura, Mangifera indica L.",True
+Sudeste,Frutas,manga,fruta,C0046C,"Manga, Haden, polpa, in natura, Mangifera indica L.",True
+Sudeste,Frutas,manga,fruta,C0047C,"Manga, Palmer, polpa, in natura, Mangifera indica L.",True
+Sudeste,Frutas,manga,fruta,C0048C,"Manga, Tommy Atkins, polpa, in natura, Mangifera indica L.",True
+Sudeste,Frutas,pinha,fruta,C0084C,"Pinha, in natura, Annona squamosa L.",True
+Sudeste,Frutas,sapucaia,fruta,,,False
+Sudeste,Frutas,sapoti,fruta,,,False
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0006B,"Abobrinha, italiana, c/ casca, crua, Cucurbita pepo L.",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0040B,"Abobrinha, italiana, c/ casca, cozida, drenada, s/ óleo, s/ sal, Curcubita pepo L.",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0104B,"Abobrinha, italiana, c/ casca, refogada (c/ óleo, cebola e alho), s/ sal, Curcubita pepo L.",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0152B,"Abobrinha, italiana, c/ casca, cozida, drenada, s/ óleo, c/ sal",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0153B,"Abobrinha, italiana, c/ casca, refogada (c/ óleo, cebola e alho), c/ sal",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0231B,"Abobrinha, italiana, c/ casca, cozida, drenada, c/ óleo de soja, s/ sal",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0232B,"Abobrinha, italiana, c/ casca, cozida, drenada, c/ óleo de soja, c/ sal",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0263B,"Abobrinha, italiana, c/ casca, grelhada, s/ óleo, s/ sal, Cucurbita pepo",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0264B,"Abobrinha, italiana, c/ casca, grelhada, s/ óleo, c/ sal",True
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0265B,"Abobrinha, italiana, c/ casca, à milanesa (farinha de trigo, ovo e farinha de rosca), frita em imersão, s/ sal",False
+Sudeste,Legumes e Verduras,abobrinha,legumes,C0266B,"Abobrinha, italiana, c/ casca, à milanesa (farinha de trigo, ovo e farinha de rosca), frita em imersão, c/ sal",False
+Sudeste,Legumes e Verduras,agrião,legumes,C0008B,"Agrião, cru, Nasturtium officinale",True
+Sudeste,Legumes e Verduras,agrião,legumes,C0162B,"Agrião, cozido, drenado, s/ óleo, s/ sal, Nasturtium officinale",True
+Sudeste,Legumes e Verduras,agrião,legumes,C0219B,"Agrião, cozido, drenado, c/ óleo de soja, s/ sal",False
+Sudeste,Legumes e Verduras,agrião,legumes,C0220B,"Agrião, cozido, drenado, c/ óleo de soja, c/ sal",True
+Sudeste,Legumes e Verduras,agrião,legumes,C0914B,"Agrião, cozido, drenado, s/ óleo, c/ sal",True
+Sudeste,Legumes e Verduras,berinjela,legumes,C0014B,"Berinjela, c/ casca, crua, Solanum melongena L.",True
+Sudeste,Legumes e Verduras,berinjela,legumes,C0043B,"Berinjela, cozida, drenada, s/ óleo, s/ sal, Solanum melongena L.",True
+Sudeste,Legumes e Verduras,berinjela,legumes,C0156B,"Berinjela, c/ casca, grelhada, s/ óleo, s/ sal, Solanum melongena L.",False
+Sudeste,Legumes e Verduras,berinjela,legumes,C0157B,"Berinjela, c/ casca, cozida, drenada, s/ óleo, c/ sal, Solanum melongena L.",True
+Sudeste,Legumes e Verduras,berinjela,legumes,C0167B,"Berinjela, c/ casca, à milanesa (farinha de trigo, ovo e farinha de rosca), frita em imersão, s/ sal, Solanum melongena L.",False
+Sudeste,Legumes e Verduras,berinjela,legumes,C0168B,"Berinjela, c/ casca, à milanesa (farinha de trigo, ovo e farinha de rosca), frita em imersão, c/ sal,  L.",False
+Sudeste,Legumes e Verduras,berinjela,legumes,C0221B,"Berinjela, c/ casca, cozida, drenada, c/ óleo de soja, s/ sal, Solanum melongena L.",False
+Sudeste,Legumes e Verduras,berinjela,legumes,C0222B,"Berinjela, c/ casca, cozida, drenada, c/ óleo de soja, c/ sal, Solanum melongena L.",True
+Sudeste,Legumes e Verduras,berinjela,legumes,C0287B,"Berinjela, c/ casca, grelhada, s/ óleo, c/ sal, Solanum melongena L.",True
+Sudeste,Legumes e Verduras,berinjela,legumes,C0358B,"Berinjela, refogada (c/ óleo, cebola e alho), s/ sal, Solanum melongena L.",True
+Sudeste,Legumes e Verduras,berinjela,legumes,C0359B,"Berinjela, refogada (c/ óleo, cebola e alho), c/ sal, Solanum melongena L.",True
+Sudeste,Legumes e Verduras,beldroega,legumes,,,False
+Sudeste,Legumes e Verduras,capiçoba,legumes,,,False
+Sudeste,Legumes e Verduras,capuchinha,legumes,,,False
+Sudeste,Legumes e Verduras,chuchu,legumes,C0022B,"Chuchu, s/ casca, cru, Sechium edule",False
+Sudeste,Legumes e Verduras,chuchu,legumes,C0036B,"Chuchu, s/ casca, refogado (c/ óleo, cebola e alho), s/ sal, Sechium edule",True
+Sudeste,Legumes e Verduras,chuchu,legumes,C0050B,"Chuchu, s/ casca, cozido, drenado, s/ óleo, s/ sal, Sechium edule",True
+Sudeste,Legumes e Verduras,chuchu,legumes,C0058B,"Chuchu, s/ casca, refogado (c/ óleo, cebola e alho), c/ sal, Sechium edule",True
+Sudeste,Legumes e Verduras,chuchu,legumes,C0154B,"Chuchu, s/ casca, cozido, drenado, s/ óleo, c/ sal, Sechium edule",True
+Sudeste,Legumes e Verduras,chuchu,legumes,C0229B,"Chuchu, s/ casca, cozido, drenado, c/ óleo de soja, s/ sal, Sechium edule",True
+Sudeste,Legumes e Verduras,chuchu,legumes,C0230B,"Chuchu, s/ casca, cozido, drenado, c/ óleo de soja, c/ sal, Sechium edule",True
+Sudeste,Legumes e Verduras,chuchu,legumes,C0273B,"Chuchu, s/ casca, cozido, c/ molho de tomate (tomate, c/ óleo, cebola e alho), s/ sal, Sechium edule",False
+Sudeste,Legumes e Verduras,chuchu,legumes,C0274B,"Chuchu, s/ casca, cozido, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ sal, Sechium edule",True
+Sudeste,Legumes e Verduras,chuchu,legumes,C0904B,"Chuchu, s/ casca, cozido, c/ molho branco (farinha de trigo, manteiga e leite), gratinado, c/ queijo parmesão, c/ sal",False
+Sudeste,Legumes e Verduras,chuchu,legumes,C0905B,"Chuchu, s/ casca, cozido, c/ molho branco (farinha de trigo, manteiga e leite), gratinado, c/ queijo parmesão, s/ sal",False
+Sudeste,Legumes e Verduras,couve,legumes,C0023B,"Couve, crua, Brassica oleracea var. Acephala",True
+Sudeste,Legumes e Verduras,couve,legumes,C0051B,"Couve, cozida, drenada, s/ óleo, s/ sal, Brassica oleracea",True
+Sudeste,Legumes e Verduras,couve,legumes,C0102B,"Couve, manteiga, refogada (c/ óleo, cebola e alho), s/ sal, Brassica oleracea var. Acephala",True
+Sudeste,Legumes e Verduras,couve,legumes,C0144B,"Couve, cozida, drenada, s/ óleo, c/ sal, Brassica oleracea var. Acephala",True
+Sudeste,Legumes e Verduras,couve,legumes,C0145B,"Couve, manteiga, refogada (c/ óleo, cebola e alho), c/ sal, Brassica oleracea var. Acephala",True
+Sudeste,Legumes e Verduras,couve,legumes,C0175B,"Couve, cozida, drenada, c/ óleo de soja, s/ sal, Brassica oleracea var. Acephala",True
+Sudeste,Legumes e Verduras,couve,legumes,C0176B,"Couve, cozida, drenada, c/ óleo de soja, c/ sal, Brassica oleracea var. Acephala",True
+Sudeste,Legumes e Verduras,couve,legumes,C0861B,"Couve, manteiga, refogada, c/ óleo, cebola e alho, c/ sal, Brassica oleracea var. Acephala",True
+Sudeste,Legumes e Verduras,couve,legumes,C0892B,"Couve, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ salsa, c/ pimenta-do-reino, c/ sal, Brassica oleracea",True
+Sudeste,Legumes e Verduras,couve,legumes,C0893B,"Couve, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ salsa, c/ pimenta-do-reino, s/ sal, Brassica oleracea",False
+Sudeste,Legumes e Verduras,espinafre,legumes,C0072B,"Espinafre, folha, cru, Tetragonia expansa",False
+Sudeste,Legumes e Verduras,espinafre,legumes,C0073B,"Espinafre, cozido, drenado, s/ óleo, s/ sal, Tetragonia expansa",True
+Sudeste,Legumes e Verduras,espinafre,legumes,C0107B,"Espinafre, refogado (c/ óleo, cebola e alho), s/ sal, Tetragonia expansa",True
+Sudeste,Legumes e Verduras,espinafre,legumes,C0146B,"Espinafre, folha, cozida, drenado, s/ óleo, c/ sal, Tetragonia expansa",True
+Sudeste,Legumes e Verduras,espinafre,legumes,C0147B,"Espinafre, folha, refogada (c/ óleo, cebola e alho), c/ sal, Tetragonia expansa",True
+Sudeste,Legumes e Verduras,jiló,legumes,C0026B,"Jiló, c/ casca, cru, Solanum gilo",False
+Sudeste,Legumes e Verduras,jiló,legumes,C0277B,"Jiló, c/ casca, cozido, drenado, s/ óleo,  s/ sal, Solanum gilo",True
+Sudeste,Legumes e Verduras,jiló,legumes,C0278B,"Jiló, c/ casca, cozido, drenado, s/ óleo,  c/ sal, Solanum gilo",True
+Sudeste,Legumes e Verduras,jiló,legumes,C0279B,"Jiló, c/ casca, cozido, drenado, c/ óleo de soja, s/ sal, Solanum gilo",True
+Sudeste,Legumes e Verduras,jiló,legumes,C0280B,"Jiló, c/ casca, cozido, drenado, c/ óleo de soja, c/ sal, Solanum gilo",True
+Sudeste,Legumes e Verduras,jiló,legumes,C0281B,"Jiló, c/ casca, assado, s/ óleo, s/ sal, Solanum gilo",False
+Sudeste,Legumes e Verduras,jiló,legumes,C0282B,"Jiló, c/ casca, assado, s/ óleo, c/ sal, Solanum gilo",True
+Sudeste,Legumes e Verduras,jiló,legumes,C0283B,"Jiló, c/ casca, refogado (c/ óleo, cebola e alho), s/ sal, Solanum gilo",True
+Sudeste,Legumes e Verduras,jiló,legumes,C0284B,"Jiló, c/ casca, refogado (c/ óleo, cebola e alho), c/ sal, Solanum gilo",True
+Sudeste,Legumes e Verduras,jiló,legumes,C0285B,"Jiló, c/ casca, frito (c/ óleo de soja), s/ sal, Solanum gilo",False
+Sudeste,Legumes e Verduras,jiló,legumes,C0286B,"Jiló, c/ casca, frito (c/ óleo de soja), c/ sal, Solanum gilo",True
+Sudeste,Legumes e Verduras,mostarda-de-folha,legumes,C0076B,"Mostarda, folha, crua, Brassica juncea (L.)",False
+Sudeste,Legumes e Verduras,mostarda-de-folha,legumes,C0241B,"Mostarda, folha, cozida, drenada, s/ óleo, s/ sal, Brassica juncea (L.)",False
+Sudeste,Legumes e Verduras,mostarda-de-folha,legumes,C0242B,"Mostarda, folha, cozida, drenada, s/ óleo, c/ sal, Brassica juncea (L.)",True
+Sudeste,Legumes e Verduras,mostarda-de-folha,legumes,C0255B,"Mostarda, folha, refogada (c/ óleo, cebola e alho), s/ sal, Brassica juncea (L.)",True
+Sudeste,Legumes e Verduras,mostarda-de-folha,legumes,C0256B,"Mostarda, folha, refogada (c/ óleo, cebola e alho), c/ sal, Brassica juncea (L.)",True
+Sudeste,Legumes e Verduras,ora-pro-nóbis,legumes,C1045B,"Ora-pro-nobis, folhas e talos, in natura, Pereskia aculeata",True
+Sudeste,Legumes e Verduras,ora-pro-nóbis,legumes,C1046B,"Ora-pro-nobis, folhas e talos, refogados (c/ óleo, cebola e alho), c/ sal",True
+Sudeste,Legumes e Verduras,ora-pro-nóbis,legumes,C1047B,"Ora-pro-nobis, folhas e talos, cozido, s/ óleo, c/ sal",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0031B,"Pimentão, vários tipos, cru (média de diferentes amostras), Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0037B,"Pimentão, verde, cru, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0038B,"Pimentão, vermelho, cru, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0039B,"Pimentão, amarelo, cru, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0465B,"Pimentão, cozido, drenado, s/ óleo, s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0466B,"Pimentão, cozido, drenado, s/ óleo, c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0467B,"Pimentão, amarelo, cozido, drenado, s/ óleo, s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0468B,"Pimentão, amarelo, cozido, drenado, s/ óleo, c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0469B,"Pimentão, verde, cozido, drenado, s/ óleo, sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0470B,"Pimentão, verde, cozido, drenado, s/ óleo, c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0471B,"Pimentão, vermelho, cozido, drenado, s/ óleo, s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0472B,"Pimentão, vermelho, cozido, drenado, s/ óleo, c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0473B,"Pimentão, assado, s/ óleo, s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0474B,"Pimentão, assado, s/ óleo, c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0475B,"Pimentão, amarelo, assado, s/ óleo s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0476B,"Pimentão, amarelo, assado, s/ óleo c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0477B,"Pimentão, verde, assado, s/ óleo, s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0478B,"Pimentão, verde, assado, s/ óleo, c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0479B,"Pimentão, vermelho, assado, s/ óleo, s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0480B,"Pimentão, vermelho, assado, s/ óleo, c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0481B,"Pimentão, refogado (c/ óleo, cebola e alho), s/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0482B,"Pimentão, refogado (c/ óleo, cebola e alho), c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0483B,"Pimentão, amarelo, refogado (c/ óleo, cebola e alho), s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0484B,"Pimentão, amarelo, refogado (c/ óleo, cebola e alho), c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0485B,"Pimentão, verde, refogado (c/ óleo, cebola e alho), s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0486B,"Pimentão, verde, refogado (c/ óleo, cebola e alho), c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,pimentão,legumes,C0487B,"Pimentão, vermelho, refogado (c/ óleo, cebola e alho), s/ sal, Capsicum annuum L.",False
+Sudeste,Legumes e Verduras,pimentão,legumes,C0488B,"Pimentão, vermelho, refogado (c/ óleo, cebola e alho), c/ sal, Capsicum annuum L.",True
+Sudeste,Legumes e Verduras,quiabo,legumes,C0032B,"Quiabo, cru, Hibiscus esculentus L.",False
+Sudeste,Legumes e Verduras,quiabo,legumes,C0055B,"Quiabo, cozido, drenado, s/ óleo, s/ sal, Hibiscus esculentus L.",True
+Sudeste,Legumes e Verduras,quiabo,legumes,C0155B,"Quiabo, c/ casca, cozido, drenado, s/ óleo, c/ sal, Hibiscus esculentus L.",True
+Sudeste,Legumes e Verduras,quiabo,legumes,C0199B,"Quiabo, c/ casca, refogado (c/ óleo, cebola e alho), s/ sal, Hibiscus esculentus L.",True
+Sudeste,Legumes e Verduras,quiabo,legumes,C0200B,"Quiabo, c/ casca, refogado (c/ óleo, cebola e alho), c/ sal, Hibiscus esculentus L.",True
+Sudeste,Legumes e Verduras,quiabo,legumes,C0223B,"Quiabo, c/ casca, cozido, drenado, c/ óleo de soja, s/ sal, Hibiscus esculentus L.",True
+Sudeste,Legumes e Verduras,quiabo,legumes,C0224B,"Quiabo, c/ casca, cozido, drenado, c/ óleo de soja, c/ sal, Hibiscus esculentus L.",True
+Sudeste,Legumes e Verduras,quiabo,legumes,C1135B,"Quiabo, à milanesa, s/ sal (quiabo, farinha de trigo, farinha de rosca, ovo, frito (c/ óleo de soja), s/ sal)",False
+Sudeste,Legumes e Verduras,repolho,legumes,C0033B,"Repolho, cru, Brassica oleracea L.",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0056B,"Repolho, branco, cozido, drenado, s/ óleo, s/ sal, Brassica oleracea L.",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0080B,"Repolho, roxo, cru, Brassica oleracea var. capitata",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0109B,"Repolho, roxo, refogado (c/ óleo, cebola e alho), s/ sal, Brassica oleracea var. capitata",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0148B,"Repolho, branco, cozido, drenado, s/ óleo, c/ sal, Brassica oleracea L. var. capitata",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0160B,"Repolho, branco, refogado (c/ óleo, cebola e alho), s/ sal, Brassica oleracea L. var. capitata",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0161B,"Repolho, branco, refogado (c/ óleo, cebola e alho), c/ sal, Brassica oleracea L. var. capitata",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0217B,"Repolho, branco, cozido, drenado, c/ óleo de soja, s/ sal, Brassica oleracea L. var. capitata",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0218B,"Repolho, branco, cozido, drenado, c/ óleo de soja, c/ sal, Brassica oleracea L. var. capitata",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0259B,"Repolho, branco, cozido, c/ molho branco (leite, manteiga e farinha de trigo), s/ sal, Brassica oleracea L. var. capitata",False
+Sudeste,Legumes e Verduras,repolho,legumes,C0260B,"Repolho, branco, cozido, c/ molho branco (leite, manteiga e farinha de trigo), c/ sal, Brassica oleracea L. var. capitata",False
+Sudeste,Legumes e Verduras,repolho,legumes,C0899B,"Repolho, roxo, refogado (c/ óleo, cebola e alho), c/ sal, Brassica oleracea L.",True
+Sudeste,Legumes e Verduras,repolho,legumes,C0927B,"Repolho, roxo, cozido, drenado, s/ óleo, s/ sal",False
+Sudeste,Legumes e Verduras,repolho,legumes,C0928B,"Repolho, roxo, cozido, drenado, s/ óleo, c/ sal",True
+Sudeste,Legumes e Verduras,rúcula,legumes,C0081B,"Rúcula, crua, Eruca sativa L.",True
+Sudeste,Legumes e Verduras,rúcula,legumes,C0952B,"Rúcula, cozida, s/ óleo, c/ sal",True
+Sudeste,Legumes e Verduras,rúcula,legumes,C0965B,"Rúcula, refogada (c/ óleo, cebola e alho), c/ sal",True
+Sudeste,Legumes e Verduras,taioba,legumes,C0083B,"Taioba, folha, crua, Xanthosoma sagittifolium Schott",False
+Sudeste,Legumes e Verduras,taioba,legumes,C0237B,"Taioba, folha, cozida, drenada, s/ óleo, s/ sal, Xanthosoma sagittifolium Schott",False
+Sudeste,Legumes e Verduras,taioba,legumes,C0238B,"Taioba, folha, cozida, drenada, s/ óleo, c/ sal, Xanthosoma sagittifolium Schott",True
+Sudeste,Legumes e Verduras,taioba,legumes,C0239B,"Taioba, folha, refogada (c/ óleo, cebola e alho), s/ sal, Xanthosoma sagittifolium Schott",True
+Sudeste,Legumes e Verduras,taioba,legumes,C0240B,"Taioba, folha, refogada (c/ óleo, ceboha e alho), c/ sal, Xanthosoma sagittifolium Schott",True
+Sudeste,Legumes e Verduras,vagem,legumes,C0066T,"Vagem, macarrão, cozida, drenada, s/ óloe, s/ sal, Phaseolus vulgaris L.",True
+Sudeste,Legumes e Verduras,vagem,legumes,C0067T,"Vagem, macarrão, crua, Phaseolus vulgaris L.",False
+Sudeste,Legumes e Verduras,vagem,legumes,C0069T,"Vagem, manteiga, crua, Phaseolus vulgaris L.",False
+Sudeste,Legumes e Verduras,vagem,legumes,C0101T,"Vagem, crua (média de diferentes amostras), Phaseolus vulgaris L.",False
+Sudeste,Legumes e Verduras,vagem,legumes,C0102T,"Vagem, cozida, drenada, s/ óleo, s/ sal (média de diferentes amostras), Phaseolus vulgaris L.",True
+Sudeste,Legumes e Verduras,vagem,legumes,C0103T,"Vagem, cozida, drenada, s/ óleo, c/ sal (média de diferentes amostras), Phaseolus vulgaris L.",True
+Sudeste,Legumes e Verduras,vagem,legumes,C0110T,"Vagem, refogada (c/ óleo, cebola e alho), s/ sal, Phaseolus vulgaris",True
+Sudeste,Legumes e Verduras,vagem,legumes,C0111T,"Vagem, refogada (c/ óleo, cebola e alho), c/ sal, Phaseolus vulgaris",True
+Sudeste,Legumes e Verduras,vagem,legumes,C0114T,"Vagem, cozida, drenada, c/ óleo de soja, s/ sal, Phaseolus vulgaris",False
+Sudeste,Legumes e Verduras,vagem,legumes,C0115T,"Vagem, cozida, drenada, c/ óleo de soja, c/ sal, Phaseolus vulgaris",True
+Sudeste,Legumes e Verduras,vagem,legumes,C0217T,"Vagem, refogada (c/ óleo, cebola e alho), c/ molho shoyu",False
+Sudeste,Legumes e Verduras,coentro,tempero,C0085B,"Coentro, folhas, desidratadas, Coriandrum sativum L.",False
+Sudeste,Legumes e Verduras,coentro,tempero,C0775B,"Coentro, folha, cru, Coriandrum sativum",False
+Sudeste,Legumes e Verduras,salsa,tempero,C0034B,"Salsa, crua, Petroselium spp.",False
+Sudeste,Legumes e Verduras,salsa,tempero,C0057B,"Salsa, cozida, drenada, s/ óleo, s/ sal, Petroselium spp.",True
+Sudeste,Leguminosas,feijão-branco,leguminosa,C0027T,"Feijão, branco, cru, Phaseolus vulgaris L.",False
+Sudeste,Leguminosas,feijão-branco,leguminosa,C0028T,"Feijão, branco, cozido, s/ óleo, s/ sal, Phaseolus vulgaris L.",False
+Sudeste,Leguminosas,feijão-branco,leguminosa,C0208T,"Feijão, branco, cozido, c/ azeite de oliva, c/ sal, Phaseolus vulgaris L.",True
+Sudeste,Leguminosas,feijão-branco,leguminosa,C0209T,"Feijão, branco, cozido, c/ azeite de oliva, s/ sal, Phaseolus vulgaris L.",False
+Sudeste,Leguminosas,feijão-branco,leguminosa,C0220T,"Feijão, branco, cozido, s/ óleo, c/ sal, Phaseolus vulgaris L.",True
+Sudeste,Leguminosas,grão-de-bico,leguminosa,C0016T,"Grão de bico, cru, Cicer arietinum L.",False
+Sudeste,Leguminosas,grão-de-bico,leguminosa,C0017T,"Grão de bico, cozido, drenado, s/ óleo, s/ sal, Cicer arietinum L.",True
+Sudeste,Leguminosas,grão-de-bico,leguminosa,C0031T,"Grão-de-bico, conserva, dreando, Cicer arietinum L.,Jurema",True
+Sudeste,Leguminosas,grão-de-bico,leguminosa,C0032T,"Grão-de-bico, farinha, desengordurado, Cicer arietinum L.",False
+Sudeste,Leguminosas,grão-de-bico,leguminosa,C0106T,"Grão de bico, cozido, dreando, s/ óleo, c/ sal, Cicer arietinum L.",True
+Sudeste,Leguminosas,grão-de-bico,leguminosa,C0278T,"Grão de bico, cozido (50% grão e 50% caldo), c/ óleo de soja, cebola e alho, c/ sal",True
+Sudeste,Leguminosas,grão-de-bico,leguminosa,C0279T,"Grão de bico, cozido (50% grão e 50% caldo), c/ óleo de soja, cebola e alho, s/ sal",False
+Sudeste,Leguminosas,orelha-de-padre,leguminosa,C0104T,"Orelha-de-padre, semente, seca, remolho em água, cozida, drenada, s/ óleo, c/ sal, Lablab purpureus (L) Sweet",True
+Sudeste,Leguminosas,orelha-de-padre,leguminosa,C0105T,"Orelha-de-padre, semente, seca, remolho em água, cozida (água não descartada), s/ óleo, c/ sal, Lablab purpureus (L) Sweet",True
+Sudeste,Leguminosas,orelha-de-padre,leguminosa,C0112T,"Orelha-de-padre, semente, seca, cru, Lablab purpureus (L) Sweet",False
+Sudeste,Leguminosas,orelha-de-padre,leguminosa,C0113T,"Orelha-de-padre, semente, seca, remolho em água, cozida, drenada, s/ óleo, s/ sal, Lablab purpureus (L) Sweet",False
+Sudeste,Leguminosas,orelha-de-padre,leguminosa,C0116T,"Orelha-de-padre, semente, seca, remolho em água, cozida (água não descartada), s/ óleo, s/ sal, Lablab purpureus (L) Sweet",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0027B,"Mandioca (aipim, macaxeira), s/ casca, crua, Manihot esculenta Crantz",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0053B,"Mandioca (aipim, macaxeira), s/ casca, cozida, drenada, s/ óleo, s/ sal, Manihot esculenta Crantz",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0087B,"Mandioca, farinha, crua",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0088B,"Mandioca (aipim, macaxeira), farinha, torrada",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0089B,"Mandioca, farofa, temperada, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0090B,"Mandioca (aipim, macaxeira), fécula, Manihot esculenta",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0091B,"Mandioca (aipim, macaxeira), frita, s/ sal, Manihot esculenta Crantz",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0092B,"Mandioca, farinha, puba, crua",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0306B,"Mandioca (aipim, macaxeira), s/ casca, cozida, sauté (c/ margarina e salsa), s/ sal, Manihot esculenta Crantz",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0307B,"Mandioca (aipim, macaxeira), s/ casca, cozida, sauté (c/ margarina e salsa), c/ sal, Manihot esculenta Crantz",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0308B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ óleo de soja, s/ sal, Manihot esculenta Crantz",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0309B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ óleo de soja, c/ sal, Manihot esculenta Crantz",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0310B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), s/ sal, Manihot esculenta Crantz",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0311B,"Mandioca (aipim, macaxeira), s/ casca, cozida, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ sal, Manihot esculenta Crantz",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0360B,"Mandioca (aipim, macaxeira), s/ casca, cozida, assada, s/ óleo, s/ sal, Manihot esculenta Crantz",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0361B,"Mandioca (aipim, macaxeira), s/ casca, cozida, assada, s/ óleo, c/ sal, Manihot esculenta Crantz",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0870B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, c/ manteiga, c/ pimenta-do-reino, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0871B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, c/ manteiga, c/ pimenta-do-reino, s/ sal",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0872B,"Mandioca (aipim, macaxeira), s/ casca, cozida, salsa, s/ óleo, c/ pimenta-do-reino, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0898B,"Mandioca (aipim, macaxeira), sagu, cru, Manihot esculenta",False
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0908B,"Mandioca (aipim, macaxeira), s/ casca, cozida, drenada, s/ óleo, c/ sal, Manihot esculenta Crantz.",True
+Sudeste,"Tubérculos, raízes e cereais",mandioca,carboidrato,C0909B,"Mandioca (aipim, macaxeira), frita, c/ sal, Manihot esculenta Crantz.",True
+Sudeste,"Tubérculos, raízes e cereais",mandioquinha-salsa,carboidrato,C0874B,"Batata baroa (mandioquinha, batata salsa), s/ casca, cozida, salsa, c/ manteiga, c/ pimenta-do-reino, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",mandioquinha-salsa,carboidrato,C0875B,"Batata baroa (mandioquinha, batata salsa), s/ casca, cozida, salsa, c/ manteiga, c/ pimenta-do-reino, s/ sal",False
+Sudeste,"Tubérculos, raízes e cereais",mandioquinha-salsa,carboidrato,C0876B,"Batata baroa (mandioquinha, batata salsa), s/ casca, cozida, salsa, s/ óleo, c/ pimenta-do-reino, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",mandioquinha-salsa,carboidrato,C0877B,"Batata baroa (mandioquinha, batata salsa), s/ casca, cozida, salsa, s/ óleo, c/ pimenta-do-reino, s/ sal",False
+Sudeste,"Tubérculos, raízes e cereais",mandioquinha-salsa,carboidrato,C0878B,"Batata baroa (mandioquinha, batata salsa), s/ casca, cozida, salsa, c/ azeite de oliva, c/ pimenta-do-reino, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",mandioquinha-salsa,carboidrato,C0879B,"Batata baroa (mandioquinha, batata salsa), s/ casca, cozida, salsa, c/ azeite de oliva, c/ pimenta-do-reino, s/ sal",False
+Sudeste,"Tubérculos, raízes e cereais",mandioquinha-salsa,carboidrato,C0911B,"Batata baroa (mandioquinha, batata salsa), cozida, drenada, s/ óleo, c/ sal, Chaerophyllum bulbosum",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0005A,"Milho, pipoca, grão, cru (média diferentes amostras), Zea mays",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0006A,"Milho, verde, grão, cru (média de diferentes amostras), Zea may",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0007A,"Milho, verde, grão, enlatado, drenado (média de diferentes marcas)",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0124A,"Milho, amido, cru (maisena)",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0125A,"Milho, fubá, cru (média de diferentes marcas), Zea Mays L.",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0127A,"Milho, minimilho, cozido",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0128A,"Milho, farinha, crua (média de diferentes marcas/granulação)",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0129A,"Milho, pipoca, s/ sal, preparado com óleo",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0133A,"Milho, pipoca, p/ micro-ondas, bacon, cru, Hikari",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0134A,"Milho, pipoca, p/ micro-ondas, manteiga, cru, Hikari",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0135A,"Milho, pipoca, p/ micro-ondas, natural, cru, Hikari",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0136A,"Milho, pipoca, p/ micro-ondas, queijo, cru, Hikari",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0138A,"Milho, verde, grão, cozido no vapor, Jurema",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0140A,"Milho, curau, cozido, (milho verde, amido de milho, leite em pó, c/ açúcar)",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0143A,"Milho, polenta/fubá, cozido, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0174A,"Milho, verde, grão, cozido, drenado, c/ manteiga, s/ sal",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0175A,"Milho, verde, grão, cozido, drenado, c/ manteiga, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0176A,"Milho, verde, grão, cozido, drenado, s/ sal, Zea mays",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0177A,"Milho, verde, grão, cozido, drenado, c/ sal, Zea mays",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0178A,"Milho, verde, grão, assado, c/ manteiga, s/ sal",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0179A,"Milho, verde, grão, assado, c/ manteiga, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0180A,"Milho, verde, grão, assado, s/ sal, Zea mays",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0181A,"Milho, verde, grão, assado, c/ sal, Zea mays",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0182A,"Milho, verde, grão, refogado (c/ óleo, cebola e alho), s/ sal",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0183A,"Milho, verde, grão, refogado (c/ óleo, cebola e alho), c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0206A,"Milho, pipoca, p/ micro-ondas,  crua (média de diferentes sabores)",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0408A,"Milho, farinha, amarela, cru",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0409A,"Milho, cuscuz, cozido, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0455A,"Milho, pipoca, preparada, c/ óleo de soja, c/ sal",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0468A,"Milho, fubá/polenta, frita, c/ óleo de soja, c/ sal",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0793A,"Milho, creme, pó, cru",False
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0832A,"Milho, pipoca, preparada, c/ óleo de soja, c/ açúcar",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0902B,"Milho, cuscuz, cozido, c/ leite integral, c/ açúcar",True
+Sudeste,"Tubérculos, raízes e cereais",milho,carboidrato,C0903B,"Milho, cuscuz, cozido, c/ leite de coco, c/ açúcar",True
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0025B,"Inhame, s/ casca, cru, Colocasia esculenta",False
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0342B,"Inhame, s/ casca, cozido, drenado, s/ óleo, s/ sal, Colocasia esculenta",True
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0343B,"Inhame, s/ casca, cozido, drenado, s/ óleo, c/ sal, Colocasia esculenta",True
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0344B,"Inhame, s/ casca, cozido, drenado, c/ óleo de soja, s/ sal, Colocasia esculenta",True
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0345B,"Inhame, c/ casca, cozido, drenado, c/ óleo de soja, c/ sal, Colocasia esculenta",True
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0346B,"Inhame, s/ casca, assado, s/ óleo, s/ sal, Colocasia esculenta",False
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0347B,"Inhame, s/ casca, assado, s/ óleo, c/ sal, Colocasia esculenta",True
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0348B,"Inhame, s/ casca, refogado (c/ óleo, cebola e alho), s/ sal, Colocasia esculenta",True
+Sudeste,"Tubérculos, raízes e cereais",taro,carboidrato,C0349B,"Inhame, s/ casca, refogado (c/ óleo, cebola e alho), c/ sal, Colocasia esculenta",True
+Sul,Frutas,amora,fruta,C0170C,"Amora preta, in natura, Rubus ssp.",True
+Sul,Frutas,banana,fruta,C0006C,"Banana, in natura, Musa spp.",True
+Sul,Frutas,banana,fruta,C0007C,"Banana, nanica, in natura, Musa spp.",True
+Sul,Frutas,banana,fruta,C0008C,"Banana, da terra, in natura, Musa acuminata Colla x Musa balbisiana Colla",True
+Sul,Frutas,banana,fruta,C0009C,"Banana, maçã, in natura, Musa spp.",True
+Sul,Frutas,banana,fruta,C0010C,"Banana, ouro, in natura, Musa spp.",True
+Sul,Frutas,banana,fruta,C0011C,"Banana, prata, in natura, Musa spp.",True
+Sul,Frutas,banana,fruta,C0092C,"Banana, pacova, in natura, Musa acuminata Colla x Musa balbisiana Colla, Grupo AAB",True
+Sul,Frutas,banana,fruta,C0093C,"Banana, Figo, in natura, Musa acuminata Colla x Musa balbisiana Colla, Grupo ABB",True
+Sul,Frutas,banana,fruta,C0094C,"Banana, doce, em barra",False
+Sul,Frutas,banana,fruta,C0103C,"Banana, da terra, frita, c/ óleo de soja, Musa acuminata Colla x Musa balbisiana Colla",False
+Sul,Frutas,banana,fruta,C0104C,"Banana, da terra, frita, c/ manteiga, Musa acuminata Colla x Musa balbisiana Colla",False
+Sul,Frutas,banana,fruta,C0105C,"Banana, da terra, à milanesa (farinha de rosca e ovo), frita em imersão (c/ óleo de soja), s/ açúcar",False
+Sul,Frutas,banana,fruta,C0106C,"Banana, nanica, à milanesa (farinha de trigo, ovo e farinha de rosca), frita em imersão, s/ açúcar, Musa acuminata Colla x Musa balbisiana Colla",False
+Sul,Frutas,banana,fruta,C0107C,"Banana, da terra, assada, s/ adição de ingredientes, Musa acuminata Colla x Musa balbisiana Colla",True
+Sul,Frutas,banana,fruta,C0192C,"Banana, cozida, caramelada",True
+Sul,Frutas,banana,fruta,C0263C,"Banana, madura, casca, crua, seca, Musa sp.",True
+Sul,Frutas,banana,fruta,C0268C,"Banana, madura, casca, crua, Musa sp.",True
+Sul,Frutas,banana,fruta,C0275C,"Banana, in natura (média de 5 tipos - Nanica (caturra ou dágua), da Terra, Maçã, Ouro e Prata)",True
+Sul,Frutas,banana,fruta,C0276C,"Banana, cozida, s/ manteiga, s/ açúcar (média de 5 tipos - Nanica (caturra ou dágua), da Terra, Maçã, Ouro e Prata)",True
+Sul,Frutas,banana,fruta,C0277C,"Banana, cozida, s/ manteiga, c/ açúcar (média de 5 tipos - Nanica (caturra ou dágua), da Terra, Maçã, Ouro e Prata)",True
+Sul,Frutas,banana,fruta,C0278C,"Banana, cozida, c/ manteiga, c/ açúcar (média de 5 tipos - Nanica (caturra ou dágua), da Terra, Maçã, Ouro e Prata)",True
+Sul,Frutas,banana,fruta,C0279C,"Banana, grelhada, s/ manteiga, s/ açúcar (média de 5 tipos - Nanica (caturra ou dágua), da Terra, Maçã, Ouro e Prata)",True
+Sul,Frutas,banana,fruta,C0280C,"Banana, grelhada, c/ manteiga, c/ açúcar e canela (média de 5 tipos - Nanica (caturra ou dágua), da Terra, Maçã, Ouro e Prata)",True
+Sul,Frutas,banana,fruta,C0281C,"Banana, grelhada, s/ manteiga, c/ açúcar e canela (média de 5 tipos - Nanica (caturra ou dágua), da Terra, Maçã, Ouro e Prata)",True
+Sul,Frutas,figo,fruta,C0056C,"Figo, in natura, Ficus carica L.",True
+Sul,Frutas,figo,fruta,C0057C,"Figo, enlatado, em calda, Ficus carica L.",False
+Sul,Frutas,figo,fruta,C0261C,"Figo, seco, Ficus carica",True
+Sul,Frutas,maçã,fruta,C0023C,"Maçã, c/ casca, in natura, Malus spp.",True
+Sul,Frutas,maçã,fruta,C0063C,"Maçã, Argentina, c/ casca, in natura, Malus domestica",True
+Sul,Frutas,maçã,fruta,C0064C,"Maçã, Fuji, c/ casca, in natura, Malus domestica",True
+Sul,Frutas,maçã,fruta,C0302C,"Maçã, Fuji, assada, c/ açúcar e canela",True
+Sul,Frutas,morango,fruta,C0029C,"Morango, in natura, Fragaria vesca L.",True
+Sul,Frutas,nectarina,fruta,,,False
+Sul,Frutas,pêssego,fruta,C0031C,"Pêssego, in natura, Prunus persica",True
+Sul,Frutas,pêssego,fruta,C0100C,"Pêssego, enlatado, em calda, drenado",False
+Sul,Frutas,pinhão,fruta,C0007U,"Pinhão, cozido, s/ sal, Araucaria angustifolia (Bertol.) Kuntze",False
+Sul,Frutas,tangerina,fruta,C0032C,"Tangerina, Ponkã, in natura, Citrus reticulata",True
+Sul,Frutas,tangerina,fruta,C0065C,"Mexerica, ´Murcote´, in natura, Citrus reticulata Blanco x Citrus sinensis (L.) Osbeck",True
+Sul,Frutas,tangerina,fruta,C0066C,"Mexerica, ´Rio´, in natura, Citrus reticulata",True
+Sul,Frutas,uva,fruta,C0033C,"Uva, in natura, Vitis vinifera L.",True
+Sul,Frutas,uva,fruta,C0034C,"Uva, Itália, in natura, Vitis vinifera L. Itália",True
+Sul,Frutas,uva,fruta,C0035C,"Uva, Rubi, in natura, Vitis vinifera L. Rubi",True
+Sul,Frutas,uva,fruta,C0102C,"Uva, suco, concentrado, envasado",False
+Sul,Frutas,uva,fruta,C0168C,"Uva, passa, branca",True
+Sul,Frutas,uva,fruta,C0169C,"Uva, passa, preta, Vitis vinifera",True
+Sul,Frutas,uva,fruta,C0197C,"Uva, passa, coberta, c/ chocolate, ao leite",False
+Sul,Legumes e Verduras,almeirão,legumes,C0011B,"Almeirão, cru, Cichorium intybus",True
+Sul,Legumes e Verduras,almeirão,legumes,C0105B,"Almeirão, refogado (c/ óleo, cebola e alho), s/ sal, Cichorium intybus",True
+Sul,Legumes e Verduras,almeirão,legumes,C0149B,"Almeirão, refogado (c/ óleo, cebola e alho), c/ sal",True
+Sul,Legumes e Verduras,almeirão,legumes,C0209B,"Almeirão, cozido, drenado, s/ óleo, s/ sal",False
+Sul,Legumes e Verduras,almeirão,legumes,C0210B,"Almeirão, cozido, drenado, s/ óleo, c/ sal",True
+Sul,Legumes e Verduras,azedinha,legumes,,,False
+Sul,Legumes e Verduras,beterraba,legumes,C0015B,"Beterraba, s/ casca, crua, Beta vulgaris L.",True
+Sul,Legumes e Verduras,beterraba,legumes,C0044B,"Beterraba, s/ casca, cozida, drenada, s/ óleo, s/ sal, Beta vulgaris L.",True
+Sul,Legumes e Verduras,beterraba,legumes,C0326B,"Beterraba, refogada (c/ óleo, cebola e alho), s/ sal, Beta vulgaris L.",False
+Sul,Legumes e Verduras,beterraba,legumes,C0327B,"Beterraba, refogada (c/ óleo, cebola e alho), c/ sal, Beta vulgaris L.",True
+Sul,Legumes e Verduras,beterraba,legumes,C0912B,"Beterraba, cozida, drenada, s/ óleo, c/ sal, Beta vulgaris L.",True
+Sul,Legumes e Verduras,broto-de-bambu,legumes,,,False
+Sul,Legumes e Verduras,crem,legumes,,,False
+Sul,Legumes e Verduras,gila,legumes,,,False
+Sul,Legumes e Verduras,muricato,legumes,,,False
+Sul,Legumes e Verduras,ora-pro-nóbis,legumes,C1045B,"Ora-pro-nobis, folhas e talos, in natura, Pereskia aculeata",True
+Sul,Legumes e Verduras,ora-pro-nóbis,legumes,C1046B,"Ora-pro-nobis, folhas e talos, refogados (c/ óleo, cebola e alho), c/ sal",True
+Sul,Legumes e Verduras,ora-pro-nóbis,legumes,C1047B,"Ora-pro-nobis, folhas e talos, cozido, s/ óleo, c/ sal",True
+Sul,Legumes e Verduras,radite,legumes,,,False
+Sul,Legumes e Verduras,repolho,legumes,C0033B,"Repolho, cru, Brassica oleracea L.",True
+Sul,Legumes e Verduras,repolho,legumes,C0056B,"Repolho, branco, cozido, drenado, s/ óleo, s/ sal, Brassica oleracea L.",True
+Sul,Legumes e Verduras,repolho,legumes,C0080B,"Repolho, roxo, cru, Brassica oleracea var. capitata",True
+Sul,Legumes e Verduras,repolho,legumes,C0109B,"Repolho, roxo, refogado (c/ óleo, cebola e alho), s/ sal, Brassica oleracea var. capitata",True
+Sul,Legumes e Verduras,repolho,legumes,C0148B,"Repolho, branco, cozido, drenado, s/ óleo, c/ sal, Brassica oleracea L. var. capitata",True
+Sul,Legumes e Verduras,repolho,legumes,C0160B,"Repolho, branco, refogado (c/ óleo, cebola e alho), s/ sal, Brassica oleracea L. var. capitata",True
+Sul,Legumes e Verduras,repolho,legumes,C0161B,"Repolho, branco, refogado (c/ óleo, cebola e alho), c/ sal, Brassica oleracea L. var. capitata",True
+Sul,Legumes e Verduras,repolho,legumes,C0217B,"Repolho, branco, cozido, drenado, c/ óleo de soja, s/ sal, Brassica oleracea L. var. capitata",True
+Sul,Legumes e Verduras,repolho,legumes,C0218B,"Repolho, branco, cozido, drenado, c/ óleo de soja, c/ sal, Brassica oleracea L. var. capitata",True
+Sul,Legumes e Verduras,repolho,legumes,C0259B,"Repolho, branco, cozido, c/ molho branco (leite, manteiga e farinha de trigo), s/ sal, Brassica oleracea L. var. capitata",False
+Sul,Legumes e Verduras,repolho,legumes,C0260B,"Repolho, branco, cozido, c/ molho branco (leite, manteiga e farinha de trigo), c/ sal, Brassica oleracea L. var. capitata",False
+Sul,Legumes e Verduras,repolho,legumes,C0899B,"Repolho, roxo, refogado (c/ óleo, cebola e alho), c/ sal, Brassica oleracea L.",True
+Sul,Legumes e Verduras,repolho,legumes,C0927B,"Repolho, roxo, cozido, drenado, s/ óleo, s/ sal",False
+Sul,Legumes e Verduras,repolho,legumes,C0928B,"Repolho, roxo, cozido, drenado, s/ óleo, c/ sal",True
+Sul,Legumes e Verduras,tomate,legumes,C0035B,"Tomate, cru, Lycopersicon esculentum",True
+Sul,Legumes e Verduras,tomate,legumes,C0098B,"Tomate, extrato, industrializado",True
+Sul,Legumes e Verduras,tomate,legumes,C0099B,"Tomate, purê, industrializado",True
+Sul,Legumes e Verduras,tomate,legumes,C0100B,"Tomate, molho, industrializado",True
+Sul,Legumes e Verduras,tomate,legumes,C0390B,"Tomate, seco, caseiro, c/ sal, (tomate, c/ azeite de oliva, c/ sal), Lycopersicon esculentum",True
+Sul,Legumes e Verduras,tomate,legumes,C0704B,"Tomate, maduro, cozido, s/ óleo, c/ sal",True
+Sul,Legumes e Verduras,tomate,legumes,C0966B,"Tomate, maduro, assado, s/ óleo, s/ sal",False
+Sul,Legumes e Verduras,tomate,legumes,C0967B,"Tomate, maduro, cozido, s/ óleo, s/ sal",False
+Sul,Legumes e Verduras,tomate,legumes,C0968B,"Tomate, maduro, assado, s/ óleo, c/ sal",True
+Sul,Legumes e Verduras,tomate,legumes,C0969B,"Tomate, refogado (c/ óleo de soja, cebola e alho), c/ sal",True
+Sul,Legumes e Verduras,tomate,legumes,C0970B,"Tomate, refogado (c/ óleo de soja, cebola e alho), s/ sal",True
+Sul,Legumes e Verduras,tomate-de-árvore,legumes,,,False
+Sul,Legumes e Verduras,canela,tempero,C0778B,"Canela, em pó, Cinnamomum aromaticum",False
+Sul,Legumes e Verduras,cominho,tempero,C1094B,"Cominho, semente, Cuminum cyminum",True
+Sul,Legumes e Verduras,cravo,tempero,C0933B,"Cravo, pó, Syzygium aromaticum",True
+Sul,Leguminosas,lentilha,leguminosa,C0018T,"Lentilha, cozida, drenada, s/ óleo, s/ sal, Lens culinaris",False
+Sul,Leguminosas,lentilha,leguminosa,C0019T,"Lentilha, crua, Lens culinaris",False
+Sul,Leguminosas,lentilha,leguminosa,C0077T,"Lentilha, cozida, drenada, c/ óleo, cebola e alho, s/ sal, Lens culinaris",True
+Sul,Leguminosas,lentilha,leguminosa,C0078T,"Lentilha, cozida, drenada, c/ óleo, cebola e alho, c/ sal, Lens culinaris",True
+Sul,Leguminosas,lentilha,leguminosa,C0120T,"Lentilha, cozida, c/ toucinho defumado (bacon), c/ óleo, cebola e alho, c/ sal",True
+Sul,Leguminosas,lentilha,leguminosa,C0121T,"Lentilha, cozida, c/ linguiça calabresa, c/ óleo, cebola e alho, c/ sal",True
+Sul,Leguminosas,lentilha,leguminosa,C0256T,"Lentilha, cozida, drenada, s/ óleo, c/ sal, Lens culinaris",True
+Sul,Leguminosas,lentilha,leguminosa,C0276T,"Lentilha, cozida (50% grão e 50% caldo), c/ óleo de soja, cebola e alho, c/ sal",True
+Sul,Leguminosas,lentilha,leguminosa,C0277T,"Lentilha, cozida (50% grão e 50% caldo), c/ óleo de soja, cebola e alho, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0012B,"Batata, doce, s/ casca, crua, Ipomea batatas (L.) Lam",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0042B,"Batata, doce, s/ casca, cozida, drenada, s/ óleo, s/ sal, Ipomoea batatas Lam.",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0298B,"Batata, doce, s/ casca, cozida, drenada, c/ óleo de soja, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0299B,"Batata, doce, s/ casca, cozida, drenada, c/ óleo de soja, c/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0300B,"Batata, doce, s/ casca, sauté (c/ margarina e salsa), s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0301B,"Batata, doce, s/ casca, sauté (c/ margarina e salsa), c/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0302B,"Batata, doce, s/ casca, assada, s/ óleo, s/ sal, Ipomoea batatas",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0303B,"Batata, doce, s/ casca, assada, c/ óleo de soja, c/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0304B,"Batata, doce, s/ casca, frita (c/ óleo de soja), s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0305B,"Batata, doce, s/ casca, frita (c/ óleo de soja), c/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0880B,"Batata, doce, s/ casca, assada, salsa, c/ manteiga, c/ pimenta-do-reino, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0881B,"Batata, doce, s/ casca, assada, salsa, c/ manteiga, c/ pimenta-do-reino, c/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0882B,"Batata, doce, s/ casca, assada, salsa, c/ azeite de oliva, c/ pimenta-do-reino, c/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0883B,"Batata, doce, s/ casca, assada, salsa, c/ azeite de oliva, c/ pimenta-do-reino, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0884B,"Batata, doce, s/ casca, assada, salsa, s/ óleo, c/ pimenta-do-reino, c/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0885B,"Batata, doce, s/ casca, assada, salsa, s/ óleo, c/ pimenta-do-reino, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata-doce,carboidrato,C0907B,"Batata, doce, s/ casca, cozida, drenada, s/ óleo, c/ sal, Ipomoea batatas Lam.",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0013B,"Batata, inglesa, s/ casca, crua, Solanum tuberosum L.",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0041B,"Batata, inglesa, s/ casca, cozida, drenada, s/ óleo, s/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0048B,"Batata, inglesa, frita, s/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0103B,"Batata, inglesa, sauté (c/ margarina e salsa), s/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0117B,"Batata, inglesa, s/ casca, cozida, drenada, s/ óleo, c/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0118B,"Batata, inglesa, frita (c/ óleo de soja), c/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0140B,"Batata, inglesa, s/ casca, assada, s/ óleo, s/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0141B,"Batata, inglesa, s/ casca, assada, s/ óleo, c/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0170B,"Batata, inglesa, s/ casca, sauté (c/ margarina e salsa), c/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0290B,"Batata, inglesa, cozida, s/ casca, c/ molho de tomate (tomate, c/ óleo, cebola e alho), s/ sal, Solanum tuberosum L.",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0291B,"Batata, inglesa, cozida, s/ casca, c/ molho de tomate (tomate, c/ óleo, cebola e alho), c/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0292B,"Batata, inglesa, cozida, s/ casca, c/ molho branco (leite, farinha de trigo e manteiga), s/ sal, Solanum tuberosum L.",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0293B,"Batata, inglesa, cozida, s/ casca, c/ molho branco (leite, farinha de trigo e manteiga), c/ sal, Solanum tuberosum L.",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0314B,"Batata, inglesa, s/ casca, cozida, drenada, c/ óleo de soja, s/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0315B,"Batata, inglesa, s/ casca, cozida, drenada, c/ óleo de soja, c/ sal, Solanum tuberosum L.",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0685B,"Batata, inglesa, cozida, c/ muçarela, c/ molho branco (farinha de trigo, manteiga e leite), c/ sal, Solanum tuberosum L.",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0862B,"Batata, inglesa, s/ casca, assada, alecrim, c/ manteiga, c/ pimenta-do-reino, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0863B,"Batata, inglesa, s/ casca, assada, alecrim, c/ manteiga, c/ pimenta-do-reino, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0864B,"Batata, inglesa, s/ casca, assada, alecrim, c/ azeite de oliva, c/ pimenta-do-reino, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0865B,"Batata, inglesa, s/ casca, assada, alecrim, c/ azeite de oliva, c/ pimenta-do-reino, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0866B,"Batata, inglesa, s/ casca, assada, alecrim, s/ óleo, c/ pimenta-do-reino, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C0867B,"Batata, inglesa, s/ casca, assada, alecrim, s/ óleo, c/ pimenta-do-reino, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C1092B,"Batata, inglesa, s/ casca, assada, c/ óleo de soja, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",batata,carboidrato,C1093B,"Batata, inglesa, s/ casca, assada, c/ óleo de soja, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0005A,"Milho, pipoca, grão, cru (média diferentes amostras), Zea mays",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0006A,"Milho, verde, grão, cru (média de diferentes amostras), Zea may",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0007A,"Milho, verde, grão, enlatado, drenado (média de diferentes marcas)",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0124A,"Milho, amido, cru (maisena)",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0125A,"Milho, fubá, cru (média de diferentes marcas), Zea Mays L.",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0127A,"Milho, minimilho, cozido",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0128A,"Milho, farinha, crua (média de diferentes marcas/granulação)",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0129A,"Milho, pipoca, s/ sal, preparado com óleo",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0133A,"Milho, pipoca, p/ micro-ondas, bacon, cru, Hikari",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0134A,"Milho, pipoca, p/ micro-ondas, manteiga, cru, Hikari",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0135A,"Milho, pipoca, p/ micro-ondas, natural, cru, Hikari",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0136A,"Milho, pipoca, p/ micro-ondas, queijo, cru, Hikari",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0138A,"Milho, verde, grão, cozido no vapor, Jurema",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0140A,"Milho, curau, cozido, (milho verde, amido de milho, leite em pó, c/ açúcar)",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0143A,"Milho, polenta/fubá, cozido, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0174A,"Milho, verde, grão, cozido, drenado, c/ manteiga, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0175A,"Milho, verde, grão, cozido, drenado, c/ manteiga, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0176A,"Milho, verde, grão, cozido, drenado, s/ sal, Zea mays",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0177A,"Milho, verde, grão, cozido, drenado, c/ sal, Zea mays",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0178A,"Milho, verde, grão, assado, c/ manteiga, s/ sal",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0179A,"Milho, verde, grão, assado, c/ manteiga, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0180A,"Milho, verde, grão, assado, s/ sal, Zea mays",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0181A,"Milho, verde, grão, assado, c/ sal, Zea mays",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0182A,"Milho, verde, grão, refogado (c/ óleo, cebola e alho), s/ sal",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0183A,"Milho, verde, grão, refogado (c/ óleo, cebola e alho), c/ sal",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0206A,"Milho, pipoca, p/ micro-ondas,  crua (média de diferentes sabores)",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0408A,"Milho, farinha, amarela, cru",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0409A,"Milho, cuscuz, cozido, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0455A,"Milho, pipoca, preparada, c/ óleo de soja, c/ sal",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0468A,"Milho, fubá/polenta, frita, c/ óleo de soja, c/ sal",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0793A,"Milho, creme, pó, cru",False
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0832A,"Milho, pipoca, preparada, c/ óleo de soja, c/ açúcar",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0902B,"Milho, cuscuz, cozido, c/ leite integral, c/ açúcar",True
+Sul,"Tubérculos, raízes e cereais",milho,carboidrato,C0903B,"Milho, cuscuz, cozido, c/ leite de coco, c/ açúcar",True
