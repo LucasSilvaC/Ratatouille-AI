@@ -49,26 +49,28 @@ vitaminas e minerais de que a refeição é fonte, o pratinho de referência no 
 pronta). As contas continuam por dentro; a visão completa (padrão) segue para depuração e para a bancada.
 
 Nenhuma rota decide alimento por conta própria: tudo vem do Planejador. As sessões ficam em memória
-(um processo, sem persistência); em produção, guardar o estado do bandit (rota /estado) por usuário e
-recriar a sessão com estado_bandit.
+(um processo). Com RATATOUILLE_MLOPS_DIR definida (ver mlops.py), o estado do bandit é salvo por pessoa
+(chave_pessoa) a cada escolha e recuperado na próxima sessão dela, e cada passo vira um evento. GET /versoes
+diz com que matriz, fichas, dados e modelos a API está rodando; GET /metricas, como ela está indo.
 """
 
 import json
 import os
+import time
 import uuid
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 
 import numpy as np
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 from ratatouille_agents.agents.guardiao import CadastroGuardiao, ResultadoGuardiao
 from ratatouille_recommendation.dri import ForaDoEscopo
 from ratatouille_recommendation.planejador import Planejador
 from ratatouille_recommendation.restricoes import EntradaInvalida
 
-from ratatouille_ai_api import integracao_guardiao
+from ratatouille_ai_api import integracao_guardiao, mlops
 from ratatouille_ai_api.integracao_guardiao import criar_planejador_do_guardiao
 
 Refeicao = Literal["cafe_da_manha", "lanche_da_manha", "almoco", "lanche_da_tarde", "jantar"]
@@ -79,6 +81,7 @@ Posicao = Field(ge=0, le=2, description="0, 1 ou 2: a opção entre as 3 mostrad
 
 app = FastAPI(title="RatatouilleAI — API de IA", version="0.1.0")
 SESSOES: dict[str, Planejador] = {}
+SESSOES_MLOPS: dict[str, dict] = {}       # sessão -> pseudônimo da pessoa e id das versões
 MAX_SESSOES = int(os.getenv("AI_API_MAX_SESSOES", "500"))
 
 
@@ -194,21 +197,95 @@ def _avisos(p: Planejador) -> dict:
             "metas_macro": p.metas_macro()}
 
 
+@app.middleware("http")
+async def _medir(request: Request, call_next):
+    """Tempo e status de cada requisição, pela rota (sem o id da sessão), nas métricas e nos eventos."""
+    inicio = time.perf_counter()
+    resposta = await call_next(request)
+    rota_ = request.scope.get("route")
+    rota = f"{request.method} {getattr(rota_, 'path', request.url.path)}"
+    ms = (time.perf_counter() - inicio) * 1000
+    mlops.METRICAS.requisicao(rota, resposta.status_code, ms)
+    if rota.split()[1] not in {"/health", "/metricas", "/versoes"}:
+        mlops.registrar("requisicao", rota=rota, status=resposta.status_code, ms=round(ms, 1))
+    return resposta
+
+
+def _versoes() -> dict:
+    return mlops.versoes(integracao_guardiao._caminho_matriz(), integracao_guardiao._pasta_fichas())
+
+
+def _estado_inicial(chave_pessoa: str | None, estado_bandit: dict | None) -> tuple[dict | None, bool]:
+    """O estado pedido, ou o salvo da pessoa (se houver); e se veio do disco."""
+    if estado_bandit is not None:
+        return estado_bandit, False
+    salvo = mlops.carregar_estado(mlops.pseudonimo(chave_pessoa))
+    return salvo, salvo is not None
+
+
+def _guardar_sessao(p: Planejador, rota: str, chave_pessoa: str | None, recuperado: bool) -> dict:
+    """Guarda a sessão (descartando a mais antiga no limite) e registra a criação. Devolve sessao_id e versões."""
+    if len(SESSOES) >= MAX_SESSOES:
+        antiga = next(iter(SESSOES))
+        SESSOES.pop(antiga)
+        SESSOES_MLOPS.pop(antiga, None)
+    sessao_id = uuid.uuid4().hex
+    versao = _versoes()["id"]
+    pessoa = mlops.pseudonimo(chave_pessoa)
+    SESSOES[sessao_id] = p
+    SESSOES_MLOPS[sessao_id] = {"pessoa": pessoa, "versao": versao}
+    if recuperado:
+        mlops.METRICAS.contar("estados_recuperados")
+    mlops.registrar("sessao_criada", rota=rota, sessao=sessao_id, pessoa=pessoa, versao=versao,
+                    estado_recuperado=recuperado, n_refeicoes=len(p.refeicoes))
+    return {"sessao_id": sessao_id, "versao": versao, "estado_recuperado": recuperado}
+
+
+def _registrar_mostradas(sessao_id: str, p: Planejador, sem_opcoes: dict[str, bool]) -> None:
+    """sem_opcoes: refeição -> se a resposta veio sem opção segura (aí p.mostradas ainda tem as anteriores)."""
+    meta = SESSOES_MLOPS.get(sessao_id, {})
+    for refeicao, vazia in sem_opcoes.items():
+        mlops.METRICAS.contar("refeicoes_mostradas")
+        tabela = p.mostradas.get(refeicao)
+        if vazia or tabela is None or len(tabela) == 0:
+            mlops.METRICAS.contar("sem_opcoes")
+            mlops.registrar("sem_opcao_segura", sessao=sessao_id, pessoa=meta.get("pessoa"),
+                            versao=meta.get("versao"), refeicao=refeicao, data=p.data.isoformat())
+            continue
+        mlops.registrar("opcoes_mostradas", sessao=sessao_id, pessoa=meta.get("pessoa"),
+                        versao=meta.get("versao"), refeicao=refeicao, data=p.data.isoformat(),
+                        **mlops.resumo_mostradas(tabela))
+
+
+def _salvar_estado(sessao_id: str, p: Planejador) -> None:
+    mlops.salvar_estado(SESSOES_MLOPS.get(sessao_id, {}).get("pessoa"), p.estado())
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 
+@app.get("/versoes")
+def versoes():
+    """Com que matriz, fichas, dados do Planejador e modelos a API está rodando (hashes e nomes)."""
+    return _versoes()
+
+
+@app.get("/metricas")
+def metricas():
+    """Contadores desde que a API subiu: requisições e tempos por rota, status do Guardião, refeições
+    mostradas e sem opção segura, escolhas por posição, quantas foram a opção de maior nota do Avaliador e estados recuperados."""
+    return mlops.METRICAS.resumo()
+
+
 @app.post("/montador/sessoes")
 def criar_sessao(pedido: NovaSessao):
     def criar():
+        estado_bandit, recuperado = _estado_inicial(pedido.chave_pessoa, pedido.estado_bandit)
         p = Planejador.da_entrada(pedido.entrada, data=pedido.data, chave_pessoa=pedido.chave_pessoa,
-                                  estado_bandit=pedido.estado_bandit)
-        if len(SESSOES) >= MAX_SESSOES:
-            SESSOES.pop(next(iter(SESSOES)))                # descarta a mais antiga
-        sessao_id = uuid.uuid4().hex
-        SESSOES[sessao_id] = p
-        return {"sessao_id": sessao_id, "data": p.data, "refeicoes": p.refeicoes,
+                                  estado_bandit=estado_bandit)
+        return {**_guardar_sessao(p, "direta", pedido.chave_pessoa, recuperado), "data": p.data, "refeicoes": p.refeicoes,
                 "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "metodo_energia": p.metas["metodo"],
                 "restricoes": sorted(p.avaliador.restricoes), **_avisos(p)}
     return _executar(criar)
@@ -222,17 +299,14 @@ def criar_sessao_do_guardiao(pedido: NovaSessaoGuardiao):
                 422,
                 "regras operacionais com fontes so podem ser geradas no fluxo interno do Guardiao",
             )
+        estado_bandit, recuperado = _estado_inicial(pedido.chave_pessoa, pedido.estado_bandit)
         p = criar_planejador_do_guardiao(
             pedido.resultado_guardiao,
             data=pedido.data,
             chave_pessoa=pedido.chave_pessoa,
-            estado_bandit=pedido.estado_bandit,
+            estado_bandit=estado_bandit,
         )
-        if len(SESSOES) >= MAX_SESSOES:
-            SESSOES.pop(next(iter(SESSOES)))
-        sessao_id = uuid.uuid4().hex
-        SESSOES[sessao_id] = p
-        return {"sessao_id": sessao_id, "data": p.data, "refeicoes": p.refeicoes,
+        return {**_guardar_sessao(p, "guardiao", pedido.chave_pessoa, recuperado), "data": p.data, "refeicoes": p.refeicoes,
                 "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "metodo_energia": p.metas["metodo"],
                 "restricoes": sorted(p.avaliador.restricoes), **_avisos(p)}
     return _executar(criar)
@@ -325,7 +399,10 @@ def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
             bloqueado_pela_matriz=integracao_guardiao.bloqueado_pela_matriz(catalogo),
             restricoes_deterministicas=integracao_guardiao.mapear_restricoes_deterministicas,
         )
+        mlops.METRICAS.contar("guardiao", resultado.status_atendimento.value)
         if resultado.status_atendimento not in {StatusAtendimento.PERMITIDO, StatusAtendimento.COM_CUIDADOS}:
+            mlops.registrar("guardiao_recusou", status=resultado.status_atendimento.value,
+                            pessoa=mlops.pseudonimo(pedido.chave_pessoa), versao=_versoes()["id"])
             raise HTTPException(422, {
                 "status_atendimento": resultado.status_atendimento.value,
                 "justificativa": resultado.justificativa.resumo,
@@ -337,13 +414,10 @@ def criar_sessao_do_cadastro(pedido: NovaSessaoCadastro):
             resultado, data_referencia=pedido.data, politicas_aprovadas=catalogo)
         if pedido.regiao_origem:
             entrada["regiao_origem"] = pedido.regiao_origem
+        estado_bandit, recuperado = _estado_inicial(pedido.chave_pessoa, pedido.estado_bandit)
         p = Planejador.da_entrada(entrada, data=pedido.data, chave_pessoa=pedido.chave_pessoa,
-                                  estado_bandit=pedido.estado_bandit)
-        if len(SESSOES) >= MAX_SESSOES:
-            SESSOES.pop(next(iter(SESSOES)))
-        sessao_id = uuid.uuid4().hex
-        SESSOES[sessao_id] = p
-        return {"sessao_id": sessao_id, "data": p.data, "refeicoes": p.refeicoes,
+                                  estado_bandit=estado_bandit)
+        return {**_guardar_sessao(p, "cadastro", pedido.chave_pessoa, recuperado), "data": p.data, "refeicoes": p.refeicoes,
                 "energia_dia_kcal": p.metas["dia"]["energia_kcal"], "metodo_energia": p.metas["metodo"],
                 "restricoes": sorted(p.avaliador.restricoes), **_avisos(p),
                 "guardiao": {"status_atendimento": resultado.status_atendimento.value,
@@ -377,8 +451,12 @@ def _avisos_para_usuario(p: Planejador) -> dict:
 def opcoes(sessao_id: str, pedido: PedidoRefeicao, visao: Visao = "completa"):
     p = _sessao(sessao_id)
     if visao == "usuario":
-        return _executar(lambda: {**_refeicao_para_usuario(p.opcoes(pedido.refeicao)), **_avisos_para_usuario(p)})
-    return _executar(lambda: {**p.opcoes(pedido.refeicao), **_avisos(p)})
+        resposta = _executar(lambda: {**_refeicao_para_usuario(p.opcoes(pedido.refeicao)),
+                                      **_avisos_para_usuario(p)})
+    else:
+        resposta = _executar(lambda: {**p.opcoes(pedido.refeicao), **_avisos(p)})
+    _registrar_mostradas(sessao_id, p, {pedido.refeicao: resposta["sem_opcoes_seguras"]})
+    return resposta
 
 
 @app.post("/montador/sessoes/{sessao_id}/dia")
@@ -389,8 +467,11 @@ def dia(sessao_id: str, visao: Visao = "completa"):
             d = p.dia()
             return {"data": d["data"], "refeicoes": {r: _refeicao_para_usuario(o) for r, o in d["refeicoes"].items()},
                     **_avisos_para_usuario(p)}
-        return _executar(dia_usuario)
-    return _executar(lambda: {**p.dia(), **_avisos(p)})
+        resposta = _executar(dia_usuario)
+    else:
+        resposta = _executar(lambda: {**p.dia(), **_avisos(p)})
+    _registrar_mostradas(sessao_id, p, {r: o["sem_opcoes_seguras"] for r, o in resposta["refeicoes"].items()})
+    return resposta
 
 
 @app.post("/montador/sessoes/{sessao_id}/resumo-dia")
@@ -420,6 +501,10 @@ def trocar(sessao_id: str, pedido: PedidoTroca, visao: Visao = "completa"):
 
     def trocar_item():
         op = p.trocar(pedido.refeicao, pedido.posicao, pedido.grupo, pedido.codigo_novo)
+        meta = SESSOES_MLOPS.get(sessao_id, {})
+        mlops.registrar("troca", sessao=sessao_id, pessoa=meta.get("pessoa"), versao=meta.get("versao"),
+                        refeicao=pedido.refeicao, posicao=pedido.posicao, grupo=pedido.grupo,
+                        codigo_novo=pedido.codigo_novo)
         return _opcao_para_usuario(op) if visao == "usuario" else op
     return _executar(trocar_item)
 
@@ -430,6 +515,18 @@ def escolher(sessao_id: str, pedido: PedidoEscolha):
 
     def registrar():
         p.escolher(pedido.refeicao, pedido.posicao)
+        meta = SESSOES_MLOPS.get(sessao_id, {})
+        tabela = p.mostradas[pedido.refeicao]
+        notas = tabela["nota"].astype(float)
+        maior_nota = bool(notas.iloc[pedido.posicao] >= notas.max())
+        mlops.METRICAS.contar("escolhas", pedido.posicao)
+        if maior_nota:
+            mlops.METRICAS.contar("escolhas_maior_nota")
+        mlops.registrar("escolha", sessao=sessao_id, pessoa=meta.get("pessoa"), versao=meta.get("versao"),
+                        refeicao=pedido.refeicao, data=p.data.isoformat(), posicao=pedido.posicao,
+                        codigos=list(tabela.iloc[pedido.posicao]["codigos"]),
+                        nota=round(float(notas.iloc[pedido.posicao]), 4), maior_nota=maior_nota)
+        _salvar_estado(sessao_id, p)
         return {"registrado": True, "refeicao": pedido.refeicao, "posicao": pedido.posicao,
                 "resumo_do_dia": p.resumo_do_dia()}
     return _executar(registrar)
@@ -456,13 +553,19 @@ def novo_dia(sessao_id: str, pedido: PedidoNovoDia | None = None):
 @app.post("/montador/sessoes/{sessao_id}/evitar")
 def evitar(sessao_id: str, pedido: PedidoAlimento):
     p = _sessao(sessao_id)
-    return _executar(lambda: p.evitar_alimento(pedido.termo))
+    resposta = _executar(lambda: p.evitar_alimento(pedido.termo))
+    _salvar_estado(sessao_id, p)            # o termo fica no estado da pessoa, não nos eventos
+    mlops.registrar("pedido_conversa", sessao=sessao_id, tipo_pedido="evitar")
+    return resposta
 
 
 @app.post("/montador/sessoes/{sessao_id}/ver-menos")
 def ver_menos(sessao_id: str, pedido: PedidoAlimento):
     p = _sessao(sessao_id)
-    return _executar(lambda: p.preferir_menos(pedido.termo))
+    resposta = _executar(lambda: p.preferir_menos(pedido.termo))
+    _salvar_estado(sessao_id, p)
+    mlops.registrar("pedido_conversa", sessao=sessao_id, tipo_pedido="ver_menos")
+    return resposta
 
 
 @app.get("/montador/sessoes/{sessao_id}/estado")
