@@ -1,3 +1,20 @@
+---
+excluir_alimentos:
+  [
+    "salgadinho",
+    "refrigerante",
+    "instantaneo",
+    "intantaneo",
+    "lactea",
+    "toddynho",
+    "achocolatado",
+    "mingau",
+    "barra",
+  ]
+excluir_criterios: []
+revisado_por:
+---
+
 # Diabetes tipo 2 e pré-diabetes
 
 Tipo: doença. Item do cadastro: Diabetes tipo 2 / pré-diabetes. Status: atende, com regras.

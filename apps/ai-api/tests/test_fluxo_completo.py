@@ -190,3 +190,47 @@ def test_diagnostico_mostra_a_configuracao(matriz_de_teste):
     assert d["matriz_de_teste"] is True and d["rag_ligado"] is False
     assert {"categoria": "Condicao de saude", "declaracao": "Refluxo (DRGE)", "estado": "APROVADA",
             "ficha": "doencas/refluxo.md"} in d["declaracoes"]
+
+
+def test_intolerancia_sem_id_vale_pela_exclusao_da_ficha(monkeypatch, tmp_path):
+    """Uma intolerância sem ID do Planejador passa quando a ficha revisada traz o que excluir."""
+    linhas = (DADOS / "matriz_politicas_teste.csv").read_text(encoding="utf-8-sig").splitlines()
+    colunas = linhas[0].split(";")
+    nova = dict.fromkeys(colunas, "")
+    nova.update({"Categoria": "Intolerancia", "Declaracao do formulario": "Corantes alimentícios",
+                 "Politica aprovada (manual)": "ATENDE", "IDs Planejador aprovados": "[]",
+                 "Fonte/criterio de aprovacao": "teste", "Estado da revisao": "APROVADA",
+                 "Ficha aprovada": "intolerancias/corantes.md"})
+    matriz = tmp_path / "matriz.csv"
+    matriz.write_text("\n".join([*linhas, ";".join(nova[c] for c in colunas)]) + "\n", encoding="utf-8")
+    fichas = tmp_path / "fichas"
+    (fichas / "intolerancias").mkdir(parents=True)
+    corpo = "---\nexcluir_alimentos: {}\nrevisado_por: TESTE\n---\n# Corantes (FICHA DE TESTE)\n"
+    monkeypatch.setenv("RATATOUILLE_MATRIZ_POLITICAS", str(matriz))
+    monkeypatch.setenv("RATATOUILLE_FICHAS_DIR", str(fichas))
+    cadastro = {**CADASTRO, "alergias": [], "condicoes_saude": [], "intolerancias": ["Corantes alimentícios"]}
+
+    (fichas / "intolerancias" / "corantes.md").write_text(corpo.format("[]"), encoding="utf-8")
+    r = criar(cadastro)
+    assert r.status_code == 422
+    assert "não tem restrição aplicável" in r.json()["detail"]
+
+    (fichas / "intolerancias" / "corantes.md").write_text(corpo.format('["refrigerante"]'), encoding="utf-8")
+    r = criar(cadastro)
+    assert r.status_code == 200
+    evitar = r.json()["preferencias"]["evitar"]
+    assert [(e["termo"], e["origem"]) for e in evitar] == [("refrigerante", "guardiao")]
+
+
+def test_bloco_da_ficha_aceita_lista_quebrada_pelo_prettier(tmp_path):
+    from ratatouille_ai_api.integracao_guardiao import ler_bloco_ficha
+
+    ficha = tmp_path / "ficha.md"
+    ficha.write_text(
+        '---\nexcluir_alimentos:\n  [\n    "refrigerante",\n    "gelatina",\n  ]\n'
+        "excluir_criterios: []\nrevisado_por: TESTE\n---\n# Ficha\n",
+        encoding="utf-8",
+    )
+    bloco = ler_bloco_ficha(ficha)
+    assert bloco["excluir_alimentos"] == ["refrigerante", "gelatina"]
+    assert bloco["revisado_por"] == "TESTE"

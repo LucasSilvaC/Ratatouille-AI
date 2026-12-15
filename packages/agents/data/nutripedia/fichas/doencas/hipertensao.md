@@ -1,3 +1,21 @@
+---
+excluir_alimentos:
+  [
+    "apresuntado",
+    "blanquet",
+    "salaminho",
+    "salsichao",
+    "tender",
+    "paio",
+    "toucinho",
+    "salgadinho",
+    "instantaneo",
+    "intantaneo",
+  ]
+excluir_criterios: ["embutidos"]
+revisado_por:
+---
+
 # Hipertensão arterial
 
 Tipo: doença. Item do cadastro: Hipertensão. Status: atende, com regras. Revisão por

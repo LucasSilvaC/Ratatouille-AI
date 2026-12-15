@@ -1,3 +1,20 @@
+---
+excluir_alimentos:
+  [
+    "refrigerante",
+    "refresco",
+    "gelatina",
+    "bala",
+    "salgadinho",
+    "sorvete",
+    "picole",
+    "toddynho",
+    "achocolatado",
+  ]
+excluir_criterios: []
+revisado_por:
+---
+
 # Intolerância a corantes alimentícios
 
 Tipo: intolerância. Item do cadastro: Corantes alimentícios. Restrição no app: sem_corantes,

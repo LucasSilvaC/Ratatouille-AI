@@ -281,10 +281,19 @@ def ler_bloco_ficha(caminho: Path) -> dict | None:
         raise IntegracaoGuardiaoInvalida(
             f"bloco da ficha {caminho.name} sem a linha de fechamento ---"
         ) from erro
-    bloco: dict = {}
+    # linhas recuadas continuam a chave de cima: o prettier quebra listas longas em várias linhas
+    # (e deixa vírgula antes do "]")
+    logicas: list[tuple[int, str]] = []
     for numero, linha in enumerate(linhas[1:fim], start=2):
         if not linha.strip():
             continue
+        if linha[:1].isspace() and logicas:
+            logicas[-1] = (logicas[-1][0], logicas[-1][1] + " " + linha.strip())
+        else:
+            logicas.append((numero, linha))
+    bloco: dict = {}
+    for numero, linha in logicas:
+        linha = re.sub(r",\s*\]", "]", linha)
         chave, separador, valor = linha.partition(":")
         chave, valor = chave.strip(), valor.strip()
         if not separador or chave not in CHAVES_BLOCO_FICHA:
@@ -509,17 +518,22 @@ def entrada_planejador_do_guardiao(
                 if politica_existente is None or politica_existente.politica != "ATENDE":
                     continue
             politica = _politica_aprovada(catalogo, categoria, declaracao)
+            da_ficha = _campos_da_ficha(declaracao, politica.ficha) if politica.ficha else {}
+            exclui_pela_ficha = bool(
+                da_ficha.get("ingredientes_excluidos") or da_ficha.get("criterios_excluidos")
+            )
+            # alergia ou intolerância precisa tirar algo do cardápio: por ID do Planejador ou pela
+            # lista de exclusão da ficha revisada
             if categoria in {
                 CategoriaConsultaNutripedia.ALERGIA.value,
                 CategoriaConsultaNutripedia.INTOLERANCIA.value,
-            } and not politica.ids_planejador_aprovados:
+            } and not (politica.ids_planejador_aprovados or exclui_pela_ficha):
                 raise IntegracaoGuardiaoInvalida(
                     f"a política para {categoria}: {declaracao} não tem restrição aplicável"
                 )
             restricoes_politicas.extend(politica.ids_planejador_aprovados)
-            if politica.ficha:
-                for campo, itens in _campos_da_ficha(declaracao, politica.ficha).items():
-                    campos_fichas[campo].extend(itens)
+            for campo, itens in da_ficha.items():
+                campos_fichas[campo].extend(itens)
 
     ids_aprovados = set(restricoes_politicas)
     nao_aprovadas = set(restricoes_resultado) - ids_aprovados
