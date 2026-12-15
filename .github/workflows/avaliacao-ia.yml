@@ -1,0 +1,47 @@
+name: Avaliação da IA
+
+# Portão de qualidade da Nutripédia (RAG), fora dos pull requests porque precisa do PyTorch e baixa o modelo
+# de embeddings. Roda toda segunda-feira e sob demanda (aba Actions > Avaliação da IA > Run workflow).
+# Compara as métricas com packages/agents/evals/nutripedia/linha_de_base.json e falha se alguma cair mais
+# que 5 pontos percentuais. As métricas e o relatório ficam como artefato da execução.
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+    inputs:
+      completa:
+        description: "Avaliação completa (chama o Gemini: precisa do segredo GEMINI_API_KEY)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  nutripedia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: packages/agents
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -e ".[rag]"
+      - name: Só a busca (sem chave)
+        if: ${{ !inputs.completa }}
+        run: python evals/nutripedia/avaliar.py --so-busca
+      - name: Completa (busca e respostas do Gemini)
+        if: ${{ inputs.completa }}
+        run: python evals/nutripedia/avaliar.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: avaliacao-nutripedia
+          path: packages/agents/evals/nutripedia/resultados/
+          if-no-files-found: ignore

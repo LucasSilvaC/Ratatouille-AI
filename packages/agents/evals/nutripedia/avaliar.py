@@ -7,6 +7,12 @@ Uso (de packages/agents, com o pacote instalado com o extra `rag`):
     python evals/nutripedia/avaliar.py              avaliação completa (chama o Gemini)
     python evals/nutripedia/avaliar.py --so-busca   só a taxa de acerto da busca, sem chamar o Gemini
 
+Portão de qualidade (MLOps): as métricas vão para resultados/metricas.json e são comparadas com
+linha_de_base.json (versionada no Git). Se alguma cair mais que TOLERANCIA, o comando termina com erro
+(código 1) e a avaliação agendada da CI falha. Para gravar as métricas atuais como nova linha de base
+(depois de conferir que a mudança é boa):
+    python evals/nutripedia/avaliar.py --so-busca --atualizar-linha-de-base
+
 Gera em evals/nutripedia/resultados/ (fora do Git):
     respostas.json   tudo o que foi medido (também serve para retomar se a execução parar)
     relatorio.html   relatório para ler no navegador
@@ -26,6 +32,9 @@ from ratatouille_agents.tools.nutripedia.config import obter_chave_gemini
 AQUI = Path(__file__).resolve().parent
 PASTA = AQUI / "resultados"
 ARQ_JSON = PASTA / "respostas.json"
+ARQ_METRICAS = PASTA / "metricas.json"
+LINHA_DE_BASE = AQUI / "linha_de_base.json"
+TOLERANCIA = 0.05  # queda máxima aceita em cada taxa (5 pontos percentuais)
 PAUSA = 4  # segundos entre chamadas ao Gemini, por causa do limite da chave gratuita
 # Muitas chamadas seguidas: os modelos "lite" respondem mais rápido e têm cota maior na chave gratuita.
 MODELOS_AVALIACAO = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash")
@@ -106,6 +115,43 @@ def resumo_respostas(resultados, nome):
         "fora": len(fora),
         "recusou_fora": sum(r["recusou"] for r in fora),
     }
+
+
+# ---------- Portão de qualidade ----------
+
+def metricas(tabela_busca, resultados=None):
+    """Taxas entre 0 e 1: acerto da busca (por método e k) e, na avaliação completa, recusa das perguntas de
+    fora, citação e fidelidade das respondidas."""
+    m = {f"busca.{nome}.k{k}": round(t, 4) for nome, taxas in tabela_busca.items()
+         for k, t in zip((1, 3, 5), taxas, strict=True)}
+    for nome in BUSCAS_COM_RESPOSTA if resultados else ():
+        r = resumo_respostas(resultados, nome)
+        if r["fora"]:
+            m[f"resposta.{nome}.recusou_fora"] = round(r["recusou_fora"] / r["fora"], 4)
+        if r["respondidas"]:
+            m[f"resposta.{nome}.citou"] = round(r["citou"] / r["respondidas"], 4)
+            m[f"resposta.{nome}.fiel"] = round(r["fiel"] / r["respondidas"], 4)
+    return m
+
+
+def portao(m):
+    """Grava as métricas e compara com a linha de base. Devolve o código de saída (0 ok, 1 se alguma caiu)."""
+    ARQ_METRICAS.write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
+    if "--atualizar-linha-de-base" in sys.argv:
+        base = json.loads(LINHA_DE_BASE.read_text(encoding="utf-8")) if LINHA_DE_BASE.exists() else {}
+        LINHA_DE_BASE.write_text(json.dumps({**base, **m}, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+                                 encoding="utf-8")
+        print("Linha de base atualizada em", LINHA_DE_BASE)
+        return 0
+    if not LINHA_DE_BASE.exists():
+        print("Sem linha de base: nada a comparar (grave uma com --atualizar-linha-de-base).")
+        return 0
+    base = json.loads(LINHA_DE_BASE.read_text(encoding="utf-8"))
+    quedas = [(k, base[k], v) for k, v in m.items() if k in base and v < base[k] - TOLERANCIA]
+    for k, antes, agora in quedas:
+        print(f"QUEDA {k}: {antes:.0%} -> {agora:.0%}")
+    print("Portão:", "REPROVADO" if quedas else "aprovado", f"({len(m)} métricas, tolerância {TOLERANCIA:.0%})")
+    return 1 if quedas else 0
 
 
 # ---------- Relatórios ----------
@@ -226,7 +272,7 @@ def main():
     for nome, taxas in tabela_busca.items():
         print(f"  {nome:>14}: " + " | ".join(f"{t:.0%}" for t in taxas))
     if "--so-busca" in sys.argv:
-        return
+        sys.exit(portao(metricas(tabela_busca)))
 
     gerador = GeradorGemini(obter_chave_gemini(), modelos=MODELOS_AVALIACAO, tentativas=4, pausa=8)
     resultados = []
@@ -254,6 +300,7 @@ def main():
     for nome in BUSCAS_COM_RESPOSTA:
         print(nome, resumo_respostas(resultados, nome))
     print("Relatório salvo em", PASTA / "relatorio.html")
+    sys.exit(portao(metricas(tabela_busca, resultados)))
 
 
 if __name__ == "__main__":
