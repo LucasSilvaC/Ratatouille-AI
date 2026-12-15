@@ -10,3 +10,6 @@ apps/api/apps/templates
 infra/database/seed.json
 # Conteúdo anterior arquivado como exemplo; preservar a formatação dos protótipos.
 packages/agents/example/
+# Pacote gerado a partir de apresentacao/fonte.
+apresentacao/ratinhos.js
+apresentacao/cozinha-dados.js
