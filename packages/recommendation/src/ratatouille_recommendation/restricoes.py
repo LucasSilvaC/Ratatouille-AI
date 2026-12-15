@@ -26,9 +26,21 @@ _FRUTOS_DO_MAR = (r"camar|lagost|caranguej|\bsiri\b|marisco|mexilh|\bostra|\blul
                   r"molusco|frutos do mar|\bkani")
 _PEIXE = (r"peixe|pescad|atum|sardinha|bacalhau|salmao|tilapia|merluza|corvina|robalo|badejo|abadejo|linguado|"
           r"tainha|anchova|cavala|truta|pirarucu|tambaqui|pacu|surubim|pintado|cacao\b|bagre|namorado|sushi")
+# palavras para vegetariano e vegano: a coluna da TBCA erra em preparações (um "cuscuz de arroz c/ coco e leite
+# de coco" marcado como vegano leva leite), então o nome com a lista de ingredientes também é conferido
+_CARNES_TODAS = (r"\bboi\b|bovin|carneiro|cordeiro|ovino|cabrito|caprino|vitela|figado|charque|carne seca|"
+                 r"\bcarne\b(?!,? (de )?(soja|jaca|caju))|frango|(?<!ovo de )(?<!ovo, )galinha|\bperu\b|"
+                 r"\bpato\b|chester|(?<!ovo de )(?<!ovo, )codorna|"
+                 + _PORCO + "|" + _PEIXE.replace("|sushi", "") + "|" + _FRUTOS_DO_MAR)
+_VEGETAL = r"(?!,? (vegetal|vegano|vegana))"
+_LATICINIO_OVO_MEL = (r"\bleite\b(?! de (coco|soja|amendoa|castanha|caju|arroz|aveia))|queijo" + _VEGETAL + "|"
+                      r"iogurte" + _VEGETAL + "|requeijao" + _VEGETAL + "|creme de leite|"
+                      r"(?<!couve-)(?<!couve, )manteiga(?! de (amendoim|cacau|castanha|karite))|\bnata\b|"
+                      r"coalhada|ricota|mucarela|parmesao|catupiry|chantilly|\bovos?\b|omelete|"
+                      r"maionese" + _VEGETAL + r"|\bmel\b|gelatina")
 RESTRICAO = {
-    "vegetariano": ("dieta_vegetariano", 1, None),
-    "vegano": ("dieta_vegano", 1, None),
+    "vegetariano": ("dieta_vegetariano", 1, _CARNES_TODAS),
+    "vegano": ("dieta_vegano", 1, _CARNES_TODAS + "|" + _LATICINIO_OVO_MEL),
     "pescetariano": (None, None, r"\bboi\b|bovin|carneiro|cordeiro|ovino|cabrito|caprino|vitela|frango|galinha|"
                                  r"\bperu\b|\bpato\b|chester|figado|charque|carne seca|" + _PORCO),
     "sem_lactose": ("alergeno_leite", 0, r"\bleite|queijo|manteiga|iogurte|requeijao|creme de leite"),

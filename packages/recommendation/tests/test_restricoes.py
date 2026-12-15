@@ -128,3 +128,22 @@ def test_cronograma_com_regras_kosher():
                            for n in nomes)
             tipos = set().union(*(tipos_do_alimento(n) for n in nomes))
             assert not ({"carne", "laticinio"} <= tipos or {"ave", "laticinio"} <= tipos)
+
+
+def test_palavras_de_vegano_e_vegetariano_pegam_erros_da_tbca():
+    """A TBCA marca como vegano/vegetariano preparações com leite ou mexilhão: o nome barra."""
+    import re
+
+    from ratatouille_recommendation.restricoes import RESTRICAO, _norm
+
+    vegano, vegetariano = RESTRICAO["vegano"][2], RESTRICAO["vegetariano"][2]
+    for nome in ["Cuscuz de arroz, c/ coco e leite de coco, c/ açúcar, (farinha de arroz, leite, leite de coco)",
+                 "Arroz com mexilhão (marisco lambe-lambe), c/ arroz polido"]:
+        assert re.search(vegano, _norm(nome))
+    assert re.search(vegetariano, _norm("Arroz com mexilhão (marisco lambe-lambe)"))
+    for nome in ["Ovo, galinha, inteiro, cozido", "Omelete, c/ ovo de galinha, c/ queijo parmesão",
+                 "Sushi, c/ pepino, (arroz para sushi, alga nori e pepino)", "Jardineira de carne de soja"]:
+        assert not re.search(vegetariano, _norm(nome)), nome
+    for nome in ["Mingau de tapioca c/ leite de coco", "Macarrão c/ molho branco vegano, (queijo vegetal)",
+                 "Couve, manteiga, refogada", "Jardineira de carne de soja"]:
+        assert not re.search(vegano, _norm(nome)), nome
