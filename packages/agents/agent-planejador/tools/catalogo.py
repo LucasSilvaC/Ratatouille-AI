@@ -6,6 +6,7 @@ REFEICAO = {"type": "string", "enum": list(GRUPOS_REFEICAO)}
 POLITICA = {"type": "string", "enum": ["bandit", "fixa", "aleatoria"]}
 POSICAO = {"type": "integer", "minimum": 0, "maximum": 2}
 GRUPO = {"type": "string", "enum": ["proteina", "carboidrato", "leguminosa", "legumes", "fruta"]}
+TERMO = {"type": "string", "minLength": 2, "maxLength": 40}
 
 
 def _contrato(descricao: str, propriedades: dict, obrigatorios=()) -> dict:
@@ -42,6 +43,14 @@ CONTRATOS = {
     "novo_dia": _contrato("Mudar o dia, limpar opções exibidas e preservar aprendizado.", {
         "data": {"type": "string", "format": "date"},
     }),
+    "evitar_alimento": _contrato("Evitar um alimento sem alterar restrições obrigatórias; invalida opções anteriores.", {
+        "termo": TERMO,
+    }, ["termo"]),
+    "preferir_menos": _contrato("Reduzir frequência de um alimento permitido; invalida opções anteriores.", {
+        "termo": TERMO,
+    }, ["termo"]),
+    "preferencias": _contrato("Consultar exclusões e pedidos de frequência vigentes.", {}),
+    "metas_macro": _contrato("Consultar faixas de macronutrientes e proveniência das políticas.", {}),
 }
 
 

@@ -14,6 +14,7 @@ from ..foods.despensa import carregar_despensa
 from ..models import SessaoPlanejador
 from .cadastro_adapter import avaliar_cadastro
 from .errors import ConflitoSessao, EntradaInvalida, PlanejadorIndisponivel
+from .policies import validar_politicas_perfil
 from .repositories import (
     DjangoPerfilRepository,
     DjangoPlanejamentoDiarioRepository,
@@ -26,9 +27,15 @@ def _assinatura_seguranca(entrada):
         return None
     return {
         "regiao": entrada.get("regiao"),
+        "dados_dri": entrada.get("dados_dri"),
+        "refeicoes": sorted(entrada.get("refeicoes", [])),
         "restricoes": sorted(entrada.get("restricoes", [])),
         "nao_misturar": sorted(sorted(par) for par in entrada.get("nao_misturar", [])),
         "nao_gosta": sorted(entrada.get("nao_gosta", [])),
+        **{
+            campo: sorted(json.dumps(item, sort_keys=True) for item in entrada.get(campo, []))
+            for campo in ("ingredientes_excluidos", "criterios_excluidos", "faixas_macro")
+        },
     }
 
 
@@ -91,8 +98,8 @@ class PlanejamentoDiarioService:
         return {"existe": True, "perfil": _serializar_perfil(registro, payload)}
 
     def salvar_perfil(self, owner_id, *, cadastro, nao_misturar=None, metodo=None, versao=None):
-        avaliado = avaliar_cadastro(cadastro, nao_misturar=nao_misturar, metodo=metodo)
         anterior = self._perfis.obter_opcional(owner_id)
+        avaliado = avaliar_cadastro(cadastro, nao_misturar=nao_misturar, metodo=metodo)
         estado_bandit = None
         restricoes_mudaram = False
         if anterior is not None:
@@ -100,6 +107,8 @@ class PlanejamentoDiarioService:
             estado_bandit = payload_ant.get("estado_bandit")
             if (
                 registro_ant.status_guardiao != avaliado["avaliacao"]["status"]
+                or payload_ant.get("avaliacao", {}).get("politicas_versao")
+                != avaliado["avaliacao"].get("politicas_versao")
                 or _assinatura_seguranca(payload_ant.get("entrada"))
                 != _assinatura_seguranca(avaliado["entrada"])
             ):
@@ -120,7 +129,7 @@ class PlanejamentoDiarioService:
             payload,
             status_guardiao=avaliado["avaliacao"]["status"],
             restricoes_mudaram=restricoes_mudaram,
-            expected_versao=versao,
+            expected_versao=versao if versao is not None else (anterior[0].versao if anterior else 0),
         )
         return {"existe": True, "perfil": _serializar_perfil(registro, salvo)}
 
@@ -158,6 +167,20 @@ class PlanejamentoDiarioService:
             raise EntradaInvalida()
 
         catalogo = self._carregar_catalogo()
+        with self._perfis.proteger_versao(
+            owner_id, registro_perfil.restricoes_versao, versao=registro_perfil.versao,
+        ):
+            resultado = self._gerar_dias_validos(
+                owner_id, registro_perfil, payload_perfil, entrada, catalogo,
+                data_inicio, quantidade_dias, politica,
+            )
+            validar_politicas_perfil(payload_perfil)
+            return resultado
+
+    def _gerar_dias_validos(
+        self, owner_id, registro_perfil, payload_perfil, entrada, catalogo,
+        data_inicio, quantidade_dias, politica,
+    ):
         try:
             agente = Planejador.da_entrada(
                 entrada,
@@ -251,6 +274,7 @@ class PlanejamentoDiarioService:
         if type(versao) is not int or versao != registro.versao:
             raise ConflitoSessao()
         perfil = self._perfis.obter_opcional(owner_id)
+        self._validar_perfil_do_dia(registro, perfil)
         entrada_fallback = perfil[1].get("entrada") if perfil else None
         agente = self._restaurar_agente_do_dia(owner_id, payload_dia, entrada_fallback=entrada_fallback)
         try:
@@ -260,16 +284,18 @@ class PlanejamentoDiarioService:
 
         payload_dia["refeicoes"][refeicao]["posicao_escolhida"] = posicao
         payload_dia["motor_snapshot"] = json.loads(para_json(exportar_planejador(agente)))
-        self._dias.atualizar(registro, payload_dia)
-        self._perfis.atualizar_aprendizado_e_sessao(
-            owner_id, estado_bandit=json.loads(para_json(agente.estado())),
-        )
+        with self._perfis.proteger_versao(owner_id, registro.perfil_versao):
+            self._dias.atualizar(registro, payload_dia)
+            self._perfis.atualizar_aprendizado_e_sessao(
+                owner_id, estado_bandit=json.loads(para_json(agente.estado())),
+            )
         restricoes_versao = perfil[0].restricoes_versao if perfil else None
         return {"dia": _serializar_dia(registro, payload_dia, restricoes_versao_atual=restricoes_versao)}
 
     def substitutos(self, owner_id, *, data_dia, refeicao, posicao, grupo, n=5):
-        _registro, payload_dia = self._dias.obter(owner_id, data_dia)
+        registro, payload_dia = self._dias.obter(owner_id, data_dia)
         perfil = self._perfis.obter_opcional(owner_id)
+        self._validar_perfil_do_dia(registro, perfil)
         entrada_fallback = perfil[1].get("entrada") if perfil else None
         agente = self._restaurar_agente_do_dia(owner_id, payload_dia, entrada_fallback=entrada_fallback)
         try:
@@ -279,13 +305,15 @@ class PlanejamentoDiarioService:
             )
         except (ValidationError, ValueError, KeyError, IndexError):
             raise EntradaInvalida() from None
-        return json.loads(para_json(resultado))
+        with self._perfis.proteger_versao(owner_id, registro.perfil_versao):
+            return json.loads(para_json(resultado))
 
     def trocar(self, owner_id, *, data_dia, versao, refeicao, posicao, grupo, codigo_novo):
         registro, payload_dia = self._dias.obter(owner_id, data_dia)
         if type(versao) is not int or versao != registro.versao:
             raise ConflitoSessao()
         perfil = self._perfis.obter_opcional(owner_id)
+        self._validar_perfil_do_dia(registro, perfil)
         entrada_fallback = perfil[1].get("entrada") if perfil else None
         agente = self._restaurar_agente_do_dia(owner_id, payload_dia, entrada_fallback=entrada_fallback)
         try:
@@ -303,6 +331,17 @@ class PlanejamentoDiarioService:
 
         payload_dia["refeicoes"][refeicao]["opcoes"][posicao] = json.loads(para_json(nova_opcao))
         payload_dia["motor_snapshot"] = json.loads(para_json(exportar_planejador(agente)))
-        self._dias.atualizar(registro, payload_dia)
+        with self._perfis.proteger_versao(owner_id, registro.perfil_versao):
+            self._dias.atualizar(registro, payload_dia)
         restricoes_versao = perfil[0].restricoes_versao if perfil else None
         return {"dia": _serializar_dia(registro, payload_dia, restricoes_versao_atual=restricoes_versao)}
+
+    @staticmethod
+    def _validar_perfil_do_dia(registro, perfil):
+        if (
+            perfil is None
+            or perfil[0].status_guardiao == "BLOQUEIA"
+            or registro.perfil_versao != perfil[0].restricoes_versao
+        ):
+            raise ConflitoSessao()
+        validar_politicas_perfil(perfil[1])

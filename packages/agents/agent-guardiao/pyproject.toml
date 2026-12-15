@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ratatouille-guardiao"
+version = "0.1.0"
+description = "Guardião, políticas e Nutripédia do RatatouilleAI"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["ratatouille-agents>=0.2.0", "numpy>=1.26", "pydantic>=2.7,<3"]
+
+[project.optional-dependencies]
+rag = ["pypdf>=4", "sentence-transformers>=3", "google-genai>=1"]
+llm = ["openai>=3.63,<4"]
+evaluation = ["openpyxl>=3.1"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+nutripedia = "ratatouille_agents.agents.guardiao.nutripedia.__main__:main"
+
+[tool.setuptools]
+packages = ["ratatouille_agents.agents.guardiao", "ratatouille_agents.agents.guardiao.nutripedia"]
+
+[tool.setuptools.package-dir]
+"ratatouille_agents.agents.guardiao" = "."
+
+[tool.setuptools.package-data]
+"ratatouille_agents.agents.guardiao" = ["data/*.csv", "data/nutripedia/fichas/*/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

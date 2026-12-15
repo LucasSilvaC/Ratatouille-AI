@@ -38,6 +38,8 @@ from .ajustador_porcoes import (
     calcular_intervalo_carboidrato,
     obter_proteina_minima as proteina_minima,
     verificar_faixas_nutricionais,
+    faixas_macro,
+    motivo_faixas_obrigatorias,
 )
 from .despensa import (
     ARQ_DESPENSA,
@@ -173,7 +175,7 @@ class MontadorIngredientes:
             passa_arredondamento = verificar_faixas_nutricionais(
                 totais_parciais, gramas_flv, metas, aplicar_faixas_macros=(nivel_restricoes == 1)
             )
-            if not passa_arredondamento.any():
+            if not passa_arredondamento.any() and not metas.get("faixas_do_guardiao"):
                 passa_arredondamento[:] = True
         descartadas["arredondamento"] = int((~passa_arredondamento).sum())
 
@@ -182,6 +184,13 @@ class MontadorIngredientes:
         nutrientes_por_100g = {
             nutriente: valores[passa_arredondamento] for nutriente, valores in nutrientes_por_100g.items()
         }
+        if metas.get("faixas_do_guardiao") and not len(indices):
+            faixas = metas["faixas_pct"]
+            raise SemOpcoesSeguras(
+                "nenhuma combinação respeita as faixas obrigatórias: "
+                f"carboidrato {faixas['carboidrato'][0]:g}–{faixas['carboidrato'][1]:g}%, "
+                f"gordura {faixas['gordura'][0]:g}–{faixas['gordura'][1]:g}%"
+            )
         totais = {nutriente: (nutrientes_por_100g[nutriente] * gramas).sum(1) for nutriente in NUTRIENTES}
 
         registros_grupos = [tabela.to_dict("records") for tabela in tabelas_grupos]
@@ -247,10 +256,13 @@ class MontadorIngredientes:
     def fora_das_restricoes(linha: pd.Series, metas: dict) -> str:
         """Confere um prato pronto (ex.: depois de uma troca pelo SOM). Devolve "" ou o motivo."""
         energia = float(linha["energia_kcal"]) or 1.0
+        motivo_obrigatorio = motivo_faixas_obrigatorias(linha, metas)
+        if motivo_obrigatorio:
+            return motivo_obrigatorio
         if float(linha["proteina_g"]) < (1.0 - TOLERANCIA) * proteina_minima(metas) - 0.05:
             return "proteína abaixo do mínimo da DRI"
         rotulos = {"proteina_g": "proteína", "carboidrato_total_g": "carboidrato", "lipidios_g": "gordura"}
-        for nutriente, (frac_min, frac_max, kcal_por_g) in FAIXAS_MACRO.items():
+        for nutriente, (frac_min, frac_max, kcal_por_g) in faixas_macro(metas).items():
             fracao = kcal_por_g * float(linha[nutriente]) / energia
             if fracao < frac_min - TOLERANCIA - 0.001 or fracao > frac_max + TOLERANCIA + 0.001:
                 return (

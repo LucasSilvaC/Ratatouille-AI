@@ -1,0 +1,22 @@
+{
+  "Retocolite ulcerativa": {
+    "classificacao": "NAO_ATENDE",
+    "observacao": "Falta documentação; expectativa manual: não atende."
+  },
+  "Cirrose": {
+    "classificacao": "NAO_ATENDE",
+    "observacao": "Sem documentação; expectativa manual: não atende."
+  },
+  "Fenilcetonúria": {
+    "classificacao": "NAO_ATENDE",
+    "observacao": "Falta documentação; expectativa manual: não atende."
+  },
+  "Disfagia": {
+    "classificacao": "NAO_ATENDE",
+    "observacao": "Erro de interpretação; expectativa manual: não atende."
+  },
+  "Pós-bariátrica": {
+    "classificacao": "NAO_ATENDE",
+    "observacao": "Erro de interpretação; expectativa manual: não atende."
+  }
+}

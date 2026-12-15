@@ -1,4 +1,8 @@
 from datetime import date
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 import uuid
 
 from django.test import SimpleTestCase, override_settings
@@ -56,6 +60,22 @@ class PlanningDocumentCipherTests(SimpleTestCase):
 
 
 class PlanningCadastroAdapterTests(SimpleTestCase):
+    def test_condicao_sem_aprovacao_servidor_fica_pendente_sem_entrada(self):
+        with TemporaryDirectory() as pasta:
+            matriz = Path(pasta) / "politicas.csv"
+            matriz.write_text(
+                "Categoria;Declaracao do formulario;Politica aprovada (manual);"
+                "IDs Planejador aprovados;Fonte/criterio de aprovacao;Estado da revisao\n",
+                encoding="utf-8",
+            )
+            with patch.dict(os.environ, {"RATATOUILLE_MATRIZ_POLITICAS": str(matriz)}):
+                resultado = avaliar_cadastro(
+                    cadastro_base(condicoes_saude=["dm2"]), hoje=date(2026, 12, 7),
+                )
+        self.assertEqual(resultado["avaliacao"]["status"], "BLOQUEIA")
+        self.assertTrue(resultado["avaliacao"]["pendencias"])
+        self.assertIsNone(resultado["entrada"])
+
     def test_refeicoes_do_cadastro_sao_traduzidas_para_o_plano(self):
         resultado = avaliar_cadastro(cadastro_base(), hoje=date(2026, 12, 7))
         principais = ["cafe_da_manha", "almoco", "jantar"]
@@ -123,9 +143,10 @@ class PlanningCadastroAdapterTests(SimpleTestCase):
         self.assertEqual(resultado["avaliacao"]["status"], "PARCIAL")
         self.assertEqual(
             set(resultado["entrada"]["restricoes"]),
-            {"vegetariano", "alergia_ovo", "alergia_leite", "celiaco", "alergia_castanhas", "sem_lactose", "sem_porco"},
+            {"vegetariano", "sem_ovo", "alergia_leite", "alergia_trigo", "alergia_gergelim",
+             "alergia_castanhas", "sem_lactose", "sem_porco"},
         )
-        self.assertIn("alergia_gergelim", resultado["avaliacao"]["restricoes_fora_schema"])
+        self.assertEqual(resultado["avaliacao"]["restricoes_fora_schema"], [])
         self.assertTrue(any("Contaminação cruzada" in aviso for aviso in resultado["entrada"]["avisos"]))
         validar_entrada_planejador(resultado["entrada"])
 
@@ -134,7 +155,7 @@ class PlanningCadastroAdapterTests(SimpleTestCase):
             cadastro_base(alergia_outra="camarão", intolerancia_outra="glúten"),
             hoje=date(2026, 12, 7),
         )
-        self.assertEqual(mapeado["avaliacao"]["status"], "ATENDE")
+        self.assertEqual(mapeado["avaliacao"]["status"], "PARCIAL")
         self.assertIn("alergia_crustaceos", mapeado["entrada"]["restricoes"])
         self.assertIn("celiaco", mapeado["entrada"]["restricoes"])
 
@@ -149,8 +170,8 @@ class PlanningCadastroAdapterTests(SimpleTestCase):
             cadastro_base(intolerancia_outra="histamina"),
             hoje=date(2026, 12, 7),
         )
-        self.assertEqual(intol_desconhecida["avaliacao"]["status"], "PARCIAL")
-        self.assertIsNotNone(intol_desconhecida["entrada"])
+        self.assertEqual(intol_desconhecida["avaliacao"]["status"], "BLOQUEIA")
+        self.assertIsNone(intol_desconhecida["entrada"])
 
     def test_condicoes_de_saude_seguem_status_do_guardiao(self):
         nao_atende = avaliar_cadastro(
@@ -164,14 +185,20 @@ class PlanningCadastroAdapterTests(SimpleTestCase):
             cadastro_base(condicoes_saude=["celiaca", "gota"]),
             hoje=date(2026, 12, 7),
         )
-        self.assertEqual(parcial["avaliacao"]["status"], "PARCIAL")
-        self.assertIn("celiaco", parcial["entrada"]["restricoes"])
+        self.assertEqual(parcial["avaliacao"]["status"], "BLOQUEIA")
+        self.assertIsNone(parcial["entrada"])
+        celiaca = avaliar_cadastro(cadastro_base(condicoes_saude=["celiaca"]), hoje=date(2026, 12, 7))
+        self.assertIn("celiaco", celiaca["entrada"]["restricoes"])
 
         atende = avaliar_cadastro(
             cadastro_base(condicoes_saude=["dm2", "has"]),
             hoje=date(2026, 12, 7),
         )
-        self.assertEqual(atende["avaliacao"]["status"], "ATENDE")
+        self.assertEqual(atende["avaliacao"]["status"], "PARCIAL")
+        self.assertEqual(
+            {item["label"] for item in atende["avaliacao"]["itens"] if item["grupo"] == "Condição"},
+            {"Diabetes tipo 2 / pré-diabetes", "Hipertensão"},
+        )
         self.assertTrue(any("avaliação clínica" in aviso.lower() for aviso in atende["entrada"]["avisos"]))
 
     def test_nao_gosta_sanitiza_prompt_injection_e_nao_misturar_valida_pares(self):

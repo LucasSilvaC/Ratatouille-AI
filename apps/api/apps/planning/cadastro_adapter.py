@@ -1,6 +1,8 @@
 """Adaptador determinístico do cadastro completo (Guardião) para o contrato do Planejador."""
 
 from datetime import date
+from functools import lru_cache
+import os
 from decimal import Decimal
 import json
 import math
@@ -22,7 +24,15 @@ from ..diagnosis.catalog import (
     REFEICOES as CATALOGO_REFEICOES,
 )
 from ..diagnosis.registration import REGISTRATION_FIELDS, REQUIRED_FIELDS
-from .errors import EntradaInvalida
+from ratatouille_agents.agents.guardiao import StatusAtendimento
+from ratatouille_agents.agents.guardiao.guardiao_api import analisar_cadastro
+from ratatouille_agents.agents.guardiao.integracao import (
+    IntegracaoGuardiaoInvalida, bloqueado_pela_matriz, carregar_politicas_aprovadas,
+    entrada_planejador_do_guardiao, liberado_pela_matriz, mapear_restricoes_deterministicas,
+)
+
+from .errors import ConflitoSessao, EntradaInvalida, PlanejadorIndisponivel
+from .policies import versao_politicas
 
 
 REGIOES_VALIDAS = frozenset({"Brasil", "Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"})
@@ -31,110 +41,12 @@ SEXOS_VALIDOS = frozenset({"F", "M"})
 METODOS_VALIDOS = frozenset({"anjos", "eer2023"})
 TIPOS_NAO_MISTURAR = frozenset({"carne", "ave", "peixe", "frutos_do_mar", "laticinio"})
 
-SCHEMA_RESTRICOES = frozenset({
-    "vegetariano", "vegano", "pescetariano", "sem_lactose", "alergia_leite",
-    "alergia_ovo", "celiaco", "alergia_amendoim", "alergia_castanhas",
-    "alergia_soja", "alergia_peixe", "alergia_crustaceos", "sem_carne_vermelha",
-    "sem_carne_bovina", "sem_porco", "sem_frutos_do_mar",
-    "sem_peixe_sem_escama", "sem_sangue", "sem_alcool",
-})
-
 PAL_FAIXAS = (
     (1.40, 1.54, "Sedentário", "inativo"),
     (1.55, 1.69, "Leve", "pouco_ativo"),
     (1.70, 1.99, "Moderado", "ativo"),
     (2.00, 2.40, "Vigoroso", "muito_ativo"),
 )
-
-ESTILO_REGRAS = {
-    "onivora": {"restricoes": ()},
-    "semivegetariana": {"restricoes": ("sem_carne_vermelha",)},
-    "ovolactovegetariana": {"restricoes": ("vegetariano",)},
-    "lactovegetariana": {
-        "restricoes": ("vegetariano", "alergia_ovo"),
-        "aviso": "Lactovegetariana usa alergia_ovo para excluir ovo.",
-    },
-    "vegana": {"restricoes": ("vegano",)},
-    "pescetariana": {"restricoes": ("pescetariano",)},
-    "mediterranea": {
-        "restricoes": (),
-        "aviso": "Mediterrânea é padrão alimentar e não gera exclusão automática.",
-    },
-}
-
-ALERGIA_REGRAS = {
-    "ovo": {"restricoes": ("alergia_ovo",)},
-    "leite": {"restricoes": ("alergia_leite",)},
-    "amendoim": {"restricoes": ("alergia_amendoim",)},
-    "soja": {"restricoes": ("alergia_soja",)},
-    "peixe": {"restricoes": ("alergia_peixe",)},
-    "crustaceos": {"restricoes": ("alergia_crustaceos",)},
-    "gergelim": {"restricoes": ("alergia_gergelim",)},
-    "trigo": {
-        "restricoes": ("celiaco",),
-        "aviso": "Alergia a cereal mapeada para celiaco (exclui todo glúten).",
-    },
-    "centeio": {
-        "restricoes": ("celiaco",),
-        "aviso": "Alergia a cereal mapeada para celiaco (exclui todo glúten).",
-    },
-    "cevada": {
-        "restricoes": ("celiaco",),
-        "aviso": "Alergia a cereal mapeada para celiaco (exclui todo glúten).",
-    },
-    "aveia": {
-        "restricoes": ("celiaco",),
-        "aviso": "Alergia a cereal mapeada para celiaco (exclui todo glúten).",
-    },
-    **{
-        castanha: {"restricoes": ("alergia_castanhas",)}
-        for castanha in (
-            "amendoa", "avela", "caju", "castanha_para",
-            "macadamia", "noz", "peca", "pistache", "pinoli",
-        )
-    },
-}
-
-INTOLERANCIA_REGRAS = {
-    "lactose": {"restricoes": ("sem_lactose",)},
-    "gluten": {
-        "restricoes": ("celiaco",),
-        "aviso": "Intolerância ao glúten usa celiaco (exclui todo glúten).",
-    },
-    "frutose": {"restricoes": ("sem_frutose",)},
-    "sacarose": {"restricoes": ("sem_sacarose",)},
-    "frutos_do_mar": {"restricoes": ("sem_frutos_do_mar",)},
-    "corantes": {"restricoes": ("sem_corantes",)},
-    "porco": {"restricoes": ("sem_porco",)},
-}
-
-CONDICAO_REGRAS = {
-    "celiaca": ("PARCIAL", ("celiaco",)),
-    "dm2": ("ATENDE", ()),
-    "dm1": ("NAO", ()),
-    "dm_gest": ("NAO", ()),
-    "has": ("ATENDE", ()),
-    "dislip": ("ATENDE", ()),
-    "drc": ("NAO", ()),
-    "litiase": ("PARCIAL", ()),
-    "drge": ("ATENDE", ()),
-    "sii": ("PARCIAL", ()),
-    "crohn": ("NAO", ()),
-    "rcu": ("NAO", ()),
-    "diverticulose": ("ATENDE", ()),
-    "diverticulite": ("NAO", ()),
-    "pancreatite": ("NAO", ()),
-    "esteatose": ("PARCIAL", ()),
-    "cirrose": ("NAO", ()),
-    "anemia": ("PARCIAL", ()),
-    "pku": ("NAO", ()),
-    "fc": ("NAO", ()),
-    "ta": ("NAO", ()),
-    "disfagia": ("NAO", ()),
-    "bariatrica": ("NAO", ()),
-    "ic": ("NAO", ()),
-    "gota": ("PARCIAL", ()),
-}
 
 SINONIMOS = {
     "alergia": {
@@ -323,235 +235,188 @@ def _faixa_pal(pal: float) -> tuple[str, str]:
 
 
 def _mapear_texto_livre(grupo: str, texto: str) -> tuple[list[str], list[str]]:
-    itens, _ = limpar_lista(texto)
+    itens, descartados = limpar_lista(texto)
     mapeados: list[str] = []
-    nao_mapeados: list[str] = []
+    nao_mapeados: list[str] = ["Declaração alimentar não validável"] if descartados else []
     tabela = SINONIMOS[grupo]
     for item in itens:
         normalizado = _normalizar_busca(item)
         if normalizado in tabela:
             mapeados.append(tabela[normalizado])
             continue
-        palavras = normalizado.split()
-        hit = next((tabela[k] for k in tabela if k in palavras), None)
-        if hit:
-            mapeados.append(hit)
-        else:
-            nao_mapeados.append(item)
+        nao_mapeados.append(item)
     return mapeados, nao_mapeados
 
 
+def _dados_guardiao(valores, alergias_ids, alergias_livres, intol_ids, intol_livres):
+    nomes_refeicoes = {
+        "cafe": "cafe_da_manha", "lanche_manha": "lanche_da_manha", "almoco": "almoco",
+        "lanche_tarde": "lanche_da_tarde", "jantar": "jantar", "ceia": "ceia",
+    }
+    nomes_alergias = {**LABELS_ALERGIAS, "gergelim": "Gergelim"}
+    nomes_condicoes = {**LABELS_CONDICOES, "sii": "Síndrome do intestino irritável (SII)"}
+    return {
+        "data_nascimento": valores["data_nascimento"], "regiao": valores["regiao"],
+        "altura_cm": round(valores["altura"] * 1000) / 10, "peso_kg": valores["peso"],
+        "sexo_biologico": valores["sexo"], "atividade_pal": valores["pal"],
+        "gestante": valores["gestante"], "amamentando": valores["amamentando"],
+        "estilo_alimentar": valores["estilo_alimentar"],
+        "alergias": [nomes_alergias[x] for x in alergias_ids] + alergias_livres,
+        "intolerancias": [LABELS_INTOLERANCIAS[x] for x in intol_ids] + intol_livres,
+        "condicoes_saude": [nomes_condicoes[x] for x in valores["condicoes_saude"]],
+        "refeicoes": [nomes_refeicoes[x] for x in valores["refeicoes"]],
+        "nao_gosta": "",
+    }
+
+
+def _itens_guardiao(dados, politicas):
+    liberado = liberado_pela_matriz(politicas)
+    bloqueado = bloqueado_pela_matriz(politicas)
+    itens = []
+    for categoria, grupo, declaracoes in (
+        ("estilo alimentar", "Estilo", [dados["estilo_alimentar"]]),
+        ("alergia", "Alergia", dados["alergias"]),
+        ("intolerância", "Intolerância", dados["intolerancias"]),
+        ("condição de saúde", "Condição", dados["condicoes_saude"]),
+    ):
+        for declaracao in declaracoes:
+            veto = bloqueado(categoria, declaracao)
+            resolvido = liberado(categoria, declaracao) or mapear_restricoes_deterministicas(categoria, declaracao) is not None
+            itens.append({
+                "grupo": grupo, "label": declaracao, "status": "NAO" if veto else "ATENDE" if resolvido else "PARCIAL",
+                "motivo": "Veto da política aprovada." if veto else "Regra determinística ou política aprovada."
+                          if resolvido else "Declaração exige análise de segurança.",
+            })
+    return itens
+
+
+@lru_cache(maxsize=1)
+def _criar_consultor_nutripedia():
+    try:
+        from ratatouille_agents.agents.guardiao.nutripedia import (
+            GeradorGemini, criar_nutripedia, responder,
+        )
+        from ratatouille_agents.agents.guardiao.nutripedia.config import obter_chave_gemini
+        chave = obter_chave_gemini()
+        if not chave:
+            raise PlanejadorIndisponivel()
+        nutripedia, gerador = criar_nutripedia(), GeradorGemini(chave)
+    except (ImportError, OSError, ValueError, RuntimeError):
+        raise PlanejadorIndisponivel() from None
+    return lambda pergunta: responder(nutripedia, gerador, pergunta)
+
+
 def avaliar_cadastro(
-    cadastro: dict,
-    *,
-    nao_misturar=None,
-    metodo: str | None = None,
-    hoje: date | None = None,
+    cadastro: dict, *, nao_misturar=None, metodo: str | None = None,
+    hoje: date | None = None, consultor_nutripedia=None, extrator_politica=None,
 ) -> dict:
-    """Valida cadastro completo, aplica regras do Guardião e gera entrada canônica do Planejador."""
     data_ref = hoje or date.today()
     valores, anos = _validar_cadastro(cadastro, hoje=data_ref)
     pares_nao_misturar = _validar_nao_misturar(nao_misturar)
     metodo_escolhido = "anjos" if metodo is None else metodo
     if type(metodo_escolhido) is not str or metodo_escolhido not in METODOS_VALIDOS:
         raise EntradaInvalida()
-
-    gestante = valores["sexo"] == "F" and valores["gestante"]
-    amamentando = valores["sexo"] == "F" and valores["amamentando"]
-
-    bloqueios: list[str] = []
+    bloqueios = []
     if anos < 18:
-        bloqueios.append(f"Idade {anos}: menores de 18 anos exigem acompanhamento com nutricionista ou pediatra.")
-    if gestante:
-        bloqueios.append("Gestante: encaminhar ao acompanhamento pré-natal especializado.")
-    if amamentando:
-        bloqueios.append("Amamentando: encaminhar ao acompanhamento nutricional especializado.")
-
-    alergias_livres_ids, alergias_nao_mapeadas = _mapear_texto_livre("alergia", valores["alergia_outra"])
-    intol_livres_ids, intol_nao_mapeadas = _mapear_texto_livre("intolerancia", valores["intolerancia_outra"])
-
-    alergias_ids = list(dict.fromkeys([*valores["alergias"], *alergias_livres_ids]))
-    intol_ids = list(dict.fromkeys([*valores["intolerancias"], *intol_livres_ids]))
-
-    itens_avaliados: list[dict] = []
-    estilo_id = valores["estilo_alimentar"]
-    regra_estilo = ESTILO_REGRAS[estilo_id]
-    itens_avaliados.append({
-        "grupo": "Estilo",
-        "label": LABELS_ESTILOS[estilo_id],
-        "status": "ATENDE",
-        "restricoes": list(regra_estilo["restricoes"]),
-        "aviso": regra_estilo.get("aviso"),
-        "motivo": "Estilo alimentar vira exclusão por grupo." if regra_estilo["restricoes"] else "Sem exclusão.",
-    })
-
-    for alergia_id in alergias_ids:
-        regra = ALERGIA_REGRAS[alergia_id]
-        itens_avaliados.append({
-            "grupo": "Alergia",
-            "label": LABELS_ALERGIAS[alergia_id],
-            "status": "ATENDE",
-            "restricoes": list(regra["restricoes"]),
-            "aviso": regra.get("aviso"),
-            "motivo": "Exclusão lógica do grupo informado.",
-        })
-    for termo in alergias_nao_mapeadas:
-        itens_avaliados.append({
-            "grupo": "Alergia",
-            "label": f'"{termo}" (texto livre)',
-            "status": "NAO",
-            "restricoes": [],
-            "aviso": None,
-            "motivo": "Alergia fora da lista fechada: o Guardião não garante a exclusão.",
-        })
-
-    for intol_id in intol_ids:
-        regra = INTOLERANCIA_REGRAS[intol_id]
-        itens_avaliados.append({
-            "grupo": "Intolerância",
-            "label": LABELS_INTOLERANCIAS[intol_id],
-            "status": "ATENDE",
-            "restricoes": list(regra["restricoes"]),
-            "aviso": regra.get("aviso"),
-            "motivo": "Exclusão lógica do grupo informado.",
-        })
-    for termo in intol_nao_mapeadas:
-        itens_avaliados.append({
-            "grupo": "Intolerância",
-            "label": f'"{termo}" (texto livre)',
-            "status": "PARCIAL",
-            "restricoes": [],
-            "aviso": f'Intolerância "{termo}" não verificável automaticamente.',
-            "motivo": "Fora da lista fechada: segue apenas com aviso.",
-        })
-
-    for cond_id in valores["condicoes_saude"]:
-        cond_status, cond_restricoes = CONDICAO_REGRAS[cond_id]
-        motivo_map = {
-            "ATENDE": "Condição compatível com regras gerais, sem validação clínica automática.",
-            "PARCIAL": "Atendimento parcial: apenas orientação geral, sem validação clínica.",
-            "NAO": "Condição não atendida automaticamente: exige acompanhamento especializado.",
-        }
-        itens_avaliados.append({
-            "grupo": "Condição",
-            "label": LABELS_CONDICOES[cond_id],
-            "status": cond_status,
-            "restricoes": list(cond_restricoes),
-            "aviso": None,
-            "motivo": motivo_map[cond_status],
-        })
-
-    restricoes_todas: list[str] = []
-    avisos_set: dict[str, None] = {}
-    for item in itens_avaliados:
-        for r in item["restricoes"]:
-            if r not in restricoes_todas:
-                restricoes_todas.append(r)
-        if item.get("aviso"):
-            avisos_set[item["aviso"]] = None
-
-    restricoes_schema = [r for r in restricoes_todas if r in SCHEMA_RESTRICOES]
-    restricoes_fora_schema = [r for r in restricoes_todas if r not in SCHEMA_RESTRICOES]
-    for r in restricoes_fora_schema:
-        avisos_set[f"Restrição {r} ainda não é filtrada pelo catálogo do Planejador."] = None
-
-    if any(item["grupo"] == "Alergia" for item in itens_avaliados):
-        avisos_set[
-            "Contaminação cruzada não verificável: verifique rótulos e preparo."
-        ] = None
-    if any(item["grupo"] == "Condição" for item in itens_avaliados):
-        avisos_set[
-            "Sem avaliação clínica: este planejamento não substitui orientação de profissional de saúde."
-        ] = None
-
-    status = "ATENDE"
-    if any(item["status"] == "PARCIAL" for item in itens_avaliados) or restricoes_fora_schema:
-        status = "PARCIAL"
-    if bloqueios or any(item["status"] == "NAO" for item in itens_avaliados):
-        status = "BLOQUEIA"
-
-    nao_gosta_lista, nao_gosta_descartados = limpar_lista(valores["nao_gosta"])
-    if nao_gosta_descartados:
-        avisos_set["Alguns termos informados em 'não gosta' foram ignorados na sanitização."] = None
-
-    pal_faixa_nome, _atividade = _faixa_pal(valores["pal"])
-    motivos = list(bloqueios) + [
-        f'{item["grupo"]}: {item["label"]} — {item["motivo"]}'
-        for item in itens_avaliados
-        if item["status"] != "ATENDE" or item["restricoes"]
-    ]
-
+        bloqueios.append("Menores de 18 anos exigem acompanhamento especializado.")
+    if valores["gestante"] or valores["amamentando"]:
+        bloqueios.append("Gestação ou amamentação exigem acompanhamento especializado.")
     avaliacao = {
-        "status": status,
-        "idade": anos,
-        "pal_faixa": pal_faixa_nome,
-        "pendencias": [],
-        "bloqueios": bloqueios,
-        "motivos": motivos,
-        "avisos": list(avisos_set),
-        "restricoes_fora_schema": restricoes_fora_schema,
-        "itens": [
-            {
-                "grupo": item["grupo"],
-                "label": item["label"],
-                "status": item["status"],
-                "motivo": item["motivo"],
-            }
-            for item in itens_avaliados
-        ],
+        "status": "BLOQUEIA" if bloqueios else "ATENDE", "idade": anos,
+        "pal_faixa": _faixa_pal(valores["pal"])[0], "pendencias": [],
+        "bloqueios": bloqueios, "motivos": list(bloqueios), "avisos": [],
+        "restricoes_fora_schema": [], "itens": [],
     }
-
-    if status == "BLOQUEIA":
-        return {
-            "cadastro": valores,
-            "avaliacao": avaliacao,
-            "entrada": None,
-            "metas": None,
-        }
-
-    dados_dri = {
-        "sexo": valores["sexo"],
-        "idade": anos,
-        "altura_cm": round(valores["altura"] * 1000) / 10,
-        "peso_kg": valores["peso"],
-        "pal": valores["pal"],
-        "metodo": metodo_escolhido,
-        "gestante": gestante,
-        "amamentando": amamentando,
-    }
-    nome_limpo = _limpar_nome(valores["nome"])
-    nomes_refeicoes = {
-        "cafe": "cafe_da_manha", "lanche_manha": "lanche_da_manha", "almoco": "almoco",
-        "lanche_tarde": "lanche_da_tarde", "jantar": "jantar", "ceia": "ceia",
-    }
-    refeicoes = [nomes_refeicoes[nome] for nome in valores["refeicoes"]]
+    resposta = {"cadastro": valores, "avaliacao": avaliacao, "entrada": None, "metas": None}
+    if bloqueios:
+        return resposta
+    alergias_livres, alergias_desconhecidas = _mapear_texto_livre("alergia", valores["alergia_outra"])
+    intol_livres, intol_desconhecidas = _mapear_texto_livre("intolerancia", valores["intolerancia_outra"])
+    alergias = list(dict.fromkeys([*valores["alergias"], *alergias_livres]))
+    intolerancias = list(dict.fromkeys([*valores["intolerancias"], *intol_livres]))
+    dados = _dados_guardiao(valores, alergias, alergias_desconhecidas, intolerancias, intol_desconhecidas)
     try:
-        refeicoes_por_dia_da_lista(refeicoes)
+        refeicoes_por_dia_da_lista(dados["refeicoes"])
     except ValueError:
         raise EntradaInvalida() from None
-    entrada = {
-        **({"nome": nome_limpo} if nome_limpo else {}),
-        "dados_dri": dados_dri,
-        "regiao": valores["regiao"],
-        "restricoes": restricoes_schema,
-        "nao_misturar": pares_nao_misturar,
-        "nao_gosta": nao_gosta_lista,
-        "avisos": list(avisos_set),
-        "refeicoes": refeicoes,
-    }
-    validar_entrada_planejador(entrada)
-    metas_brutas = metas_da_entrada(entrada)
-    metas = json.loads(para_json({
-        "energia_dia_kcal": metas_brutas["dia"]["energia_kcal"],
-        "metodo": metas_brutas["metodo"],
+    versao_atual = versao_politicas()
+    try:
+        politicas = carregar_politicas_aprovadas()
+    except (OSError, ValueError):
+        raise PlanejadorIndisponivel() from None
+    avaliacao["itens"] = _itens_guardiao(dados, politicas)
+    if consultor_nutripedia is None and os.getenv("GUARDIAO_RAG_HABILITADO", "false").lower() == "true":
+        consultor_nutripedia = _criar_consultor_nutripedia()
+    extrator_criado = None
+    if (
+        extrator_politica is None and consultor_nutripedia is not None
+        and os.getenv("GUARDIAO_EXTRACAO_HABILITADA", "false").lower() == "true"
+    ):
+        from ratatouille_agents.agents.guardiao.guardiao_llm import ExtratorPoliticaOpenAI
+        from ratatouille_agents.agents.planejador.tools.regras_nutricionais.restricoes_alimentares import RESTRICAO
+        extrator_criado = ExtratorPoliticaOpenAI(restricoes_validas=set(RESTRICAO))
+        extrator_politica = extrator_criado
+    try:
+        guardiao = analisar_cadastro(
+            dados, data_referencia=data_ref, consultor_nutripedia=consultor_nutripedia,
+            extrator_politica=extrator_politica, liberado_pela_matriz=liberado_pela_matriz(politicas),
+            bloqueado_pela_matriz=bloqueado_pela_matriz(politicas),
+            restricoes_deterministicas=mapear_restricoes_deterministicas,
+        )
+    except (ValueError, TypeError):
+        raise EntradaInvalida() from None
+    finally:
+        if extrator_criado is not None and hasattr(extrator_criado, "close"):
+            extrator_criado.close()
+    permitido = guardiao.status_atendimento in {StatusAtendimento.PERMITIDO, StatusAtendimento.COM_CUIDADOS}
+    avaliacao.update({
+        "politicas_versao": versao_atual,
+        "status": ("PARCIAL" if guardiao.status_atendimento == StatusAtendimento.COM_CUIDADOS else "ATENDE")
+                  if permitido else "BLOQUEIA",
+        "status_guardiao": guardiao.status_atendimento.value,
+        "pendencias": [p.descricao for p in guardiao.pendencias],
+        "motivos": [guardiao.justificativa.resumo],
+        "avisos": [a.descricao for a in guardiao.alertas],
+        "guardiao": guardiao.model_dump(mode="json", exclude={"perfil_validado"}),
+    })
+    if not permitido:
+        avaliacao["bloqueios"] = [guardiao.justificativa.resumo]
+        return resposta
+    try:
+        entrada = entrada_planejador_do_guardiao(
+            guardiao, data_referencia=data_ref, politicas_aprovadas=politicas,
+        )
+    except IntegracaoGuardiaoInvalida:
+        avaliacao["status"] = "BLOQUEIA"
+        avaliacao["bloqueios"] = ["As declarações não possuem regras executáveis aprovadas."]
+        return resposta
+    nao_gosta, descartados = limpar_lista(valores["nao_gosta"])
+    avisos = list(entrada.get("avisos", []))
+    if alergias:
+        avisos.append("Contaminação cruzada não verificável: verifique rótulos e preparo.")
+    if valores["condicoes_saude"]:
+        avisos.append("Sem avaliação clínica: este planejamento não substitui orientação profissional.")
+    if descartados:
+        avisos.append("Alguns termos informados em 'não gosta' foram ignorados na sanitização.")
+    entrada.update({"nao_misturar": pares_nao_misturar, "nao_gosta": nao_gosta,
+                    "avisos": list(dict.fromkeys(avisos))})
+    avaliacao["avisos"] = entrada["avisos"]
+    nome = _limpar_nome(valores["nome"])
+    if nome:
+        entrada["nome"] = nome
+    entrada["dados_dri"].update({"metodo": metodo_escolhido,
+                                  "gestante": valores["gestante"], "amamentando": valores["amamentando"]})
+    try:
+        validar_entrada_planejador(entrada)
+        metas_brutas = metas_da_entrada(entrada)
+    except (ValueError, TypeError):
+        raise EntradaInvalida() from None
+    resposta["entrada"] = entrada
+    if versao_politicas() != versao_atual:
+        raise ConflitoSessao()
+    resposta["metas"] = json.loads(para_json({
+        "energia_dia_kcal": metas_brutas["dia"]["energia_kcal"], "metodo": metas_brutas["metodo"],
         "refeicoes": [r for r in GRUPOS_REFEICAO if r in metas_brutas["refeicoes"]],
-        "avisos_metas": metas_brutas.get("avisos", []),
-        "metas_refeicoes": metas_brutas["refeicoes"],
+        "avisos_metas": metas_brutas.get("avisos", []), "metas_refeicoes": metas_brutas["refeicoes"],
     }))
-
-    return {
-        "cadastro": valores,
-        "avaliacao": avaliacao,
-        "entrada": entrada,
-        "metas": metas,
-    }
+    return resposta

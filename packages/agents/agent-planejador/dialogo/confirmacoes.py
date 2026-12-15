@@ -8,7 +8,7 @@ from .resultado import AcaoPendente
 class Confirmacoes:
     """Guarda um comando fora do contexto LLM, vinculado às opções vigentes."""
 
-    OPERACOES = frozenset({"escolher", "trocar", "novo_dia"})
+    OPERACOES = frozenset({"escolher", "trocar", "novo_dia", "evitar_alimento", "preferir_menos"})
 
     def __init__(self):
         self._pendente = None
@@ -57,6 +57,10 @@ class Confirmacoes:
             raise ValueError("identificador inválido")
         if estado["ferramenta"] not in self.OPERACOES:
             raise ValueError("operação inválida")
+        if executor.agente._snapshot_legado:
+            self.limpar()
+            executor.agente.avisos.append("Uma confirmação de sessão antiga foi invalidada; solicite uma nova ação.")
+            return
         executor.validar(estado["ferramenta"], estado["argumentos"])
         if estado["assinatura"] != self._assinatura(executor):
             raise ValueError("confirmação incompatível com a sessão")

@@ -100,12 +100,28 @@ def exportar_planejador(agente: Planejador) -> dict:
         "rng": _codificar(agente.avaliador.rng.bit_generator.state),
         "bandit": agente.estado(),
         "mostradas": _codificar(_mostradas_persistiveis(agente)),
+        "perfil": assinatura_perfil(agente),
+        "revisao_preferencias": agente.revisao_preferencias,
     }
 
 
 def assinatura_opcoes(agente: Planejador) -> str:
-    dados = [agente.data.isoformat(), _codificar(_mostradas_persistiveis(agente)), agente.estado()]
+    dados = [agente.data.isoformat(), _codificar(_mostradas_persistiveis(agente)), agente.estado(),
+             agente.revisao_preferencias, assinatura_perfil(agente)]
     texto = json.dumps(dados, sort_keys=True, ensure_ascii=False, allow_nan=False)
+    return sha256(texto.encode("utf-8")).hexdigest()
+
+
+def assinatura_perfil(agente: Planejador) -> str:
+    preferencias = agente.preferencias()
+    perfil = {
+        "metas": agente.metas, "restricoes": agente.avaliador.restricoes,
+        "nao_gosta": agente.avaliador.nao_gosta, "nao_misturar": agente.avaliador.nao_misturar,
+        "regiao": agente.montador.regiao,
+        "ingredientes_excluidos": [pedido for pedido in preferencias["evitar"] if pedido["origem"] == "guardiao"],
+        "criterios_excluidos": preferencias["criterios_excluidos"],
+    }
+    texto = json.dumps(perfil, sort_keys=True, ensure_ascii=False, allow_nan=False)
     return sha256(texto.encode("utf-8")).hexdigest()
 
 
@@ -115,7 +131,7 @@ def restaurar_planejador(
     try:
         campos_obrigatorios = {"versao", "data", "variar", "rng", "bandit", "mostradas"}
         if not isinstance(estado, dict) or not campos_obrigatorios.issubset(estado) or (
-            set(estado) - campos_obrigatorios - {"refeicoes_por_dia"}
+            set(estado) - campos_obrigatorios - {"refeicoes_por_dia", "perfil", "revisao_preferencias"}
         ):
             raise ValueError("campos inválidos")
         if type(estado["versao"]) is not int or estado["versao"] != 1:
@@ -134,6 +150,13 @@ def restaurar_planejador(
         )
         if len(agente.refeicoes) != quantidade_refeicoes:
             raise ValueError("programação incompatível")
+        if "perfil" in estado and estado["perfil"] != assinatura_perfil(agente):
+            raise ValueError("perfil incompatível")
+        revisao = estado.get("revisao_preferencias", 0)
+        if type(revisao) is not int or revisao < 0:
+            raise ValueError("revisão de preferências inválida")
+        agente.revisao_preferencias = revisao
+        agente._snapshot_legado = "perfil" not in estado
         if agente.estado() != estado["bandit"]:
             raise ValueError("preferências incompatíveis")
         for matriz, vetor in agente.avaliador.bandit.modelos.values():
@@ -146,7 +169,10 @@ def restaurar_planejador(
             for refeicao, tabela in tabelas.items()
         ):
             raise ValueError("tabelas inválidas")
-        agente.estado_execucao.mostradas = tabelas
+        if "perfil" in estado:
+            agente.estado_execucao.mostradas = tabelas
+        elif tabelas:
+            agente.avisos.append("As opções de uma sessão antiga foram invalidadas; gere novas opções.")
         return agente
     except (KeyError, TypeError, ValueError, OverflowError, ValidationError) as erro:
         raise ValueError("Snapshot do Planejador inválido ou incompatível.") from erro

@@ -37,6 +37,8 @@ Uso:
 """
 from __future__ import annotations
 
+from .faixas_nutricionais import alvos_do_plano, faixas_do_plano
+
 # (constante, idade, altura_cm, peso_kg) — Tabela S-1, adultos de 19 anos ou mais
 EER_2023 = {
     ("M", "inativo"):     (753.07, -10.83, 6.50, 14.10),
@@ -179,8 +181,10 @@ def _calcular_metas_dia(
     energia_eer_kcal: float,
     energia_anjos_kcal: float,
     vegetariano: bool,
+    faixas: dict,
 ) -> dict:
     proteina_rda = 0.8 * peso_kg
+    alvo_carboidrato, alvo_gordura = alvos_do_plano(faixas)
     return {
         "energia_kcal": round(energia_kcal),
         "energia_por_metodo": {
@@ -195,15 +199,17 @@ def _calcular_metas_dia(
         },
         "carboidrato_g": {
             "rda": 130,
-            "min": round(max(130, 0.45 * energia_kcal / 4), 1),
-            "max": round(0.65 * energia_kcal / 4, 1),
-            "meta": round(max(130, ALVO_CARBOIDRATO * energia_kcal / 4), 1),
+            "min": round(max(130, faixas["carboidrato"][0] * energia_kcal / 4), 1),
+            "max": round(faixas["carboidrato"][1] * energia_kcal / 4, 1),
+            "meta": round(max(130, alvo_carboidrato * energia_kcal / 4), 1),
         },
         "gordura_g": {
-            "min": round(FAIXA_GORDURA[0] * energia_kcal / 9, 1),
-            "max": round(FAIXA_GORDURA[1] * energia_kcal / 9, 1),
-            "meta": round(ALVO_GORDURA * energia_kcal / 9, 1),
+            "min": round(faixas["gordura"][0] * energia_kcal / 9, 1),
+            "max": round(faixas["gordura"][1] * energia_kcal / 9, 1),
+            "meta": round(alvo_gordura * energia_kcal / 9, 1),
         },
+        "faixas_pct": {"carboidrato": [round(100 * v, 8) for v in faixas["carboidrato"]],
+                       "gordura": [round(100 * v, 8) for v in faixas["gordura"]], "proteina": [10, 35]},
         "fibra_g": round(14 * energia_kcal / 1000, 1),
         "ferro_mg": round(ferro_rda(sexo, idade, vegetariano), 1),
         "ferro_mg_max": FERRO_UL_MG,
@@ -272,6 +278,7 @@ def calcular_dri(
     pal: float | None = None,
     refeicoes_por_dia: int | None = None,
     vegetariano: bool = False,
+    faixas_pct: dict | None = None,
 ) -> dict:
     """Metas do dia e por refeição. Levanta ForaDoEscopo ou ValueError se o perfil não serve.
     metodo: "eer2023" com categoria de atividade; com PAL, "anjos" usa TMB × PAL exato."""
@@ -311,8 +318,12 @@ def calcular_dri(
         energia_eer_kcal=energia_eer_kcal,
         energia_anjos_kcal=energia_anjos_kcal,
         vegetariano=vegetariano,
+        faixas=faixas_do_plano(faixas_pct),
     )
     metas_refeicoes = _distribuir_por_refeicoes(metas_dia, energia_kcal, reparticao_ativa)
+    for metas_refeicao in metas_refeicoes.values():
+        metas_refeicao["faixas_pct"] = {macro: list(faixa) for macro, faixa in metas_dia["faixas_pct"].items()}
+        metas_refeicao["faixas_do_guardiao"] = bool(faixas_pct)
     avisos, fonte, referencias = _gerar_avisos_e_referencias(
         classificacao_imc=classificacao_imc,
         metodo=metodo_escolhido,

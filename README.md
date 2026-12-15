@@ -7,20 +7,22 @@ módulos iniciais de recomendação alimentar, além de estruturas para capacida
 
 ## Estrutura
 
-| Pasta                            | Responsabilidade                                                           | Estado                                    |
-| -------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------- |
-| `apps/web`                       | Interface e backend Next.js, Drizzle e testes                              | Implementado                              |
-| [`apps/api`](apps/api/README.md) | API Django REST Framework para contas, catálogo, questionário e Planejador | Implementado                              |
-| `apps/ai-worker`                 | Execução assíncrona e jobs                                                 | Somente documentação                      |
-| `packages/agents`                | Planejador Python e conversa LLM importados pelo Django; exemplos isolados | API implementada; web ainda não integrado |
-| `packages/neural`                | Treinamento e inferência de afinidade                                      | Somente documentação                      |
-| `packages/ai-client`             | Cliente TypeScript gerado da API                                           | Somente documentação                      |
-| `contracts`                      | Contratos OpenAPI e eventos                                                | Somente documentação                      |
-| `infra`                          | Inicialização, Docker, Compose e configuração operacional                  | Implementado para o stack atual           |
+| Pasta                            | Responsabilidade                                                                | Estado                                    |
+| -------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------- |
+| `apps/web`                       | Interface e backend Next.js, Drizzle e testes                                   | Implementado                              |
+| [`apps/api`](apps/api/README.md) | API Django REST Framework para contas, catálogo, questionário e Planejador      | Implementado                              |
+| `apps/ai-worker`                 | Execução assíncrona e jobs                                                      | Somente documentação                      |
+| `packages/agents`                | Planejador, Guardião/políticas, Nutripédia opcional e conversa Python no Django | API implementada; web ainda não integrado |
+| `packages/ai-client`             | Cliente TypeScript gerado da API                                                | Somente documentação                      |
+| `contracts`                      | Contratos OpenAPI e eventos                                                     | Somente documentação                      |
+| `infra`                          | Inicialização, Docker, Compose e configuração operacional                       | Implementado para o stack atual           |
 
 Consulte [a arquitetura](docs/architecture.md), o [guia de infraestrutura](infra/README.md)
 e os README.md de cada pasta. Toda inicialização de serviços deve ser centralizada em
 `infra/`; consulte o guia antes de adicionar novos componentes.
+A [matriz Guardião/RAG](docs/migration-guardiao.md) registra a migração, decisões,
+testes e a integridade dos conteúdos de origem. Regras alimentares são aplicadas
+em código; sugestões de modelo não substituem políticas aprovadas no servidor.
 As telas do protótipo estão implementadas com dados locais demonstrativos: onboarding,
 calendário, edição de perfil e revisões de propostas. Não há integração de IA ou
 validação clínica. Veja [a arquitetura frontend e os cenários mockados](docs/frontend-demo.md).

@@ -1,0 +1,24 @@
+{
+  "data_nascimento": "1990-01-01",
+  "regiao": "Sudeste",
+  "altura_cm": 165,
+  "peso_kg": 62,
+  "sexo_biologico": "F",
+  "atividade_pal": "1.70",
+  "estilo_alimentar": "onivora",
+  "alergias": [
+    "Amendoim"
+  ],
+  "intolerancias": [],
+  "condicoes_saude": [
+    "Diabetes tipo 2 / pré-diabetes",
+    "Refluxo (DRGE)"
+  ],
+  "refeicoes": [
+    "cafe_da_manha",
+    "lanche_da_manha",
+    "almoco",
+    "lanche_da_tarde",
+    "jantar"
+  ]
+}

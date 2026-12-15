@@ -2,7 +2,7 @@
 
 ## Estado atual e destino
 
-O monorepo contém o web-app Next.js em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo, questionários e sessões do Planejador. `packages/agents/agent-planejador` implementa o motor determinístico, suas ferramentas nutricionais, ML clássico e conversa LLM opcional. O Django importa o pacote diretamente, fornece o catálogo PostgreSQL e persiste as sessões cifradas. O conteúdo anterior (Nutripédia RAG e protótipos) permanece isolado em `packages/agents/example`. O catálogo CSV acompanha o pacote para uso local; o transporte Django usa o banco provisionado. A integração do agente ao web-app e o worker continuam futuros; não há validação clínica.
+O monorepo contém o web-app Next.js em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo, questionários e sessões do Planejador. `packages/agents/agent-planejador` implementa o motor determinístico, suas ferramentas nutricionais, ML clássico e conversa LLM opcional. O Django importa o pacote diretamente, fornece o catálogo PostgreSQL e persiste as sessões cifradas. `packages/agents/agent-guardiao` reúne análise do cadastro, políticas e Nutripédia opcional. Os protótipos removidos permanecem no arquivo histórico da migração. O catálogo CSV acompanha o pacote para uso local; o transporte Django usa o banco provisionado. A integração do agente ao web-app e o worker continuam futuros; não há validação clínica.
 
 ```text
 apps/
@@ -12,8 +12,7 @@ apps/
 packages/
   agents/
     agent-planejador/  Planejador, ferramentas, estado, memória e CLI
-    example/           Nutripédia e conteúdo anterior isolado
-  neural/       Features, treinamento, inferência e avaliação
+    agent-guardiao/    Guardião, políticas, fichas e Nutripédia RAG opcional
   ai-client/    Futuro cliente TypeScript gerado
 contracts/      Futuro OpenAPI exportado e contratos de eventos
 infra/          Inicialização, Compose, Dockerfiles, ambiente local e bootstrap
@@ -91,10 +90,26 @@ Escolhas, trocas e mudança de dia propostas pelo modelo só são executadas ap�
 para consumidores confiáveis, sem depender da conversa.
 O namespace `ratatouille_agents_example` não é importado pelo agente principal.
 
+O cadastro Django usa `guardiao_api.analisar_cadastro` e o adaptador interno
+`integracao.entrada_planejador_do_guardiao` para produzir o contrato canônico do
+Planejador. Aprovação e fichas são carregadas no servidor. RAG e extração são
+opt-in; consultas usam categoria e declaração, sem nome, medidas ou cadastro
+completo. Fontes e IDs válidos não autorizam regras de saúde novas. Somente
+políticas aprovadas no servidor permitem executá-las. As fichas históricas
+continuam sem revisão nutricional. Consulte a [matriz](migration-guardiao.md).
+
+Exclusões valem na montagem, avaliação e substituição. Faixas obrigatórias são
+intersectadas e verificadas após ajustar porções, sem relaxamento. Evitar alimento
+é um veto; ver menos é uma penalidade limitada. Mudar preferências invalida opções
+e confirmações anteriores e fica registrado no snapshot. Snapshots novos vinculam
+o perfil por hash; legados sem vínculo invalidam opções ao restaurar. Alterar
+restrições do perfil Django invalida sessões e impede operar dias antigos. Trava
+por titular e versões protegem gravações contra alterações de perfil concorrentes.
+
 Aplicações se
 comunicam por HTTP ou fila. Pacotes Python são dependências instaláveis explícitas;
 TypeScript não importa arquivos Python. API e worker conectam as implementações às
-interfaces dos pacotes. `neural` não depende de `agents`, Django ou Next.js.
+interfaces dos pacotes. Um futuro pacote neural será independente de `agents`, Django e Next.js.
 
 A API de planejamento recebe um perfil explícito validado. Ela não possui
 credencial para decifrar respostas do questionário e não sincroniza o cadastro
@@ -146,10 +161,10 @@ Minimizar dados pessoais enviados aos modelos e evitar registrá-los em logs.
 ## Ferramentas e contratos futuros
 
 pnpm administra o workspace TypeScript. `packages/agents/agent-planejador` possui
-`pyproject.toml` e `uv.lock`; o pacote isolado `packages/agents/example` possui seu
-próprio `pyproject.toml`. A imagem Django instala o Planejador como dependência
-Python local, incluindo o extra LLM. Ambientes locais da API devem instalar o
-mesmo pacote; não há dependência de `packages/recommendation`.
+`pyproject.toml` e `uv.lock`; `packages/agents/agent-guardiao` possui seu próprio
+`pyproject.toml`. A imagem Django instala ambos como dependências Python locais,
+incluindo o extra LLM. Ambientes locais da API devem instalar os mesmos pacotes;
+não há dependência de `packages/recommendation`.
 
 Os schemas da API serão a origem do OpenAPI em `contracts/`, do qual será gerado o
 cliente em `packages/ai-client`. A CI deverá detectar divergências. Fila e worker

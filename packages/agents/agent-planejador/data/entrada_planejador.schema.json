@@ -15,7 +15,14 @@
       "type": "object",
       "description": "Dados para a calculadora de metas (energia, proteína, fibra, sódio).",
       "required": ["sexo", "idade", "altura_cm", "peso_kg"],
-      "anyOf": [{ "required": ["atividade"] }, { "required": ["pal"] }],
+      "anyOf": [
+        {
+          "required": ["atividade"]
+        },
+        {
+          "required": ["pal"]
+        }
+      ],
       "additionalProperties": false,
       "properties": {
         "sexo": {
@@ -85,9 +92,14 @@
         {
           "minItems": 3,
           "maxItems": 3,
-          "items": { "enum": ["cafe_da_manha", "almoco", "jantar"] }
+          "items": {
+            "enum": ["cafe_da_manha", "almoco", "jantar"]
+          }
         },
-        { "minItems": 5, "maxItems": 5 }
+        {
+          "minItems": 5,
+          "maxItems": 5
+        }
       ],
       "description": "As 3 principais ou as 5 refeições, em qualquer ordem. Substitui refeicoes_por_dia."
     },
@@ -95,7 +107,7 @@
       "type": "array",
       "uniqueItems": true,
       "default": [],
-      "description": "Cada nome tira um tipo de alimento antes de montar o prato. vegetariano: sem carnes nem peixes; vegano: sem nenhum produto de origem animal; pescetariano: sem carnes e aves; peixe pode; sem_lactose: sem leite e derivados; alergia_leite: exclui sinais de leite ou derivados e itens sem informação de alérgeno de leite; alergia_ovo: sem ovo; celiaco: sem glúten (trigo, aveia, cevada, centeio); alergia_amendoim: sem amendoim; alergia_castanhas: sem castanhas e nozes; alergia_soja: sem soja; alergia_peixe: sem peixe; alergia_crustaceos: sem crustáceos; sem_carne_vermelha: sem boi, porco, carneiro, cabrito e embutidos; sem_carne_bovina: sem carne de boi; sem_porco: sem porco e derivados (bacon, presunto, mortadela, linguiça...); sem_frutos_do_mar: sem crustáceos e moluscos; sem_peixe_sem_escama: sem cação, bagre, enguia, pintado...; sem_sangue: sem preparações com sangue (molho pardo, chouriço, sarapatel); sem_alcool: sem preparações com bebida alcoólica (vinagre pode).",
+      "description": "Cada nome tira um tipo de alimento antes de montar o prato. vegetariano: sem carnes nem peixes; vegano: sem nenhum produto de origem animal; pescetariano: sem carnes e aves; peixe pode; sem_lactose: sem leite e derivados; sem_ovo: sem ovos por escolha alimentar; alergia_ovo: sem ovos por alergia; alergia_leite: sem leite e derivados por alergia; alergia_gergelim: sem gergelim; alergia_trigo, alergia_centeio, alergia_cevada e alergia_aveia: sem o cereal indicado; celiaco: sem glúten (trigo, aveia, cevada, centeio); alergia_amendoim: sem amendoim; alergia_castanhas: sem castanhas e nozes; alergia_soja: sem soja; alergia_peixe: sem peixe; alergia_crustaceos: sem crustáceos; sem_carne_vermelha: sem boi, porco, carneiro, cabrito e embutidos; sem_carne_bovina: sem carne de boi; sem_porco: sem porco e derivados (bacon, presunto, mortadela, linguiça...); sem_frutos_do_mar: sem crustáceos e moluscos; sem_peixe_sem_escama: sem cação, bagre, enguia, pintado...; sem_sangue: sem preparações com sangue (molho pardo, chouriço, sarapatel); sem_alcool: sem preparações com bebida alcoólica (vinagre pode).",
       "items": {
         "enum": [
           "vegetariano",
@@ -104,6 +116,12 @@
           "sem_lactose",
           "alergia_leite",
           "alergia_ovo",
+          "sem_ovo",
+          "alergia_gergelim",
+          "alergia_trigo",
+          "alergia_centeio",
+          "alergia_cevada",
+          "alergia_aveia",
           "celiaco",
           "alergia_amendoim",
           "alergia_castanhas",
@@ -151,6 +169,109 @@
         "type": "string"
       },
       "description": "O que o roteador entendeu mas não vira regra verificável pelos dados (abate, certificação, contaminação cruzada, intervalo entre refeições). O app mostra; o Montador não usa."
+    },
+    "ingredientes_excluidos": {
+      "type": "array",
+      "maxItems": 30,
+      "description": "Alimentos que o Guardião manda tirar (ex.: orientação de uma ficha revisada). Saem como uma restrição: no Montador, no Avaliador e nas trocas. Só o termo dado é usado; o Planejador não expande categorias.",
+      "items": {
+        "type": "object",
+        "required": ["identificador"],
+        "properties": {
+          "identificador": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 40,
+            "description": "Nome do alimento, como aparece na TBCA (ex.: limão)."
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "fonte": {
+            "type": "string"
+          },
+          "relacao": {
+            "type": "string"
+          },
+          "proveniencia": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "criterios_excluidos": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Critérios que o Guardião manda tirar (excluir_criterios das fichas). Só os que o Planejador sabe conferir em cada alimento.",
+      "items": {
+        "type": "object",
+        "required": ["criterio"],
+        "properties": {
+          "criterio": {
+            "enum": ["frituras", "ultraprocessados", "embutidos"]
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "fonte": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "faixas_macro": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Faixas de carboidrato e gordura das fichas revisadas, uma por ficha, em % da energia. O Planejador usa a interseção de todas; interseção vazia ou faixa fora da AMDR (carboidrato 45–65%, gordura 20–35%) recusa a entrada. revisado_por documenta proveniência; não confere autorização clínica nem substitui políticas aprovadas no servidor.",
+      "items": {
+        "type": "object",
+        "required": ["revisado_por"],
+        "anyOf": [
+          {
+            "required": ["carboidrato_pct"]
+          },
+          {
+            "required": ["gordura_pct"]
+          }
+        ],
+        "properties": {
+          "carboidrato_pct": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[mínimo, máximo] em % da energia"
+          },
+          "gordura_pct": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "[mínimo, máximo] em % da energia"
+          },
+          "revisado_por": {
+            "type": "string",
+            "minLength": 1
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "fonte": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "examples": [

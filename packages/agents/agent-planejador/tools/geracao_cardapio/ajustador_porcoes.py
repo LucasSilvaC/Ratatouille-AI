@@ -25,6 +25,31 @@ PESO_PORCAO = 0.1
 MIN_COMBINACOES = 20
 
 
+def faixas_macro(metas):
+    if not metas.get("faixas_do_guardiao"):
+        return dict(FAIXAS_MACRO)
+    campos = {"proteina_g": ("proteina", 4), "carboidrato_total_g": ("carboidrato", 4),
+              "lipidios_g": ("gordura", 9)}
+    return {
+        nutriente: (*[float(v) / 100 for v in metas["faixas_pct"][macro]], kcal)
+        for nutriente, (macro, kcal) in campos.items()
+    }
+
+
+def motivo_faixas_obrigatorias(linha, metas):
+    if not metas.get("faixas_do_guardiao"):
+        return None
+    energia = float(linha["energia_kcal"])
+    if not np.isfinite(energia) or energia <= 0:
+        return "energia inválida para verificar faixas obrigatórias"
+    rotulos = {"proteina_g": "proteína", "carboidrato_total_g": "carboidrato", "lipidios_g": "gordura"}
+    for nutriente, (minimo, maximo, kcal) in faixas_macro(metas).items():
+        fracao = kcal * float(linha[nutriente]) / energia
+        if not np.isfinite(fracao) or not minimo - 1e-9 <= fracao <= maximo + 1e-9:
+            return f"{rotulos[nutriente]} fora da faixa obrigatória ({100 * minimo:g}–{100 * maximo:g}%)"
+    return None
+
+
 def obter_proteina_minima(metas: Mapping[str, float]) -> float:
     """Mínimo de proteína da refeição pela DRI (usa a meta se proteina_g_min não existir)."""
     return float(metas.get("proteina_g_min", metas["proteina_g"]))
@@ -59,11 +84,11 @@ def calcular_intervalo_carboidrato(
     faixas: dict[str, tuple[float, float]] = {"proteina_g": (min_proteina, np.inf)}
     if "sodio_mg_max" in metas:
         faixas["sodio_mg"] = (-np.inf, SODIO_VETO * float(metas["sodio_mg_max"]))
-    if aplicar_faixas_macros:
+    if aplicar_faixas_macros or metas.get("faixas_do_guardiao"):
         faixas.update(
             {
                 nutriente: (frac_min * meta_energia / kcal_por_g, frac_max * meta_energia / kcal_por_g)
-                for nutriente, (frac_min, frac_max, kcal_por_g) in FAIXAS_MACRO.items()
+                for nutriente, (frac_min, frac_max, kcal_por_g) in faixas_macro(metas).items()
             }
         )
         faixas["proteina_g"] = (max(min_proteina, faixas["proteina_g"][0]), faixas["proteina_g"][1])
@@ -124,10 +149,11 @@ def verificar_faixas_nutricionais(
     aprovadas = np.abs(energia_total / metas["energia_kcal"] - 1) <= ENERGIA_TOLERANCIA
     aprovadas &= totais["proteina_g"] >= (1.0 - TOLERANCIA) * obter_proteina_minima(metas)
 
-    if aplicar_faixas_macros:
-        for nutriente, (frac_min, frac_max, kcal_por_g) in FAIXAS_MACRO.items():
+    if aplicar_faixas_macros or metas.get("faixas_do_guardiao"):
+        tolerancia = 1e-9 if metas.get("faixas_do_guardiao") else TOLERANCIA
+        for nutriente, (frac_min, frac_max, kcal_por_g) in faixas_macro(metas).items():
             fracao = kcal_por_g * totais[nutriente] / energia_total
-            aprovadas &= (fracao >= frac_min - TOLERANCIA) & (fracao <= frac_max + TOLERANCIA)
+            aprovadas &= (fracao >= frac_min - tolerancia) & (fracao <= frac_max + tolerancia)
 
     if gramas_flv is not None:
         minimo_flv = FLV_DIA_G * float(metas.get("fracao", 0.3))
@@ -163,7 +189,7 @@ def ajustar_porcoes_lote(
             grupos, porcoes, nutrientes_por_100g, metas, aplicar_faixas_macros=aplicar_macros
         )
         viavel = flv_viavel & (limite_inf <= limite_sup)
-        if viavel.sum() >= min(MIN_COMBINACOES, n_total):
+        if metas.get("faixas_do_guardiao") or viavel.sum() >= min(MIN_COMBINACOES, n_total):
             break
     else:
         nivel_restricoes = 3

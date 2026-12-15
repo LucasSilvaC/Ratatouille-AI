@@ -4,8 +4,9 @@ O agente principal é o **Planejador**, migrado de `packages/recommendation`.
 Executa ferramentas nutricionais e ML clássico local (LinUCB e SOM), com uma
 camada LLM opcional também em Python. Motor e conversa ficam neste pacote;
 a API HTTP fica em `apps/api`, no Django REST Framework.
-A Nutripédia e todo o conteúdo anterior estão isolados em
-[`../example/`](../example/README.md), como outro pacote Python.
+Guardião e Nutripédia ficam em
+[`../agent-guardiao/`](../agent-guardiao/README.md). O conteúdo legado removido
+está preservado no [arquivo histórico](../../../docs/archive/README.md).
 
 ## Estrutura
 
@@ -188,10 +189,11 @@ prioriza a cauda da POF e limita normalmente a diversidade a um item de proteín
 ou leguminosa; se faltar núcleo, completa com outros itens permitidos de diversidade.
 
 As ferramentas são `metas`, `dia`, `opcoes`, `escolher`, `substitutos`, `trocar`,
-`estado`, `explicar` e `novo_dia`. `executor.ferramentas()` fornece os contratos independentes
+`estado`, `explicar`, `novo_dia`, `evitar_alimento`, `preferir_menos`, `preferencias`
+e `metas_macro`. `executor.ferramentas()` fornece os contratos independentes
 de provedor. Escolha e troca exigem opções já exibidas na mesma sessão;
-`novo_dia` limpa essas opções e preserva o aprendizado. `estado` contém somente
-LinUCB, sem perfil, catálogo, opções exibidas ou gerador aleatório.
+`novo_dia` limpa essas opções e preserva o aprendizado. `estado` contém LinUCB e
+preferências explícitas, sem perfil, catálogo, opções exibidas ou gerador aleatório.
 Os métodos Python originais continuam disponíveis, inclusive `explicar`.
 
 Nenhuma restrição pode ser desativada pelos argumentos das ferramentas. Quando
@@ -242,6 +244,24 @@ Uma nova chamada a `responder` cancela a proposta anterior. No terminal, use
 `confirmar <id>` após conferir a ação mostrada. Ações diretas do executor ou da
 fachada continuam sob responsabilidade do consumidor confiável.
 
+`evitar_alimento({"termo": "limão"})` cria um veto e `preferir_menos` aplica uma
+penalidade limitada, preservando as restrições obrigatórias. Essas ferramentas
+também exigem confirmação externa na conversa. Ambas invalidam opções e propostas
+anteriores. `preferencias` consulta os pedidos ativos; `metas_macro` mostra faixas
+e suas proveniências. O estado exportado inclui preferências explícitas quando
+presentes, além do aprendizado LinUCB. O snapshot completo inclui a revisão das
+preferências e vincula o perfil por hash; snapshots legados sem esse vínculo
+invalidam opções com aviso ao restaurar.
+
+O perfil aceita `ingredientes_excluidos`, `criterios_excluidos` (frituras,
+ultraprocessados e embutidos) e `faixas_macro` de fichas aprovadas no servidor.
+Essas regras são aplicadas antes e depois da montagem e nas trocas. Faixas
+obrigatórias não são relaxadas; interseções incompatíveis recusam a entrada.
+`revisado_por` registra proveniência e não confere autorização. O Django impõe
+políticas do perfil no servidor, independentemente dos campos enviados pelo
+cliente. `sem_ovo` representa escolha alimentar e `alergia_ovo` continua uma
+restrição de alergia com exigência de informações compatíveis do catálogo.
+
 O histórico mantém até 10 turnos e 120.000 caracteres JSON, configuráveis por
 `max_turnos` e `max_caracteres`. Remove turnos completos e preserva as instruções
 iniciais. Se um único turno exceder o limite, retorna `limite_atingido=True` e
@@ -273,15 +293,17 @@ Use a mesma `--data-inicio 2026-12-01` e `--dias 7` nas duas coletas. Depois exe
 esse segundo modo requer `matplotlib` no ambiente. Ambos os comandos são precedidos
 por `python packages/agents/agent-planejador/` quando executados pela raiz.
 
-## Exemplos anteriores
+## Guardião e Nutripédia
 
-Para usar a Nutripédia, instale separadamente `packages/agents/example[rag,dev]`.
-Ela usa o namespace `ratatouille_agents_example` e o comando `nutripedia-example`.
-Sem o extra `rag`, seus testes unitários não exigem Gemini nem PyTorch:
+O pacote `packages/agents/agent-guardiao` contém a Nutripédia atual e suas políticas.
+Os testes determinísticos não exigem Gemini nem PyTorch:
 
 ```powershell
-python -m pip install -e "packages/agents/example[dev]"
-python -m pytest packages/agents/example/tests
+python -m pip install -e "packages/agents/agent-guardiao[dev,evaluation]"
+python -m pytest packages/agents/agent-guardiao/tests
 ```
 
-As configurações e chaves continuam em `infra/.env`; nenhum segundo `.env` é criado.
+Para consulta real, instale também os extras `rag,llm` e configure somente
+`infra/.env`, conforme o [guia central](../../../infra/README.md).
+O antigo pacote `example` não integra o runtime; seus artefatos relevantes estão
+preservados no [arquivo histórico](../../../docs/archive/README.md).

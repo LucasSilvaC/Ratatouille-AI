@@ -80,17 +80,18 @@ da falha no runtime. Não apague volumes para corrigir esse erro.
 
 O Planejador fica em `packages/agents/agent-planejador`, com biblioteca Python e
 CLI local. A API HTTP usa o Django existente em `apps/api`; não há serviço de IA
-separado. A integração do agente ao web-app continua planejada. A Nutripédia está
-isolada em `packages/agents/example`.
+separado. A integração do agente ao web-app continua planejada. Guardião e
+Nutripédia ficam em `packages/agents/agent-guardiao`; `docs/archive/` preserva os protótipos.
 
 ### Planejador Django e conversa local
 
-A imagem Django instala o Planejador e o extra `[llm]`. Para desenvolver na
+A imagem Django instala Planejador e Guardião com o extra `[llm]`. Para desenvolver na
 máquina, instale no mesmo ambiente Python da API, a partir da raiz:
 
 ```powershell
 apps/api/env/Scripts/python.exe -m pip install -r apps/api/requirements.txt
 apps/api/env/Scripts/python.exe -m pip install -e "packages/agents/agent-planejador[dev,llm]"
+apps/api/env/Scripts/python.exe -m pip install -e "packages/agents/agent-guardiao[dev,llm]"
 ```
 
 Execute as migrações e `seed_catalog` conforme o [guia Django](../apps/api/README.md).
@@ -113,6 +114,21 @@ de 420 segundos para acomodar até quatro passos do provedor; uma chamada LLM
 ocupa um worker durante a execução. A versão é comparada atomicamente ao salvar;
 mensagens simultâneas podem gerar custo antes do conflito `409`. Serialize os
 pedidos por sessão no consumidor. Fila e worker permanecem futuros.
+
+O Guardião usa políticas versionadas somente no servidor. Sugestões de modelo,
+citações e `revisado_por` do cliente não autorizam regras de saúde. Para RAG
+opcional, configure `GUARDIAO_RAG_HABILITADO=true` e `GEMINI_API_KEY` em `infra/.env`;
+reconstrua a imagem `api` para instalar o extra `[rag]`, que inclui PyTorch.
+Na instalação local, instale `packages/agents/agent-guardiao[rag,llm]`.
+`GUARDIAO_EXTRACAO_HABILITADA=true` habilita sugestões estruturadas com
+`OPENAI_API_KEY`, mantendo a aprovação determinística no servidor.
+No Compose, PDFs e índice ficam no volume em `/data/nutripedia`; as fichas vêm
+do pacote versionado. Localmente, `NUTRIPEDIA_DADOS` escolhe a pasta gravável.
+`RATATOUILLE_MATRIZ_POLITICAS` e `RATATOUILLE_FICHAS_DIR` permitem caminhos locais
+administrados pelo servidor; não são campos de requisição HTTP. No container,
+substituições exigem montagem explícita de arquivos confiáveis em um override
+de Compose. Ausência de dependência/chave retorna indisponibilidade; falhas de
+consulta necessárias não autorizam o planejamento.
 
 A CLI continua independente de HTTP e requer um catálogo CSV compatível:
 

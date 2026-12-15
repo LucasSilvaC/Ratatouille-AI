@@ -13,6 +13,7 @@ Django na máquina com o PostgreSQL do Compose, use Python 3.14 e execute pela r
 python -m venv apps/api/env
 apps/api/env/Scripts/python.exe -m pip install -r apps/api/requirements.txt
 apps/api/env/Scripts/python.exe -m pip install -e "packages/agents/agent-planejador[llm]"
+apps/api/env/Scripts/python.exe -m pip install -e "packages/agents/agent-guardiao[llm]"
 ```
 
 Para gravar respostas, configure o ARN e a chave pública em
@@ -117,6 +118,14 @@ Exiba sempre os dados e avisos canônicos, independentemente do texto da LLM.
 Operações diretas que mudam as opções ou preferências reiniciam o contexto da
 conversa e cancelam propostas anteriores. Consultas de metas, estado, explicação
 e substitutos preservam a proposta pendente.
+As ferramentas `evitar_alimento` e `preferir_menos` recebem `termo` e persistem
+pedidos na sessão cifrada. Na conversa, também exigem confirmação externa.
+`preferencias` e `metas_macro` consultam o estado canônico. Alterações de
+preferência cancelam opções e confirmações anteriores; elas preservam os vetos
+obrigatórios do perfil.
+Na sessão ativa do perfil, esses pedidos também atualizam as preferências
+persistidas usadas na geração dos próximos dias e invalidam os dias anteriores.
+Sessões explícitas independentes mantêm preferências no próprio snapshot.
 
 Sessões expiram após 24 horas, com até três sessões ativas por titular. Snapshots
 JSON versionados preservam o catálogo usado na criação, o perfil, as opções,
@@ -148,7 +157,53 @@ Confirmar uma ação já proposta não requer nova chamada à OpenAI nem a flag 
 
 A entrada é um perfil explícito, validado para essa sessão. O cadastro alimentar
 cifrado não é decifrado nem sincronizado automaticamente. Integração com o web-app,
-Guardião clínico e worker continuam futuras. Alterar restrições requer nova sessão.
+worker e validação clínica continuam futuras. Quando há um perfil persistido do
+titular, seu bloqueio prevalece e seus vetos, exclusões e faixas obrigatórias são
+combinados com a entrada explícita. Uma entrada enviada pelo cliente não representa
+aprovação clínica. Sem perfil persistido, a rota explícita mantém o contrato
+determinístico anterior.
+
+### Cadastro, Guardião e planos diários
+
+`PUT /api/planejador/perfil/` recebe o cadastro tipado existente, `nao_misturar`,
+`metodo` e `versao` opcional. A aplicação adapta os IDs e unidades do cadastro ao
+pacote `ratatouille_agents.agents.guardiao`, calcula a avaliação no servidor e
+produz a entrada canônica do Planejador. Não recebe `ResultadoGuardiao`, aprovação
+ou `revisado_por` do cliente. O questionário cifrado permanece separado.
+
+A matriz versionada no pacote Guardião é a autoridade para condições de saúde;
+somente linhas aprovadas no servidor podem habilitar atendimento. Sugestões,
+citações e IDs válidos da LLM continuam pendentes de avaliação. Vetos e evidência
+inconclusiva impedem o planejamento. `avaliacao.status_guardiao` conserva o estado
+do Guardião; `PENDENTE` e `NAO_PERMITIDO` correspondem a `BLOQUEIA` e deixam
+`entrada`/`metas` nulas. `COM_CUIDADOS` corresponde a `PARCIAL`.
+As fontes e sugestões ficam em `avaliacao.guardiao`, separadas das regras
+executáveis. As listas `itens`, `avisos`, `motivos` e `pendencias` continuam
+disponíveis para apresentação.
+
+As rotas `GET /api/planejador/perfil/`, `POST /api/planejador/dias/gerar/`,
+`GET /api/planejador/dias/?inicio=AAAA-MM-DD&fim=AAAA-MM-DD` e as operações do
+dia em `/api/planejador/dias/{data}/` reutilizam titularidade, cifragem e controle
+de versão. A geração aceita de um a 14 dias. Alterações de restrições, exclusões
+ou faixas invalidam todas as sessões anteriores do titular e marcam os dias com
+`precisa_revalidacao`. Escolhas, trocas e consulta de substitutos de um dia antigo
+retornam `409` até a regeneração. A primeira gravação de perfil também invalida
+sessões explícitas anteriores. Alterações concorrentes de perfil impedem gravar
+sessões ou planos calculados com a versão anterior.
+O perfil registra o hash da matriz e das fichas do servidor. Alterá-las impede
+reutilizar a análise antiga: operações retornam `409` até reenviar o cadastro
+por `PUT /api/planejador/perfil/` e regenerar os dias. Perfis legados sem hash
+também precisam dessa reavaliação. O cliente não escolhe esse hash.
+
+A Nutripédia é opcional: configure `GUARDIAO_RAG_HABILITADO=true` e a chave Gemini
+somente em `infra/.env`, com as dependências opcionais RAG do pacote Guardião.
+`GUARDIAO_EXTRACAO_HABILITADA=true` ativa a extração estruturada com OpenAI quando
+o RAG está ativo. O provedor recebe apenas a categoria, declaração e fontes
+necessárias; nome, nascimento, peso e o cadastro completo não são enviados.
+Por padrão ambos os recursos estão desativados. Falha na inicialização do RAG
+habilitado retorna `503`; falhas de consulta ou extração mantêm avisos e não
+liberam declarações sem política aprovada. Uma declaração que exige análise
+permanece pendente até revisão. Essas chamadas ocorrem fora de transações de banco.
 
 - [Swagger](http://127.0.0.1:8000/api/swagger/) para ver e testar os endpoints.
 - [Esquema OpenAPI](http://127.0.0.1:8000/api/schema/) para consultar o contrato em formato estruturado.

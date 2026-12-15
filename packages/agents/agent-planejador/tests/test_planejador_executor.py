@@ -84,6 +84,7 @@ def test_schemas_sao_validos_e_catalogo_nao_altera_contratos_internos():
     ferramentas = listar_ferramentas()
     assert {item["name"] for item in ferramentas} == {
         "metas", "dia", "opcoes", "escolher", "substitutos", "trocar", "estado", "explicar", "novo_dia",
+        "evitar_alimento", "preferir_menos", "preferencias", "metas_macro",
     }
     for ferramenta in ferramentas:
         Draft202012Validator.check_schema(ferramenta["parameters"])

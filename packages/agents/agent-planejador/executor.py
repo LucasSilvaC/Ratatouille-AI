@@ -33,6 +33,10 @@ class ExecutorPlanejador:
             "estado": agente.estado,
             "explicar": self._explicar,
             "novo_dia": agente.novo_dia,
+            "evitar_alimento": agente.evitar_alimento,
+            "preferir_menos": agente.preferir_menos,
+            "preferencias": agente.preferencias,
+            "metas_macro": agente.metas_macro,
         }
 
     def ferramentas(self) -> list[dict]:

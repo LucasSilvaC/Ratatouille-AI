@@ -7,6 +7,11 @@ COPY apps/api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY packages/agents/agent-planejador /opt/agent-planejador
 RUN pip install --no-cache-dir "/opt/agent-planejador[llm]"
+COPY packages/agents/agent-guardiao /opt/agent-guardiao
+ARG GUARDIAO_RAG=false
+RUN if [ "$GUARDIAO_RAG" = "true" ]; then \
+      pip install --no-cache-dir "/opt/agent-guardiao[llm,rag]"; \
+    else pip install --no-cache-dir "/opt/agent-guardiao[llm]"; fi
 COPY apps/api/manage.py .
 COPY apps/api/apps ./apps
 COPY apps/api/project ./project

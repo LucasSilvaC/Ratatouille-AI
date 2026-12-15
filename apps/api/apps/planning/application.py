@@ -20,7 +20,8 @@ from ratatouille_agents.agents.planejador.tools.regras_nutricionais.classificado
 
 from ..foods.despensa import carregar_despensa
 from .errors import ConflitoSessao, EntradaInvalida, PlanejadorIndisponivel, SessaoNaoEncontrada
-from .repositories import DjangoSessaoRepository
+from .repositories import DjangoPerfilRepository, DjangoSessaoRepository
+from .policies import validar_politicas_perfil
 
 
 def criar_modelo():
@@ -43,12 +44,30 @@ class PlanejamentoService:
         self._modelo_factory = modelo_factory or criar_modelo
         self._catalogo_loader = catalogo_loader or carregar_despensa
         self._sessoes = DjangoSessaoRepository()
+        self._perfis = DjangoPerfilRepository()
 
     def criar(self, owner_id, entrada, data=None):
         try:
             validar_entrada_planejador(entrada)
         except (ValidationError, ValueError, TypeError):
             raise EntradaInvalida() from None
+        perfil = self._perfis.obter_opcional(owner_id)
+        perfil_versao = perfil[0].versao if perfil is not None else 0
+        if perfil is not None:
+            if perfil[0].status_guardiao == "BLOQUEIA" or not perfil[1].get("entrada"):
+                raise EntradaInvalida()
+            validar_politicas_perfil(perfil[1])
+            entrada = {**entrada}
+            for campo in (
+                "restricoes", "ingredientes_excluidos", "criterios_excluidos", "faixas_macro",
+                "nao_misturar", "nao_gosta", "avisos",
+            ):
+                valores = list(entrada.get(campo, []))
+                for valor in perfil[1]["entrada"].get(campo, []):
+                    if valor not in valores:
+                        valores.append(valor)
+                if valores:
+                    entrada[campo] = valores
         try:
             catalogo = pd.DataFrame(self._catalogo_loader())
             if catalogo.empty:
@@ -56,7 +75,10 @@ class PlanejamentoService:
         except (ValueError, OSError):
             raise PlanejadorIndisponivel() from None
         try:
-            agente = Planejador.da_entrada(entrada, despensa=catalogo, data=data, chave_pessoa=str(owner_id))
+            agente = Planejador.da_entrada(
+                entrada, despensa=catalogo, data=data, chave_pessoa=str(owner_id),
+                estado_bandit=perfil[1].get("estado_bandit") if perfil is not None else None,
+            )
         except (ValidationError, ValueError, TypeError):
             raise EntradaInvalida() from None
         payload = {
@@ -64,7 +86,9 @@ class PlanejamentoService:
             "catalogo": json.loads(para_json(catalogo.astype(object).where(catalogo.notna(), None).to_dict("records"))),
             "motor": exportar_planejador(agente), "conversa": None,
         }
-        registro = self._sessoes.criar(owner_id, payload)
+        if perfil is not None:
+            validar_politicas_perfil(perfil[1])
+        registro = self._sessoes.criar(owner_id, payload, perfil_versao=perfil_versao)
         return self._metadados(registro, payload)
 
     def consultar(self, owner_id, sessao_id):
@@ -79,7 +103,9 @@ class PlanejamentoService:
                 if resultado["erro"]["codigo"] == "catalogo_indisponivel":
                     raise PlanejadorIndisponivel()
                 raise EntradaInvalida()
-            if ferramenta in {"opcoes", "dia", "escolher", "trocar", "novo_dia"}:
+            if ferramenta in {
+                "opcoes", "dia", "escolher", "trocar", "novo_dia", "evitar_alimento", "preferir_menos",
+            }:
                 # O contexto anterior pode referir-se a opções substituídas pela operação.
                 payload["conversa"] = None
             return resultado
@@ -129,9 +155,27 @@ class PlanejamentoService:
         if type(versao) is not int or versao != registro.versao:
             raise ConflitoSessao()
         agente = self._restaurar(payload, owner_id)
+        preferencias_antes = agente.preferencias()
+        perfil = self._perfis.obter_opcional(owner_id)
+        if perfil is not None:
+            validar_politicas_perfil(perfil[1])
         resultado = operacao(agente, payload)
+        if perfil is not None:
+            validar_politicas_perfil(perfil[1])
         payload["motor"] = exportar_planejador(agente)
-        self._sessoes.salvar(registro, payload)
+        if (
+            perfil is not None and perfil[0].sessao_ativa_id == registro.pk
+            and preferencias_antes != agente.preferencias()
+        ):
+            with self._perfis.proteger_versao(
+                owner_id, perfil[0].restricoes_versao, versao=perfil[0].versao,
+            ):
+                self._sessoes.salvar(registro, payload)
+                self._perfis.atualizar_aprendizado_e_sessao(
+                    owner_id, estado_bandit=agente.estado(), preferencias_mudaram=True,
+                )
+        else:
+            self._sessoes.salvar(registro, payload)
         return {"sessao_id": str(registro.pk), "versao": registro.versao, "resultado": resultado}
 
     @staticmethod

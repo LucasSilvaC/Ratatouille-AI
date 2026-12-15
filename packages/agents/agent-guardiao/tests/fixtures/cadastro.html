@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RatatouilleAI · Guardião local</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --card: #fff;
+      --ink: #1f2420;
+      --muted: #5d665f;
+      --line: #dcd8cf;
+      --accent: #2f6b4f;
+      --warn: #9a6700;
+      --bad: #b3261e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.5 system-ui, "Segoe UI", sans-serif;
+    }
+    header, main { max-width: 1200px; margin: auto; padding: 20px; }
+    h1 { margin: 0; font-size: 24px; }
+    h2 { font-size: 17px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; }
+    form, aside { display: grid; gap: 14px; align-content: start; }
+    fieldset, .panel {
+      min-width: 0;
+      margin: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--card);
+    }
+    legend { padding: 0 6px; font-weight: 650; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .field { display: grid; gap: 4px; }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    textarea { min-height: 65px; resize: vertical; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tags label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+    }
+    .hint, .notice { color: var(--muted); font-size: 13px; }
+    .notice { padding: 10px 12px; border-left: 3px solid var(--warn); background: #fff8e8; }
+    button {
+      padding: 9px 14px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--accent);
+      color: white;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    button.secondary { background: white; color: var(--ink); border: 1px solid var(--line); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .status { font-size: 20px; font-weight: 750; }
+    .status.PENDENTE, .status.COM_CUIDADOS { color: var(--warn); }
+    .status.NAO_PERMITIDO, .status.ERRO { color: var(--bad); }
+    pre { max-height: 65vh; overflow: auto; padding: 12px; background: #f3f1ec; white-space: pre-wrap; overflow-wrap: anywhere; }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>RatatouilleAI · Cadastro / Guardião</h1>
+    <p>Este formulário envia os dados ao backend Python local.</p>
+    <p class="notice">
+      Este protótipo consulta a Nutripédia para declarações de segurança e mostra as respostas
+      com fontes. A resposta não libera o atendimento, não substitui regras estruturadas e não
+      gera cardápio. Gestação e amamentação ainda não fazem parte deste teste. Use somente dados fictícios.
+    </p>
+  </header>
+
+  <main class="layout">
+    <form id="form">
+      <fieldset>
+        <legend>Identificação</legend>
+        <div class="grid">
+          <label class="field">Nome
+            <input name="nome" type="text" maxlength="60">
+          </label>
+          <label class="field">Pronome
+            <select name="pronome">
+              <option value="">Prefiro não informar</option>
+              <option>ela/dela</option>
+              <option>ele/dele</option>
+              <option>elu/delu</option>
+            </select>
+          </label>
+          <label class="field">Data de nascimento
+            <input name="data_nascimento" type="date" required>
+          </label>
+          <label class="field">Região
+            <select name="regiao" required>
+              <option>Brasil</option>
+              <option>Norte</option>
+              <option>Nordeste</option>
+              <option>Centro-Oeste</option>
+              <option>Sudeste</option>
+              <option>Sul</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Dados físicos</legend>
+        <div class="grid">
+          <label class="field">Altura (cm)
+            <input name="altura_cm" type="number" min="100" max="250" step="1" required>
+          </label>
+          <label class="field">Peso (kg)
+            <input name="peso_kg" type="number" min="30" max="250" step="0.1" required>
+          </label>
+          <label class="field">Sexo biológico
+            <select name="sexo_biologico" required>
+              <option value="">Selecione</option>
+              <option value="F">Feminino</option>
+              <option value="M">Masculino</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Gestação e lactação</legend>
+        <div class="tags">
+          <label><input type="checkbox" name="gestante" value="true"> Estou gestante</label>
+          <label><input type="checkbox" name="lactante" value="true"> Estou lactante/amamentando</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Nível de atividade física</legend>
+        <label class="field" for="atividade_pal">
+          PAL: <output id="pal-atual">1.55</output>
+          <input id="atividade_pal" name="atividade_pal" type="range" min="1.40" max="2.40" step="0.01" value="1.55">
+        </label>
+        <p class="hint">Valores aceitos pelo backend: 1,40 a 2,40 em passos de 0,01.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Estilo alimentar</legend>
+        <label class="field">Selecione uma opção
+          <select name="estilo_alimentar" required>
+            <option value="onivora">Onívora</option>
+            <option value="semivegetariana">Semivegetariana</option>
+            <option value="vegetariana">Vegetariana</option>
+            <option value="ovolactovegetariana">Ovolactovegetariana</option>
+            <option value="lactovegetariana">Lactovegetariana</option>
+            <option value="vegana">Vegana</option>
+            <option value="pescetariana">Pescetariana</option>
+            <option value="mediterranea">Mediterrânea</option>
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Alergias</legend>
+        <div class="tags">
+          <label><input type="checkbox" name="alergias" value="Ovo"> Ovo</label>
+          <label><input type="checkbox" name="alergias" value="Leite (APLV)"> Leite (APLV)</label>
+          <label><input type="checkbox" name="alergias" value="Amendoim"> Amendoim</label>
+          <label><input type="checkbox" name="alergias" value="Soja"> Soja</label>
+          <label><input type="checkbox" name="alergias" value="Peixes"> Peixes</label>
+          <label><input type="checkbox" name="alergias" value="Crustáceos"> Crustáceos</label>
+          <label><input type="checkbox" name="alergias" value="Gergelim"> Gergelim</label>
+          <label><input type="checkbox" name="alergias" value="Trigo"> Trigo</label>
+          <label><input type="checkbox" name="alergias" value="Centeio"> Centeio</label>
+          <label><input type="checkbox" name="alergias" value="Cevada"> Cevada</label>
+          <label><input type="checkbox" name="alergias" value="Aveia"> Aveia</label>
+          <label><input type="checkbox" name="alergias" value="Amêndoa"> Amêndoa</label>
+          <label><input type="checkbox" name="alergias" value="Avelã"> Avelã</label>
+          <label><input type="checkbox" name="alergias" value="Castanha-de-caju"> Castanha-de-caju</label>
+          <label><input type="checkbox" name="alergias" value="Castanha-do-Brasil"> Castanha-do-Brasil</label>
+          <label><input type="checkbox" name="alergias" value="Macadâmia"> Macadâmia</label>
+          <label><input type="checkbox" name="alergias" value="Noz"> Noz</label>
+          <label><input type="checkbox" name="alergias" value="Pecã"> Pecã</label>
+          <label><input type="checkbox" name="alergias" value="Pistache"> Pistache</label>
+          <label><input type="checkbox" name="alergias" value="Pinoli"> Pinoli</label>
+        </div>
+        <label class="field">Outra alergia (texto livre)
+          <input name="alergia_outra" type="text" maxlength="120">
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Intolerâncias</legend>
+        <div class="tags">
+          <label><input type="checkbox" name="intolerancias" value="Lactose"> Lactose</label>
+          <label><input type="checkbox" name="intolerancias" value="Glúten"> Glúten</label>
+          <label><input type="checkbox" name="intolerancias" value="Frutose"> Frutose</label>
+          <label><input type="checkbox" name="intolerancias" value="Sacarose"> Sacarose</label>
+          <label><input type="checkbox" name="intolerancias" value="Frutos do mar"> Frutos do mar</label>
+          <label><input type="checkbox" name="intolerancias" value="Corantes alimentícios"> Corantes</label>
+          <label><input type="checkbox" name="intolerancias" value="Carne de porco"> Carne de porco</label>
+        </div>
+        <label class="field">Outra intolerância (texto livre)
+          <input name="intolerancia_outra" type="text" maxlength="120">
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Condições de saúde</legend>
+        <p class="hint">Marque somente condições diagnosticadas por profissional de saúde.</p>
+        <div class="tags">
+          <label><input type="checkbox" name="condicoes_saude" value="Doença celíaca"> Doença celíaca</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Diabetes tipo 2 / pré-diabetes"> Diabetes tipo 2 / pré-diabetes</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Diabetes tipo 1"> Diabetes tipo 1</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Diabetes gestacional"> Diabetes gestacional</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Hipertensão"> Hipertensão</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Dislipidemia"> Dislipidemia</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Doença renal crônica"> Doença renal crônica</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Cálculo renal"> Cálculo renal</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Refluxo (DRGE)"> Refluxo (DRGE)</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Síndrome do intestino irritável (SII)"> SII</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Doença de Crohn"> Doença de Crohn</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Retocolite ulcerativa"> Retocolite ulcerativa</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Diverticulose sem crise"> Diverticulose sem crise</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Diverticulite aguda"> Diverticulite aguda</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Pancreatite"> Pancreatite</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Esteatose hepática"> Esteatose hepática</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Cirrose"> Cirrose</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Anemia ferropriva"> Anemia ferropriva</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Fenilcetonúria"> Fenilcetonúria</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Fibrose cística"> Fibrose cística</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Transtorno alimentar"> Transtorno alimentar</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Disfagia"> Disfagia</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Pós-bariátrica"> Pós-bariátrica</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Insuficiência cardíaca"> Insuficiência cardíaca</label>
+          <label><input type="checkbox" name="condicoes_saude" value="Gota / ácido úrico alto"> Gota / ácido úrico alto</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Refeições realizadas</legend>
+        <p class="hint">Selecione pelo menos três.</p>
+        <div class="tags">
+          <label><input type="checkbox" name="refeicoes" value="cafe_da_manha"> Café da manhã</label>
+          <label><input type="checkbox" name="refeicoes" value="lanche_da_manha"> Lanche da manhã</label>
+          <label><input type="checkbox" name="refeicoes" value="almoco"> Almoço</label>
+          <label><input type="checkbox" name="refeicoes" value="lanche_da_tarde"> Lanche da tarde</label>
+          <label><input type="checkbox" name="refeicoes" value="jantar"> Jantar</label>
+          <label><input type="checkbox" name="refeicoes" value="ceia"> Ceia</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Preferências</legend>
+        <label class="field">Alimentos de que não gosta
+          <textarea name="nao_gosta" maxlength="300" placeholder="jiló, fígado, carne de vaca"></textarea>
+        </label>
+      </fieldset>
+
+      <button id="enviar" type="submit">Enviar cadastro ao backend</button>
+    </form>
+
+    <aside>
+      <section class="panel" aria-live="polite">
+        <h2>Resposta do Guardião</h2>
+        <div id="status" class="status">Aguardando cadastro</div>
+        <p id="resumo">Preencha o formulário e envie para validar no Python.</p>
+        <ul id="alertas"></ul>
+      </section>
+      <section class="panel">
+        <h2>Respostas da Nutripédia</h2>
+        <p class="hint">
+          A sugestão do GPT-6 Luna é um rascunho para avaliação; não aprova atendimento nem
+          altera as regras do Guardião.
+        </p>
+        <ul id="respostas-nutripedia">
+          <li>As consultas aparecerão aqui quando houver declarações de segurança.</li>
+        </ul>
+      </section>
+      <section class="panel">
+        <h2>JSON recebido do backend</h2>
+        <pre id="json">{}</pre>
+        <button id="copiar" class="secondary" type="button">Copiar JSON</button>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const form = document.getElementById("form");
+      const botao = document.getElementById("enviar");
+      const status = document.getElementById("status");
+      const resumo = document.getElementById("resumo");
+      const listaAlertas = document.getElementById("alertas");
+      const listaRespostasNutripedia = document.getElementById("respostas-nutripedia");
+      const saida = document.getElementById("json");
+      const pal = document.getElementById("atividade_pal");
+      const palAtual = document.getElementById("pal-atual");
+
+      const valoresMarcados = (dados, nome) => dados.getAll(nome).map(valor => String(valor).trim()).filter(Boolean);
+      const adicionarTextoLivre = (lista, valor) => {
+        const texto = String(valor || "").trim();
+        return texto ? [...lista, texto] : lista;
+      };
+
+      function montarCadastro() {
+        const dados = new FormData(form);
+        return {
+          nome: String(dados.get("nome") || "").trim() || null,
+          pronome: String(dados.get("pronome") || "").trim() || null,
+          data_nascimento: dados.get("data_nascimento"),
+          regiao: dados.get("regiao"),
+          altura_cm: Number(dados.get("altura_cm")),
+          peso_kg: Number(dados.get("peso_kg")),
+          sexo_biologico: dados.get("sexo_biologico"),
+          atividade_pal: Number(dados.get("atividade_pal")),
+          gestante: dados.get("gestante") === "true",
+          lactante: dados.get("lactante") === "true",
+          estilo_alimentar: dados.get("estilo_alimentar"),
+          alergias: adicionarTextoLivre(valoresMarcados(dados, "alergias"), dados.get("alergia_outra")),
+          intolerancias: adicionarTextoLivre(valoresMarcados(dados, "intolerancias"), dados.get("intolerancia_outra")),
+          condicoes_saude: valoresMarcados(dados, "condicoes_saude"),
+          refeicoes: valoresMarcados(dados, "refeicoes"),
+          nao_gosta: String(dados.get("nao_gosta") || "").trim(),
+        };
+      }
+
+      function mostrarResultado(dados) {
+        status.textContent = dados.status_atendimento || dados.erro || "Resposta recebida";
+        status.className = `status ${dados.status_atendimento || "ERRO"}`;
+        resumo.textContent = dados.justificativa?.resumo || "Verifique os detalhes retornados pelo backend.";
+        listaAlertas.replaceChildren();
+        for (const alerta of dados.alertas || []) {
+          const item = document.createElement("li");
+          item.textContent = alerta.descricao;
+          listaAlertas.append(item);
+        }
+        listaRespostasNutripedia.replaceChildren();
+        for (const resposta of dados.respostas_nutripedia || []) {
+          const item = document.createElement("li");
+          const titulo = document.createElement("strong");
+          titulo.textContent = `${resposta.categoria}: ${resposta.declaracao}`;
+          item.append(titulo);
+
+          const texto = document.createElement("p");
+          texto.textContent = resposta.texto;
+          item.append(texto);
+
+          const modelo = document.createElement("small");
+          modelo.textContent = `Modelo: ${resposta.modelo}`;
+          item.append(modelo);
+
+          if (resposta.fontes?.length) {
+            const fontes = document.createElement("ul");
+            for (const fonte of resposta.fontes) {
+              const referencia = document.createElement("li");
+              referencia.textContent =
+                `${fonte.documento}${fonte.pagina ? `, página ${fonte.pagina}` : ""}` +
+                (fonte.trecho ? ` — ${fonte.trecho}` : "");
+              fontes.append(referencia);
+            }
+            item.append(fontes);
+          }
+
+          if (resposta.sugestao_politica) {
+            const sugestao = resposta.sugestao_politica;
+            const tituloSugestao = document.createElement("h3");
+            tituloSugestao.textContent =
+              `Sugestão de política (${sugestao.estado} — não aprovada)`;
+            item.append(tituloSugestao);
+
+            const classificacao = document.createElement("p");
+            classificacao.textContent = `Classificação sugerida: ${sugestao.politica_sugerida}`;
+            item.append(classificacao);
+
+            const fundamentacao = document.createElement("p");
+            fundamentacao.textContent = `Fundamentação: ${sugestao.fundamentacao}`;
+            item.append(fundamentacao);
+
+            const justificativa = document.createElement("p");
+            justificativa.textContent = sugestao.justificativa;
+            item.append(justificativa);
+
+            const fontesSugestao = document.createElement("ul");
+            for (const fonte of sugestao.fontes || []) {
+              const referencia = document.createElement("li");
+              referencia.textContent =
+                `${fonte.documento}${fonte.pagina ? `, página ${fonte.pagina}` : ""}` +
+                (fonte.trecho ? ` — ${fonte.trecho}` : "");
+              fontesSugestao.append(referencia);
+            }
+            if (fontesSugestao.childElementCount) {
+              const tituloFontes = document.createElement("strong");
+              tituloFontes.textContent = "Fontes da sugestão:";
+              item.append(tituloFontes, fontesSugestao);
+            }
+
+            if (sugestao.regras_sugeridas?.length) {
+              const regras = document.createElement("ul");
+              for (const regra of sugestao.regras_sugeridas) {
+                const regraItem = document.createElement("li");
+                const referencias = (regra.fontes || [])
+                  .map(fonte => `${fonte.documento}${fonte.pagina ? `, p. ${fonte.pagina}` : ""}`)
+                  .join("; ");
+                regraItem.textContent =
+                  `${regra.descricao}${referencias ? ` (fontes: ${referencias})` : ""}`;
+                regras.append(regraItem);
+              }
+              item.append(regras);
+            }
+
+            const modeloSugestao = document.createElement("small");
+            modeloSugestao.textContent = `Modelo: ${sugestao.modelo}`;
+            item.append(modeloSugestao);
+          } else if (resposta.estado_extracao_sugestao === "INDISPONIVEL") {
+            const falhaSugestao = document.createElement("p");
+            falhaSugestao.textContent =
+              "Não foi possível gerar a sugestão de política; a avaliação continua pendente.";
+            item.append(falhaSugestao);
+          }
+          listaRespostasNutripedia.append(item);
+        }
+        if (!listaRespostasNutripedia.childElementCount) {
+          const item = document.createElement("li");
+          item.textContent = "Nenhuma resposta da Nutripédia foi retornada.";
+          listaRespostasNutripedia.append(item);
+        }
+        saida.textContent = JSON.stringify(dados, null, 2);
+      }
+
+      pal.addEventListener("input", () => {
+        palAtual.value = Number(pal.value).toFixed(2);
+        palAtual.textContent = Number(pal.value).toFixed(2);
+      });
+
+      form.addEventListener("submit", async evento => {
+        evento.preventDefault();
+        if (!form.reportValidity()) return;
+
+        botao.disabled = true;
+        status.textContent = "Enviando ao backend…";
+        status.className = "status";
+        resumo.textContent = "";
+        listaAlertas.replaceChildren();
+        listaRespostasNutripedia.replaceChildren();
+        try {
+          const resposta = await fetch("/api/guardiao", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(montarCadastro()),
+          });
+          const dados = await resposta.json();
+          mostrarResultado(dados);
+          if (!resposta.ok) {
+            status.className = "status ERRO";
+          }
+        } catch (erro) {
+          status.textContent = "Falha de comunicação com o backend";
+          status.className = "status ERRO";
+          resumo.textContent = String(erro);
+          saida.textContent = JSON.stringify({ erro: "FALHA_DE_COMUNICACAO", mensagem: String(erro) }, null, 2);
+        } finally {
+          botao.disabled = false;
+        }
+      });
+
+      document.getElementById("copiar").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(saida.textContent);
+        } catch (erro) {
+          resumo.textContent = `Não foi possível copiar o JSON: ${String(erro)}`;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -47,7 +47,9 @@ def test_nome_desconhecido_e_erro():
 
 def test_listas_aceitas():
     assert {"sem_porco", "sem_frutos_do_mar", "sem_peixe_sem_escama", "sem_sangue", "sem_alcool", "vegano",
-            "pescetariano", "alergia_amendoim", "alergia_soja"} <= set(RESTRICAO)
+            "pescetariano", "sem_ovo", "alergia_ovo", "alergia_amendoim", "alergia_soja",
+            "alergia_leite", "alergia_gergelim", "alergia_trigo", "alergia_centeio",
+            "alergia_cevada", "alergia_aveia"} <= set(RESTRICAO)
     assert set(TIPOS) == {"carne", "ave", "peixe", "frutos_do_mar", "laticinio"}
     r, p = validar_entrada(KOSHER["restricoes"], KOSHER["nao_misturar"])
     assert p == [("carne", "laticinio"), ("ave", "laticinio")]
@@ -75,6 +77,14 @@ def test_alergia_leite_filtra_ingredientes(alimento, vetado):
     ("sem_sangue", "Frango ao molho pardo, c/ sal", "Frango, assado"),
     ("sem_alcool", "Risoto, c/ sal, (arroz, vinho branco)", "Salada, c/ vinagre de vinho tinto"),
     ("alergia_amendoim", "Paçoca", "Banana, prata"),
+    ("sem_ovo", "Ovo, galinha, inteiro, cozido", "Arroz, farinha, Colombo"),
+    ("alergia_ovo", "Ovo, galinha, inteiro, cozido", "Arroz, farinha, Colombo"),
+    ("alergia_leite", "Leite de vaca, integral", "Arroz, farinha, Colombo"),
+    ("alergia_gergelim", "Pasta de tahine (gergelim)", "Arroz, farinha, Colombo"),
+    ("alergia_trigo", "Farinha de trigo", "Farinha de arroz"),
+    ("alergia_centeio", "Farinha de centeio", "Farinha de arroz"),
+    ("alergia_cevada", "Cevada, cozida", "Arroz, farinha, Colombo"),
+    ("alergia_aveia", "Farinha de aveia", "Farinha de arroz"),
     ("alergia_soja", "Soja, tofu", "Feijão, carioca"),
     ("pescetariano", "Carne, frango, peito, grelhado", "Peixe, água salgada, corvina, assada"),
 ])

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from contextlib import contextmanager
 from uuid import uuid4
 
 from django.conf import settings
@@ -10,6 +11,7 @@ from django.utils import timezone
 from ..models import PerfilPlanejador, PlanejamentoDiario, SessaoPlanejador
 from .cipher import abrir_documento, abrir_sessao, selar_documento, selar_sessao
 from .errors import ConflitoSessao, PlanejadorIndisponivel, SessaoNaoEncontrada
+from .policies import validar_politicas_perfil
 
 
 class DjangoSessaoRepository:
@@ -22,11 +24,15 @@ class DjangoSessaoRepository:
             raise PlanejadorIndisponivel()
         return ciphertext
 
-    def criar(self, owner_id, payload):
+    def criar(self, owner_id, payload, *, perfil_versao=None):
         sessao_id = uuid4()
         ciphertext = self._cifrar(payload, sessao_id, owner_id)
         with transaction.atomic():
             get_user_model().objects.select_for_update().get(pk=owner_id)
+            if perfil_versao is not None:
+                atual = PerfilPlanejador.objects.filter(usuario_id=owner_id).values_list("versao", flat=True).first()
+                if (atual or 0) != perfil_versao:
+                    raise ConflitoSessao()
             SessaoPlanejador.objects.filter(usuario_id=owner_id, expira_em__lte=timezone.now()).delete()
             if self._escopo(owner_id).count() >= settings.PLANEJADOR_MAX_SESSOES_USUARIO:
                 raise ConflitoSessao()
@@ -74,6 +80,27 @@ def _cifrar_documento(payload, *, tipo, registro_id, owner_id):
 
 
 class DjangoPerfilRepository:
+    @contextmanager
+    def proteger_versao(self, owner_id, restricoes_versao, *, versao=None):
+        with transaction.atomic():
+            get_user_model().objects.select_for_update().get(pk=owner_id)
+            registro = PerfilPlanejador.objects.select_for_update().filter(usuario_id=owner_id).first()
+            if (
+                registro is None
+                or registro.status_guardiao == "BLOQUEIA"
+                or registro.restricoes_versao != restricoes_versao
+                or (versao is not None and registro.versao != versao)
+            ):
+                raise ConflitoSessao()
+            try:
+                payload = abrir_documento(
+                    registro.conteudo_cifrado, tipo="perfil", registro_id=registro.pk, owner_id=owner_id,
+                )
+            except ValueError:
+                raise PlanejadorIndisponivel() from None
+            validar_politicas_perfil(payload)
+            yield registro
+
     def obter_opcional(self, owner_id):
         registro = PerfilPlanejador.objects.filter(usuario_id=owner_id).first()
         if registro is None:
@@ -113,6 +140,7 @@ class DjangoPerfilRepository:
                     status_guardiao=status_guardiao,
                     conteudo_cifrado=ciphertext,
                 )
+                SessaoPlanejador.objects.filter(usuario_id=owner_id).delete()
                 return registro, payload
 
             if expected_versao is not None and (
@@ -125,14 +153,20 @@ class DjangoPerfilRepository:
             registro.versao += 1
             if restricoes_mudaram:
                 registro.restricoes_versao += 1
+                SessaoPlanejador.objects.filter(usuario_id=owner_id).delete()
+                registro.sessao_ativa_id = None
             registro.status_guardiao = status_guardiao
             registro.conteudo_cifrado = ciphertext
             registro.save(update_fields=[
                 "versao", "restricoes_versao", "status_guardiao", "conteudo_cifrado", "atualizado_em",
+                "sessao_ativa",
             ])
             return registro, payload
 
-    def atualizar_aprendizado_e_sessao(self, owner_id, *, estado_bandit=None, sessao_ativa_id=None, limpar_sessao=False):
+    def atualizar_aprendizado_e_sessao(
+        self, owner_id, *, estado_bandit=None, sessao_ativa_id=None,
+        limpar_sessao=False, preferencias_mudaram=False,
+    ):
         with transaction.atomic():
             registro = PerfilPlanejador.objects.select_for_update().filter(usuario_id=owner_id).first()
             if registro is None:
@@ -149,6 +183,13 @@ class DjangoPerfilRepository:
                 payload, tipo="perfil", registro_id=registro.pk, owner_id=owner_id,
             )
             campos = ["conteudo_cifrado", "atualizado_em"]
+            if preferencias_mudaram:
+                registro.versao += 1
+                registro.restricoes_versao += 1
+                campos.extend(["versao", "restricoes_versao"])
+                SessaoPlanejador.objects.filter(usuario_id=owner_id).exclude(
+                    pk=registro.sessao_ativa_id,
+                ).delete()
             if limpar_sessao:
                 registro.sessao_ativa_id = None
                 campos.append("sessao_ativa")

@@ -122,6 +122,8 @@ services:
       context: ..
       dockerfile: infra/docker/Dockerfile
       target: api
+      args:
+        GUARDIAO_RAG: ${GUARDIAO_RAG_HABILITADO:-false}
     environment:
       DJANGO_DB_HOST: postgres
       DJANGO_DB_PORT: 5432
@@ -142,6 +144,10 @@ services:
       DJANGO_DEFAULT_FROM_EMAIL: ${DJANGO_DEFAULT_FROM_EMAIL:-webmaster@localhost}
       PLANEJADOR_LLM_HABILITADO: ${PLANEJADOR_LLM_HABILITADO:-false}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GUARDIAO_RAG_HABILITADO: ${GUARDIAO_RAG_HABILITADO:-false}
+      GUARDIAO_EXTRACAO_HABILITADA: ${GUARDIAO_EXTRACAO_HABILITADA:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      NUTRIPEDIA_DADOS: /data/nutripedia
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:

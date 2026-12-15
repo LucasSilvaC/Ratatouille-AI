@@ -29,6 +29,7 @@ from ..regras_nutricionais.restricoes_alimentares import tipos_do_alimento
 from ..regras_nutricionais.validador_seguranca import GuardiaoRestricoes
 from .montador_combinacoes import sem_acento
 from .seletor_variedade import selecionar_opcoes_variadas
+from .ajustador_porcoes import motivo_faixas_obrigatorias
 
 
 class AvaliadorIngredientes:
@@ -119,6 +120,11 @@ class AvaliadorIngredientes:
         resultado = combinacoes.copy()
         resultado.attrs = combinacoes.attrs
         resultado["motivo_veto"] = self._vetos(resultado, metas["sodio_mg_max"])
+        if metas.get("faixas_do_guardiao"):
+            resultado["motivo_veto"] = [
+                veto or motivo_faixas_obrigatorias(linha, metas)
+                for veto, (_, linha) in zip(resultado["motivo_veto"], resultado.iterrows())
+            ]
         resultado["bem_estar"] = self.bem_estar(resultado, metas)
         matriz_x = extrair_matriz_caracteristicas(
             itens_por_combinacao=resultado.itens,
@@ -176,6 +182,7 @@ class AvaliadorIngredientes:
         resumo["saudaveis"] = len(elegiveis)
 
         pontuacoes = self._pontuar_elegiveis(elegiveis, refeicao, politica)
+        pontuacoes = pontuacoes - self.guardiao.preferencias.penalidades(elegiveis.itens)
         indices_ordenados = np.argsort(-pontuacoes)
 
         subtipos_proteina = [

@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 
 from .restricoes_alimentares import _norm as sem_acento, par_proibido, tipos_do_alimento, validar_entrada
 from .restricoes_alimentares import vetar_por_restricao
+from .preferencias_alimentares import PreferenciasAlimentares
 
 SODIO_VETO = 1.25
 
@@ -26,6 +27,7 @@ class GuardiaoRestricoes:
     ) -> None:
         self.restricoes, self.nao_misturar = validar_entrada(restricoes, nao_misturar)
         self.nao_gosta = [sem_acento(termo).replace("_", " ") for termo in nao_gosta if termo]
+        self.preferencias = PreferenciasAlimentares()
 
     def verificar_item(self, item: Mapping | object) -> str | None:
         """Retorna o motivo do veto para um único alimento, ou None se permitido."""
@@ -43,6 +45,10 @@ class GuardiaoRestricoes:
             # Palavra inteira no início evita falsos positivos (ex.: "ostra" não veta "amostras").
             if re.search(r"\b" + re.escape(termo_rejeitado), nome_normalizado) or termo_rejeitado in ids_base:
                 return f"não gosta: {termo_rejeitado}"
+
+        veto_preferencia = self.preferencias.verificar_item(item)
+        if veto_preferencia:
+            return veto_preferencia
 
         if self.nao_misturar:
             par_vetado = par_proibido(tipos_do_alimento(nome_normalizado, item), self.nao_misturar)

@@ -251,6 +251,82 @@
       },
       "required": ["ferramenta", "argumentos"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "evitar_alimento"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "termo": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40
+            }
+          },
+          "required": ["termo"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "preferir_menos"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {
+            "termo": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40
+            }
+          },
+          "required": ["termo"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "preferencias"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "ferramenta": {
+          "const": "metas_macro"
+        },
+        "argumentos": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["ferramenta", "argumentos"],
+      "additionalProperties": false
     }
   ]
 }
