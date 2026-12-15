@@ -134,6 +134,8 @@ def barra_lateral(diag: dict | None) -> None:
         if st.session_state.sessao:
             s = st.session_state.sessao
             st.write(f"Sessão `{s['sessao_id'][:8]}…` · {s['data']} · {s['energia_dia_kcal']} kcal/dia")
+            if s.get("estado_recuperado"):
+                st.caption("O bandit retomou o que aprendeu desta pessoa (estado salvo em .mlops/).")
         if st.button("Recomeçar do zero", use_container_width=True):
             for chave in list(st.session_state.keys()):
                 del st.session_state[chave]
@@ -647,6 +649,37 @@ def aba_estado() -> None:
                         regiao_origem=st.session_state.cadastro.get("_origem"))
 
 
+def aba_mlops() -> None:
+    st.markdown(
+        "**O que aparece aqui.** `GET /versoes` diz com que matriz, fichas, dados do Planejador e modelos a API "
+        "está rodando (cada sessão guarda o id dessas versões). `GET /metricas` conta o que aconteceu desde que "
+        "a API subiu. O histórico completo fica em `.mlops/eventos/`; o relatório sai com "
+        "`cd apps/ai-api && uv run python scripts/relatorio_mlops.py --pasta ../../.mlops`.")
+    status, v = chamar("GET", f"{API}/versoes", espera=10)
+    if status != 200:
+        mostrar_erro(status, v)
+        return
+    st.subheader(f"Versões · id `{v['id']}`")
+    st.write(f"Commit `{v['commit']}` · RAG {'ligado' if v['rag_ligado'] else 'desligado'}")
+    st.dataframe([{"o quê": k, "hash": h} for k, h in v["dados"].items()], hide_index=True)
+    st.json(v["modelos"], expanded=False)
+    status, m = chamar("GET", f"{API}/metricas", espera=10)
+    if status != 200:
+        mostrar_erro(status, m)
+        return
+    st.subheader("Métricas desde " + m["desde"].replace("T", " "))
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Refeições mostradas", m["refeicoes_mostradas"])
+    c2.metric("Sem opção segura", m["refeicoes_sem_opcao_segura"])
+    taxa = m["taxa_escolha_maior_nota"]
+    c3.metric("Escolheu a de maior nota", "—" if taxa is None else f"{taxa:.0%}",
+              help="Com 3 opções, escolher ao acaso dá cerca de 33%.")
+    c4.metric("Estados recuperados", m["estados_recuperados"])
+    st.write("Status do Guardião:", m["guardiao_status"] or "nenhum cadastro ainda")
+    if m["latencia"]:
+        st.dataframe([{"rota": r, **d} for r, d in m["latencia"].items()], hide_index=True)
+
+
 # ---------------------------------------------------------------- página
 def main() -> None:
     st.set_page_config(page_title="RatatouilleIA · bancada de testes", page_icon="🥗", layout="wide")
@@ -656,7 +689,7 @@ def main() -> None:
     st.title("RatatouilleIA · do cadastro ao prato")
     st.caption("cadastro → Guardião → adaptador → Planejador (Montador, Avaliador, SOM) → conversa com a LLM")
     abas = st.tabs(["1 · Cadastro", "2 · Guardião", "3 · Plano do dia", "4 · Conversa com a LLM",
-                    "5 · Estado salvo"])
+                    "5 · Estado salvo", "6 · MLOps"])
     with abas[0]:
         aba_cadastro(diag)
     with abas[1]:
@@ -667,6 +700,8 @@ def main() -> None:
         aba_conversa()
     with abas[4]:
         aba_estado()
+    with abas[5]:
+        aba_mlops()
 
 
 main()

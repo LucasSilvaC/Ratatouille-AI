@@ -65,6 +65,9 @@ esperar() {  # esperar <nome> <url>
 
 # ---------------------------------------------------------------- 1. API de IA
 export RATATOUILLE_RAG="$RAG"
+# MLOps: estado do bandit por pessoa e eventos em .mlops/ (fora do Git); relatório:
+#   cd apps/ai-api && uv run python scripts/relatorio_mlops.py --pasta ../../.mlops
+export RATATOUILLE_MLOPS_DIR="${RATATOUILLE_MLOPS_DIR:-$RAIZ/.mlops}"
 if [ "$MATRIZ_REAL" = 0 ]; then
   export RATATOUILLE_MATRIZ_POLITICAS="$RAIZ/apps/ai-api/tests/dados/matriz_politicas_teste.csv"
   export RATATOUILLE_FICHAS_DIR="$RAIZ/apps/ai-api/tests/dados/fichas"

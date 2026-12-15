@@ -60,3 +60,6 @@ packages/agents/data/nutripedia/indice/
 packages/agents/evals/nutripedia/resultados/
 packages/agents/evals/guardiao/resultados/
 *.egg-info/
+
+# MLOps da API de IA: estado do bandit e eventos (dados de uso, nunca no Git)
+.mlops/
