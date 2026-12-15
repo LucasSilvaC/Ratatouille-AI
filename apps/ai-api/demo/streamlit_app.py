@@ -25,7 +25,7 @@ NOME_REFEICAO = {"cafe_da_manha": "Café da manhã", "lanche_da_manha": "Lanche 
                  "lanche_da_tarde": "Lanche da tarde", "jantar": "Jantar"}
 GRUPO_DO_ROTULO = {"Proteína": "proteina", "Carboidrato": "carboidrato", "Leguminosa": "leguminosa",
                    "Legumes": "legumes", "Verduras": "verduras", "Fruta": "fruta"}
-ESTILOS = ["onivora", "semivegetariana", "ovolactovegetariana", "lactovegetariana", "vegana", "pescetariana",
+ESTILOS = ["onivora", "semivegetariana", "vegetariana", "ovolactovegetariana", "lactovegetariana", "vegana", "pescetariana",
            "mediterranea"]
 REGIOES = ["Norte", "Nordeste", "Centro-Oeste", "Sudeste", "Sul"]
 COR_STATUS = {"PERMITIDO": "green", "COM_CUIDADOS": "orange", "PENDENTE": "red", "NAO_PERMITIDO": "red"}
@@ -194,6 +194,10 @@ def aba_cadastro(diag: dict | None) -> None:
         padrao_cond = [c for c in ["Diabetes tipo 2 / pré-diabetes", "Refluxo (DRGE)"] if c in condicoes]
         sel_cond = st.multiselect("Condições de saúde", condicoes, default=padrao_cond, format_func=rotulo,
                                   accept_new_options=True)
+        c1, c2, c3 = st.columns(3)
+        gestante = c1.checkbox("Gestante", help="Gestação e lactação bloqueiam o atendimento: pedem acompanhamento.")
+        lactante = c2.checkbox("Lactante")
+        amamentando = c3.checkbox("Amamentando")
         c1, c2 = st.columns(2)
         n_refeicoes = c1.radio("Refeições por dia", [5, 3], horizontal=True)
         nao_gosta = c2.text_input("Não gosta de (separe por vírgula)", "")
@@ -208,7 +212,7 @@ def aba_cadastro(diag: dict | None) -> None:
                 "peso_kg": peso, "sexo_biologico": sexo, "atividade_pal": f"{pal:.2f}",
                 "estilo_alimentar": estilo, "alergias": sel_alergias, "intolerancias": sel_intol,
                 "condicoes_saude": sel_cond, "refeicoes": REFEICOES_5 if n_refeicoes == 5 else REFEICOES_3,
-                "nao_gosta": nao_gosta}
+                "nao_gosta": nao_gosta, "gestante": gestante, "lactante": lactante, "amamentando": amamentando}
     enviar_cadastro(cadastro, data_plano.isoformat(), chave_pessoa,
                     regiao_origem=None if origem == "(a mesma)" else origem)
 
