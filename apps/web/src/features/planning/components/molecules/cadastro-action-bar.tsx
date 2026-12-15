@@ -6,13 +6,20 @@ interface CadastroActionBarProps {
   status: StatusGuardiao;
   reasons: readonly string[];
   busyAction: string | null;
+  generationBlocked?: boolean;
   onSaveProfile: () => void;
 }
 
 const verdicts: Record<StatusGuardiao, { text: string; dot: string }> = {
-  ATENDE: { text: "Guardião liberou seu cadastro.", dot: "bg-herb" },
-  PARCIAL: { text: "Liberado com ressalvas.", dot: "bg-warning" },
-  BLOQUEIA: { text: "Guardião bloqueou a geração.", dot: "bg-destructive" },
+  ATENDE: {
+    text: "Orientações preliminares: salve para receber a análise do Guardião.",
+    dot: "bg-muted-foreground",
+  },
+  PARCIAL: {
+    text: "Orientações preliminares: revise os avisos e salve seu perfil.",
+    dot: "bg-warning",
+  },
+  BLOQUEIA: { text: "Orientações preliminares: revise os campos indicados.", dot: "bg-warning" },
 };
 
 /** Sticky footer of the cadastro: keeps the Guardian verdict next to the actions it gates. */
@@ -20,6 +27,7 @@ export function CadastroActionBar({
   status,
   reasons,
   busyAction,
+  generationBlocked = false,
   onSaveProfile,
 }: CadastroActionBarProps) {
   const busy = busyAction !== null;
@@ -49,7 +57,7 @@ export function CadastroActionBar({
             className="flex-1 sm:flex-none"
             loading={busyAction === "generate-week"}
             loadingLabel="Gerando cardápio da semana…"
-            disabled={busy || status === "BLOQUEIA"}
+            disabled={busy || status === "BLOQUEIA" || generationBlocked}
           >
             Salvar e gerar semana (7 dias)
           </Button>

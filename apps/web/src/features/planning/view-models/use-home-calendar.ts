@@ -6,6 +6,7 @@ import {
   generateWeekAction,
   loadPlanningWorkspaceAction,
 } from "@/features/planning/actions/planning.action";
+import { canPlanProfile } from "@/features/planning/model/can-plan-profile";
 import {
   getWeekDays,
   getWeekStartIso,
@@ -22,6 +23,7 @@ import {
   waitLabel,
 } from "@/features/planning/model/home-calendar";
 import type { PlanejamentoDiario, RefeicaoChave } from "@/features/planning/model/planning.types";
+import { usePlanningPreferences } from "@/features/planning/view-models/use-planning-preferences";
 import type { InitialWorkspaceInput } from "@/features/planning/view-models/use-planning-workspace";
 
 function pickNearPlans(
@@ -61,8 +63,9 @@ export function useHomeCalendar(
   const [error, setError] = useState(initialData.ok ? "" : initialData.message);
   const requestedDate = useRef(today);
   const profile = workspace?.perfilEnvelope.perfil;
-  const canGenerate = !!profile && profile.avaliacao.status !== "BLOQUEIA";
+  const canGenerate = canPlanProfile(profile);
   const [notice, setNotice] = useState("");
+  const [regenerationReview, setRegenerationReview] = useState(false);
   const [expandedMeal, setExpandedMeal] = useState<RefeicaoChave | null>(null);
   const [mealFilter, setMealFilter] = useState<RefeicaoChave | "todas">("todas");
   // Client clock only: set after mount so server and client render the same markup.
@@ -78,17 +81,40 @@ export function useHomeCalendar(
     return () => window.clearInterval(timer);
   }, []);
 
-  async function generate() {
+  async function refreshWorkspace() {
+    setBusy(true);
+    try {
+      const result = await loadPlanningWorkspaceAction(selectedDate);
+      if (result.ok) setWorkspace(result.data);
+      else setError(result.message);
+    } catch {
+      setError("Não foi possível atualizar perfil e dias. Recarregue o planejamento.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshAfterPreferences() {
+    if (workspace) {
+      setWorkspaceState({ ...workspace, semana: { ...workspace.semana, dias: workspace.semana.dias.map((day) => ({ ...day, precisa_revalidacao: true })) } });
+      setNearPlans({});
+    }
+    await refreshWorkspace();
+  }
+
+  const preferences = usePlanningPreferences(profile?.sessao_ativa_id, refreshAfterPreferences);
+
+  async function generate(regenerate = false) {
     if (!canGenerate || busy || !workspace) return;
-    if (workspace.semana.dias.some((day) => day.data === selectedDate)) return;
+    if (!regenerate && workspace.semana.dias.some((day) => day.data === selectedDate)) return;
     const emptyWeek = workspace.semana.dias.length === 0;
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const result = await generateWeekAction({
-        data_inicio: emptyWeek ? weekStart : selectedDate,
-        quantidade_dias: emptyWeek ? 7 : 1,
+        data_inicio: emptyWeek && !regenerate ? weekStart : selectedDate,
+        quantidade_dias: emptyWeek && !regenerate ? 7 : 1,
         politica: "bandit",
       });
       if (result.ok) {
@@ -96,6 +122,9 @@ export function useHomeCalendar(
         result.data.dias.forEach((day) => merged.set(day.data, day));
         setWorkspace({ ...workspace, semana: { ...workspace.semana, dias: [...merged.values()] } });
         setNotice("Planejamento gerado e salvo. Sua semana está pronta para consultar.");
+        const refreshed = await loadPlanningWorkspaceAction(selectedDate);
+        if (refreshed?.ok) setWorkspace(refreshed.data);
+        else setError("O dia foi gerado. Recarregue perfil e dias antes de ajustar preferências.");
       } else setError(result.message);
     } catch {
       setError(
@@ -187,6 +216,18 @@ export function useHomeCalendar(
     days,
     canGenerate,
     generate,
+    preferences,
+    regenerationReview,
+    requestRegeneration: () => setRegenerationReview(true),
+    cancelRegeneration: () => setRegenerationReview(false),
+    confirmRegeneration: async () => {
+      setRegenerationReview(false);
+      await generate(true);
+    },
+    preparePreferences: async () => {
+      await preferences.setOpen(false);
+      setRegenerationReview(true);
+    },
     month,
     setMonth,
     calendarExpanded,
@@ -241,7 +282,7 @@ export function useHomeCalendar(
     setMealFilter,
     visibleMeals: meals.filter((meal) => mealFilter === "todas" || meal.key === mealFilter),
     warnings: [...new Set([...(selectedDay?.avisos ?? []), ...(selectedDay?.avisos_metas ?? [])])],
-    profileBlocked: profile?.avaliacao.status === "BLOQUEIA",
+    profileBlocked: !!profile && !canGenerate,
   };
 }
 

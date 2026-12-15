@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-export type IInputProps = React.InputHTMLAttributes<HTMLInputElement>;
+export type IInputProps = React.ComponentProps<"input">;
 
 export function Input({ className, ...properties }: IInputProps): React.ReactElement {
   return (

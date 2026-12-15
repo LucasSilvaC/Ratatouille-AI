@@ -16,8 +16,10 @@ import { Calendar } from "@/components/atoms/calendar";
 import { LoadingIndicator } from "@/components/molecules/loading-indicator";
 import { JuiceGlass } from "@/features/planning/components/atoms/juice-glass";
 import { NextMealCard } from "@/features/planning/components/molecules/next-meal-card";
+import { PlanningRegenerationReview } from "@/features/planning/components/molecules/planning-regeneration-review";
 import { HomeDayOverview } from "@/features/planning/components/organisms/home-day-overview";
 import { HomeWeekBoard } from "@/features/planning/components/organisms/home-week-board";
+import { PlanningPreferencesPanel } from "@/features/planning/components/organisms/planning-preferences-panel";
 import { useHomeCalendar } from "@/features/planning/view-models/use-home-calendar";
 import type { InitialWorkspaceInput } from "@/features/planning/view-models/use-planning-workspace";
 
@@ -82,13 +84,14 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
         className="mx-auto max-w-[1600px] scroll-mt-4 space-y-8 px-4 py-12 md:px-8 md:py-16"
         aria-labelledby="home-calendar-heading"
       >
-        <div>
-          <h2 id="home-calendar-heading" className="text-primary-foreground text-3xl">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div><h2 id="home-calendar-heading" className="text-primary-foreground text-3xl">
             Seu planejamento semanal
           </h2>
           <p className="text-primary-foreground mt-2 opacity-90">
             Um dia de cada vez, a semana toda à vista.
-          </p>
+          </p></div>
+          <PlanningPreferencesPanel vm={vm.preferences} disabled={vm.busy} canPrepare={vm.canGenerate} onPrepare={() => void vm.preparePreferences()} />
         </div>
         <HomeDayOverview vm={vm} />
         <div className="grid min-w-0 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -261,6 +264,7 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
           </div>
         </div>
       </section>
+      <PlanningRegenerationReview vm={vm} />
     </main>
   );
 }

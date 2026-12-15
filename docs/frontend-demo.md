@@ -1,5 +1,10 @@
 # Frontend demonstrativo do RatatouilleAI
 
+Este documento descreve a experiência histórica em `features/planner`. As rotas
+atuais `/` e `/formulario` usam `features/planning`, com persistência e análise do
+Django. Os cenários, telas e dados em memória abaixo não descrevem essas rotas.
+Veja [o fluxo integrado atual](frontend-planning.md) para execução e contratos.
+
 ## Abrir
 
 Na raiz, execute `pnpm install` se necessário e `pnpm dev`. Abra

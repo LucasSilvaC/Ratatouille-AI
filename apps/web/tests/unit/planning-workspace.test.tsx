@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,7 @@ import type {
   RefeicaoChave,
   RefeicaoPlanejada,
 } from "@/features/planning/model/planning.types";
+import { usePlanningWorkspace } from "@/features/planning/view-models/use-planning-workspace";
 
 vi.mock("@/features/planning/actions/planning.action", () => ({
   loadPlanningWorkspaceAction: vi.fn(),
@@ -169,7 +170,21 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("PlanningWorkspace UI", () => {
-  it("blocks generation on live Guardian preview for pregnant/DM1 and enables flow when valid", async () => {
+  it("refuses choices and substitutions on days requiring revalidation", async () => {
+    const staleDay = { ...makeDay("2026-12-07"), precisa_revalidacao: true };
+    vi.mocked(actions.chooseMealOptionAction).mockResolvedValue({ ok: true, data: staleDay });
+    vi.mocked(actions.loadSubstitutesAction).mockResolvedValue({ ok: false, code: "conflict", message: "desatualizado" });
+    const { result } = renderHook(() => usePlanningWorkspace({ ok: true, data: {
+      perfilEnvelope: { existe: true, perfil: savedProfile },
+      semana: { inicio: "2026-12-07", fim: "2026-12-13", dias: [staleDay] },
+    } }));
+    await act(() => result.current.chooseOption("2026-12-07", "almoco", 0));
+    await act(() => result.current.openSubstitutes("2026-12-07", "almoco", 0, "proteina", "Frango"));
+    expect(actions.chooseMealOptionAction).not.toHaveBeenCalled();
+    expect(actions.loadSubstitutesAction).not.toHaveBeenCalled();
+    expect(result.current.error).toMatch(/desatualizado/i);
+  });
+  it("sends valid clinical declarations to Django before deciding whether to generate", async () => {
     const user = userEvent.setup();
     const weekDays = Array.from({ length: 7 }, (_, idx) =>
       makeDay(`2026-12-${String(7 + idx).padStart(2, "0")}`),
@@ -199,11 +214,11 @@ describe("PlanningWorkspace UI", () => {
     expect(generateBtn).toBeEnabled();
 
     await user.click(screen.getByLabelText("Estou gestante"));
-    expect(screen.getByText("Guardião bloqueou a geração.")).toBeInTheDocument();
-    expect(generateBtn).toBeDisabled();
+    expect(screen.queryByText("Guardião bloqueou a geração.")).not.toBeInTheDocument();
+    expect(generateBtn).toBeEnabled();
 
     await user.click(screen.getByLabelText("Estou gestante"));
-    expect(screen.getByText("Guardião liberou seu cadastro.")).toBeInTheDocument();
+    expect(screen.getByText(/Orientações preliminares: salve/)).toBeInTheDocument();
     expect(generateBtn).toBeEnabled();
 
     await user.type(screen.getByLabelText("Nome"), "Ana");
@@ -311,7 +326,7 @@ describe("PlanningWorkspace UI", () => {
     expect(await screen.findByText("Ovo cozido")).toBeInTheDocument();
   });
 
-  it("alerts on stale plans (precisa_revalidacao), surfaces Sem opções seguras, handles 409 conflict in swap dialog, and supports single-day generation and deletion", async () => {
+  it("disables stale plan mutations, surfaces Sem opções seguras and supports explicit single-day generation and deletion", async () => {
     const user = userEvent.setup();
     const staleDay: PlanejamentoDiario = {
       ...makeDay("2026-12-07", 4),
@@ -399,13 +414,8 @@ describe("PlanningWorkspace UI", () => {
     expect(screen.getByRole("heading", { name: "Lanche da manhã" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Lanche da tarde" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Trocar Frango grelhado" }));
-    expect(await screen.findByText("Tofu grelhado")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Aplicar troca" }));
-    expect(
-      await screen.findByText(/Os dados foram atualizados em outra ação/i),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(screen.getByRole("button", { name: "Trocar Frango grelhado" })).toBeDisabled();
+    expect(actions.loadSubstitutesAction).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole("button", { name: "Remover dia" }));
     await waitFor(() => expect(actions.deleteDayAction).toHaveBeenCalledWith("2026-12-07", 4));
@@ -439,11 +449,11 @@ describe("PlanningWorkspace UI", () => {
     expect(generateBtn).toBeEnabled();
 
     await user.click(screen.getByRole("checkbox", { name: "Lanche da manhã" }));
-    expect(screen.getByText("Guardião bloqueou a geração.")).toBeInTheDocument();
+    expect(screen.getByText("Orientações preliminares: revise os campos indicados.")).toBeInTheDocument();
     expect(generateBtn).toBeDisabled();
 
     await user.click(screen.getByRole("checkbox", { name: "Lanche da tarde" }));
-    expect(screen.getByText("Guardião liberou seu cadastro.")).toBeInTheDocument();
+    expect(screen.getByText(/Orientações preliminares: salve/)).toBeInTheDocument();
     expect(generateBtn).toBeEnabled();
   });
 });

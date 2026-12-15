@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 
+import { canPlanProfile } from "@/features/planning/model/can-plan-profile";
+import { prepareGuardianAnalysis } from "@/features/planning/model/guardian-analysis";
 import {
   usePlanningWorkspace,
   type InitialWorkspaceInput,
@@ -11,6 +13,13 @@ import {
 export function useProfileForm(initialData: InitialWorkspaceInput) {
   const router = useRouter();
   const workspace = usePlanningWorkspace(initialData);
+  const saved = workspace.profile;
+  const savedAnalysis = saved ? prepareGuardianAnalysis(saved.avaliacao, saved.entrada) : null;
+  const isAnalysisStale =
+    saved !== null &&
+    (JSON.stringify(workspace.form) !== JSON.stringify(saved.cadastro) ||
+      JSON.stringify(workspace.naoMisturar) !== JSON.stringify(saved.nao_misturar));
+  const generationBlocked = saved !== null && !isAnalysisStale && !canPlanProfile(saved);
 
   async function saveAndGenerate() {
     const generated = await workspace.saveProfileAndGenerateWeek();
@@ -23,6 +32,9 @@ export function useProfileForm(initialData: InitialWorkspaceInput) {
     naoMisturar: workspace.naoMisturar,
     setNaoMisturar: workspace.setNaoMisturar,
     guardianPreview: workspace.guardianPreview,
+    savedAnalysis,
+    isAnalysisStale,
+    generationBlocked,
     busyAction: workspace.busyAction,
     error: workspace.error,
     notice: workspace.notice,

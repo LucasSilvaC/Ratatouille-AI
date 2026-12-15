@@ -156,17 +156,6 @@ export function avaliarCadastroLocal(
 
   const gestante = cadastro.sexo === "F" && cadastro.gestante;
   const amamentando = cadastro.sexo === "F" && cadastro.amamentando;
-  const bloqueios: string[] = [];
-  if (idade !== null && idade < 18) {
-    bloqueios.push(
-      `Idade ${idade}: menores de 18 anos exigem acompanhamento com nutricionista ou pediatra.`,
-    );
-  }
-  if (gestante) bloqueios.push("Gestante: encaminhar ao acompanhamento pré-natal especializado.");
-  if (amamentando) {
-    bloqueios.push("Amamentando: encaminhar ao acompanhamento nutricional especializado.");
-  }
-
   const alergiaLivre = mapearTextoLivre("alergia", cadastro.alergia_outra);
   const intolLivre = mapearTextoLivre("intolerancia", cadastro.intolerancia_outra);
   const alergiasIds = [...new Set([...cadastro.alergias, ...alergiaLivre.mapeados])];
@@ -264,26 +253,10 @@ export function avaliarCadastroLocal(
     );
   }
 
-  let status: AvaliacaoGuardiao["status"] = "ATENDE";
-  if (itens.some((item) => item.status === "PARCIAL") || restricoesForaSchema.length > 0) {
-    status = "PARCIAL";
-  }
-  if (
-    pendencias.length > 0 ||
-    bloqueios.length > 0 ||
-    itens.some((item) => item.status === "NAO")
-  ) {
-    status = "BLOQUEIA";
-  }
+  const status: AvaliacaoGuardiao["status"] = pendencias.length ? "BLOQUEIA" : "ATENDE";
 
   const avisos = [...avisosSet];
-  const motivos = [
-    ...pendencias,
-    ...bloqueios,
-    ...itens
-      .filter((item) => item.status !== "ATENDE" || item.grupo !== "Estilo")
-      .map((item) => `${item.grupo}: ${item.label} — ${item.motivo}`),
-  ];
+  const motivos = [...pendencias];
 
   const entrada: EntradaPlanejador | null =
     status === "BLOQUEIA" || idade === null || !refeicoesTraduzidas
@@ -313,7 +286,7 @@ export function avaliarCadastroLocal(
     idade: idade ?? 0,
     pal_faixa: faixaPal(cadastro.pal).nome,
     pendencias,
-    bloqueios,
+    bloqueios: [],
     motivos,
     avisos,
     restricoes_fora_schema: restricoesForaSchema,

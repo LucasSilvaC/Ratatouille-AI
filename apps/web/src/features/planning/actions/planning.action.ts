@@ -7,6 +7,9 @@ import { authService } from "@/server/auth-composition";
 import {
   PlanningApiError,
   planningService,
+  type ApplyPlanningPreferenceInput,
+  type PlanningPreferencesData,
+  type PlanningPreferenceMutation,
   type BuscarSubstitutosInput,
   type EscolherOpcaoInput,
   type GerarDiasInput,
@@ -250,4 +253,40 @@ export async function deleteDayAction(
     return { ok: false, code: "validation", message: "Dados inválidos para remoção do dia." };
   }
   return withSession((token) => planningService.deleteDay(token, data, versao));
+}
+
+export async function loadPlanningPreferencesAction(
+  sessaoId: string,
+): Promise<PlanningActionResult<PlanningPreferencesData>> {
+  if (!z.string().uuid().safeParse(sessaoId).success) {
+    return { ok: false, code: "validation", message: "Sessão de planejamento inválida." };
+  }
+  return withSession((token) => planningService.loadPreferences(token, sessaoId));
+}
+
+export async function applyPlanningPreferenceAction(
+  input: ApplyPlanningPreferenceInput,
+): Promise<PlanningActionResult<PlanningPreferenceMutation>> {
+  const parsed = z
+    .object({
+      sessaoId: z.string().uuid(),
+      versao: z.number().int().positive(),
+      ferramenta: z.enum(["evitar_alimento", "preferir_menos"]),
+      termo: z
+        .string()
+        .trim()
+        .min(2)
+        .max(40)
+        .regex(/^[\p{L}][\p{L} \-]+$/u),
+    })
+    .strict()
+    .safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      code: "validation",
+      message: "Informe um alimento com 2 a 40 letras, espaços ou hífens.",
+    };
+  }
+  return withSession((token) => planningService.applyPreference(token, parsed.data));
 }

@@ -51,7 +51,156 @@ const cadastroSchema = z.object({
   nao_gosta: z.string(),
 });
 
+const statusAtendimentoSchema = z.enum(["PERMITIDO", "COM_CUIDADOS", "PENDENTE", "NAO_PERMITIDO"]);
+const categoriaGuardiaoSchema = z.enum([
+  "alergia",
+  "intolerância",
+  "condição de saúde",
+  "estilo alimentar",
+]);
+const fonteSchema = z.object({
+  documento: z.string(),
+  pagina: z.number().int().nullable(),
+  trecho: z.string().nullable(),
+});
+const provenienciaSchema = z.object({
+  tipo: z.enum([
+    "declaracao_usuario",
+    "regra_deterministica",
+    "derivado_verificado",
+    "politica_produto",
+  ]),
+  referencia: z.string(),
+  versao: z.string().nullable(),
+});
+const restricaoSchema = z.object({ identificador: z.string(), proveniencia: provenienciaSchema });
+const guardiaoSchema = z.object({
+  status_atendimento: statusAtendimentoSchema,
+  justificativa: z.object({ resumo: z.string(), fontes: z.array(fonteSchema) }),
+  restricoes: z.array(restricaoSchema),
+  ingredientes_excluidos: z.array(
+    restricaoSchema.extend({ relacao: z.enum(["declarado_diretamente", "derivado_verificado"]) }),
+  ),
+  regras_operacionais: z.array(
+    z.object({
+      categoria: categoriaGuardiaoSchema,
+      declaracao: z.string(),
+      restricoes_planejador: z.array(z.string()),
+      fontes: z.array(fonteSchema),
+    }),
+  ),
+  respostas_nutripedia: z.array(
+    z.object({
+      categoria: categoriaGuardiaoSchema,
+      declaracao: z.string(),
+      texto: z.string(),
+      modelo: z.string(),
+      recusou: z.boolean(),
+      citou_fonte: z.boolean(),
+      fontes: z.array(fonteSchema),
+      sugestao_politica: z
+        .object({
+          estado: z.literal("PENDENTE_AVALIACAO"),
+          politica_sugerida: z.enum(["ATENDE", "NAO_ATENDE", "INCONCLUSIVO"]),
+          fundamentacao: z.enum(["EXPLICITA", "INFERIDA", "INCONCLUSIVA"]),
+          justificativa: z.string(),
+          regras_sugeridas: z.array(
+            z.object({
+              descricao: z.string(),
+              fontes: z.array(fonteSchema),
+              restricoes_planejador: z.array(z.string()),
+            }),
+          ),
+          fontes: z.array(fonteSchema),
+          modelo: z.string(),
+        })
+        .nullable(),
+      estado_extracao_sugestao: z.enum(["NAO_SOLICITADA", "CONCLUIDA", "INDISPONIVEL"]),
+    }),
+  ),
+  orientacoes_seguranca: z.array(z.object({ texto: z.string(), fontes: z.array(fonteSchema) })),
+  alertas: z.array(z.object({ descricao: z.string(), fontes: z.array(fonteSchema) })),
+  pendencias: z.array(
+    z.object({
+      tipo: z.enum([
+        "ESCLARECIMENTO_USUARIO",
+        "ANALISE_SEGURANCA",
+        "CONSULTA_RAG",
+        "AVALIACAO_EXTERNA",
+      ]),
+      estado: z.enum(["ABERTA", "RESOLVIDA"]),
+      descricao: z.string(),
+      campo: z.string().nullable(),
+      pergunta: z.string().nullable(),
+      rodada: z.number().int().nullable(),
+      resposta: z.string().nullable(),
+    }),
+  ),
+});
+const criterioSchema = z.enum(["frituras", "ultraprocessados", "embutidos"]);
+const faixaSchema = z.tuple([z.number(), z.number()]);
+const fichaSchema = z.object({
+  revisado_por: z.string().optional(),
+  motivo: z.string().optional(),
+  fonte: z.string().optional(),
+});
+const preferenciasSchema = z.object({
+  evitar: z.array(
+    z.object({
+      termo: z.string(),
+      origem: z.enum(["conversa", "guardiao"]),
+      motivo: z.string(),
+      fonte: z.string().optional(),
+    }),
+  ),
+  ver_menos: z.array(z.object({ termo: z.string(), nivel: z.number().int().min(1).max(3) })),
+  criterios_excluidos: z.array(
+    z.object({ criterio: criterioSchema, motivo: z.string(), fonte: z.string().optional() }),
+  ),
+});
+const metasMacroSchema = z.object({
+  origem: z.enum(["guardiao", "padrao"]),
+  faixas_pct: z.object({ carboidrato: faixaSchema, gordura: faixaSchema, proteina: faixaSchema }),
+  metas_pct: z.object({ carboidrato: z.number(), proteina: z.number(), gordura: z.number() }),
+  fichas: z.array(fichaSchema),
+});
+const sessaoSchema = z.object({
+  sessao_id: z.string().uuid(),
+  versao: z.number().int().positive(),
+  data: z.string(),
+  refeicoes: z.array(refeicaoChaveSchema),
+  energia_dia_kcal: z.number(),
+  metodo_energia: metodoSchema,
+  avisos: z.array(z.string()),
+  avisos_metas: z.array(z.string()),
+});
+const pedidoSchema = z.object({
+  termo: z.string(),
+  origem: z.enum(["conversa", "guardiao"]).optional(),
+  motivo: z.string().optional(),
+  fonte: z.string().optional(),
+  nivel: z.number().int().optional(),
+  ja_evitado: z.boolean().optional(),
+});
+function execucaoSchema<T extends z.ZodType>(dados: T, ferramenta: string) {
+  return z.object({
+    sessao_id: z.string().uuid(),
+    versao: z.number().int().positive(),
+    resultado: z.object({
+      versao: z.literal("1"),
+      ok: z.literal(true),
+      ferramenta: z.literal(ferramenta),
+      dados,
+      avisos: z.array(z.string()),
+      avisos_metas: z.array(z.string()),
+      erro: z.null(),
+    }),
+  });
+}
+
 const avaliacaoSchema = z.object({
+  status_guardiao: statusAtendimentoSchema.optional(),
+  guardiao: guardiaoSchema.optional(),
   status: z.enum(["ATENDE", "PARCIAL", "BLOQUEIA"]),
   idade: z.number(),
   pal_faixa: z.string(),
@@ -109,6 +258,35 @@ const entradaSchema = z.object({
   avisos: z.array(z.string()),
   refeicoes: z.array(refeicaoProgramadaSchema).optional(),
   refeicoes_por_dia: z.union([z.literal(3), z.literal(5)]).optional(),
+  ingredientes_excluidos: z
+    .array(
+      z.object({
+        identificador: z.string(),
+        motivo: z.string().optional(),
+        fonte: z.string().optional(),
+        relacao: z.string().optional(),
+        proveniencia: provenienciaSchema.optional(),
+      }),
+    )
+    .optional(),
+  criterios_excluidos: z
+    .array(
+      z.object({
+        criterio: criterioSchema,
+        motivo: z.string().optional(),
+        fonte: z.string().optional(),
+      }),
+    )
+    .optional(),
+  faixas_macro: z
+    .array(
+      fichaSchema.extend({
+        revisado_por: z.string(),
+        carboidrato_pct: faixaSchema.optional(),
+        gordura_pct: faixaSchema.optional(),
+      }),
+    )
+    .optional(),
 });
 
 const perfilSchema = z.object({
@@ -258,6 +436,38 @@ async function request(
 }
 
 export const djangoPlanningGateway: PlanningGateway = {
+  async getSession(token, sessaoId) {
+    const response = await request(token, `sessoes/${sessaoId}/`);
+    return sessaoSchema.parse(await response.json());
+  },
+
+  async getPreferences(token, sessaoId, versao) {
+    const response = await request(token, `sessoes/${sessaoId}/executar/`, {
+      method: "POST",
+      body: { versao, ferramenta: "preferencias", argumentos: {} },
+    });
+    return execucaoSchema(preferenciasSchema, "preferencias").parse(await response.json());
+  },
+
+  async getMacroTargets(token, sessaoId, versao) {
+    const response = await request(token, `sessoes/${sessaoId}/executar/`, {
+      method: "POST",
+      body: { versao, ferramenta: "metas_macro", argumentos: {} },
+    });
+    return execucaoSchema(metasMacroSchema, "metas_macro").parse(await response.json());
+  },
+
+  async applyPreference(token, { sessaoId, versao, ferramenta, termo }) {
+    const response = await request(token, `sessoes/${sessaoId}/executar/`, {
+      method: "POST",
+      body: { versao, ferramenta, argumentos: { termo } },
+    });
+    const parsed = execucaoSchema(
+      z.object({ pedido: pedidoSchema, preferencias: preferenciasSchema }),
+      ferramenta,
+    ).parse(await response.json());
+    return { sessao_id: parsed.sessao_id, versao: parsed.versao, ...parsed.resultado.dados };
+  },
   async getProfile(token) {
     const response = await request(token, "perfil/");
     return perfilEnvelopeSchema.parse(await response.json()) as PerfilEnvelope;

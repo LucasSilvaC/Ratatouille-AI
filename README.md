@@ -12,7 +12,7 @@ módulos iniciais de recomendação alimentar, além de estruturas para capacida
 | `apps/web`                       | Interface e backend Next.js, Drizzle e testes                                   | Implementado                              |
 | [`apps/api`](apps/api/README.md) | API Django REST Framework para contas, catálogo, questionário e Planejador      | Implementado                              |
 | `apps/ai-worker`                 | Execução assíncrona e jobs                                                      | Somente documentação                      |
-| `packages/agents`                | Planejador, Guardião/políticas, Nutripédia opcional e conversa Python no Django | API implementada; web ainda não integrado |
+| `packages/agents`                | Planejador, Guardião/políticas, Nutripédia opcional e conversa Python no Django | Planejamento e preferências integrados ao web |
 | `packages/ai-client`             | Cliente TypeScript gerado da API                                                | Somente documentação                      |
 | `contracts`                      | Contratos OpenAPI e eventos                                                     | Somente documentação                      |
 | `infra`                          | Inicialização, Docker, Compose e configuração operacional                       | Implementado para o stack atual           |
@@ -23,13 +23,16 @@ e os README.md de cada pasta. Toda inicialização de serviços deve ser central
 A [matriz Guardião/RAG](docs/migration-guardiao.md) registra a migração, decisões,
 testes e a integridade dos conteúdos de origem. Regras alimentares são aplicadas
 em código; sugestões de modelo não substituem políticas aprovadas no servidor.
-As telas do protótipo estão implementadas com dados locais demonstrativos: onboarding,
-calendário, edição de perfil e revisões de propostas. Não há integração de IA ou
-validação clínica. Veja [a arquitetura frontend e os cenários mockados](docs/frontend-demo.md).
+As rotas `/` e `/formulario` usam a feature `planning` e persistem perfil e dias
+no Django autenticado. O formulário exibe a análise canônica do Guardião; o painel
+de preferências consulta metas e permite vetar alimentos ou reduzir sua frequência,
+com revisão explícita. Não há validação clínica. A conversa LLM é opcional no Django
+e não foi adicionada ao painel. Veja [a integração frontend](docs/frontend-planning.md)
+e [a documentação histórica da demo](docs/frontend-demo.md).
 
-Para abrir apenas a demonstração, execute `pnpm install` e `pnpm dev`, depois acesse
-http://localhost:3000. Esse fluxo não exige banco
-ou variáveis de ambiente. Os dados são mantidos em memória e reiniciam ao recarregar.
+Para executar o web-app, use `pnpm install` e `pnpm dev` e acesse
+http://localhost:3000. Os fluxos de planejamento precisam da API Django, de seu
+PostgreSQL e de autenticação; a antiga demo em memória não alimenta essas rotas.
 
 ## Desenvolvimento
 

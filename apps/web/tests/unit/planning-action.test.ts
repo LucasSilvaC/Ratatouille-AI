@@ -23,6 +23,8 @@ vi.mock("next/headers", () => ({
 }));
 
 import {
+  applyPlanningPreferenceAction,
+  loadPlanningPreferencesAction,
   chooseMealOptionAction,
   generateWeekAction,
   loadPlanningWorkspaceAction,
@@ -578,5 +580,330 @@ describe("planning server actions (BFF -> Django API)", () => {
 
     const deleted = await deleteDayAction("2026-12-09", 3);
     expect(deleted).toEqual({ ok: true, data: undefined });
+  });
+});
+
+describe("persisted planning preferences", () => {
+  const sessaoId = "41b774db-3ade-4016-8bd0-ae4285efa890";
+  const preferencias = {
+    evitar: [],
+    ver_menos: [{ termo: "abobrinha", nivel: 1 }],
+    criterios_excluidos: [],
+  };
+  const metas = {
+    origem: "padrao",
+    faixas_pct: { carboidrato: [45, 65], gordura: [20, 30], proteina: [10, 35] },
+    metas_pct: { carboidrato: 60, proteina: 15, gordura: 25 },
+    fichas: [],
+  };
+
+  function activeProfile(activeId: string | null = sessaoId) {
+    return {
+      existe: true,
+      perfil: {
+        id: "perfil-1",
+        versao: 2,
+        restricoes_versao: 1,
+        sessao_ativa_id: activeId,
+        cadastro: sampleCadastro,
+        nao_misturar: [],
+        metodo: "anjos",
+        avaliacao: {
+          status: "ATENDE",
+          idade: 30,
+          pal_faixa: "Leve",
+          pendencias: [],
+          bloqueios: [],
+          motivos: [],
+          avisos: [],
+          restricoes_fora_schema: [],
+          itens: [],
+        },
+        entrada: null,
+        metas: null,
+        atualizado_em: null,
+      },
+    };
+  }
+
+  it("uses the active session current version for sequential preference and macro queries", async () => {
+    let versao = 7;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: URL, init: RequestInit) => {
+        if (url.pathname.endsWith("perfil/")) return Response.json(activeProfile());
+        if (init.method === "GET")
+          return Response.json({
+            sessao_id: sessaoId,
+            versao,
+            data: "2026-12-14",
+            refeicoes: ["almoco"],
+            energia_dia_kcal: 2000,
+            metodo_energia: "anjos",
+            avisos: [],
+            avisos_metas: [],
+          });
+        const body = JSON.parse(String(init.body)) as {
+          versao: number;
+          ferramenta: string;
+          argumentos: object;
+        };
+        expect(body.versao).toBe(versao);
+        expect(body.argumentos).toEqual({});
+        versao += 1;
+        return Response.json({
+          sessao_id: sessaoId,
+          versao,
+          resultado: {
+            versao: "1",
+            ok: true,
+            ferramenta: body.ferramenta,
+            dados: body.ferramenta === "preferencias" ? preferencias : metas,
+            avisos: [],
+            avisos_metas: [],
+            erro: null,
+          },
+        });
+      }),
+    );
+    const result = await loadPlanningPreferencesAction(sessaoId);
+    expect(result).toMatchObject({
+      ok: true,
+      data: { sessao: { versao: 9, data: "2026-12-14" }, preferencias, metas },
+    });
+  });
+
+  it("applies only a deterministic preference using the reviewed version and preserves Guardian veto provenance", async () => {
+    const veto = {
+      termo: "leite",
+      origem: "guardiao",
+      motivo: "alergia",
+      fonte: "política versionada",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: URL, init: RequestInit) => {
+        if (url.pathname.endsWith("perfil/")) return Response.json(activeProfile());
+        expect(url.pathname).toBe(`/api/planejador/sessoes/${sessaoId}/executar/`);
+        expect(new Headers(init.headers).get("Authorization")).toBe("Bearer test-access");
+        expect(JSON.parse(String(init.body))).toEqual({
+          versao: 9,
+          ferramenta: "preferir_menos",
+          argumentos: { termo: "leite" },
+        });
+        return Response.json({
+          sessao_id: sessaoId,
+          versao: 10,
+          resultado: {
+            versao: "1",
+            ok: true,
+            ferramenta: "preferir_menos",
+            dados: {
+              pedido: { termo: "leite", nivel: 0, ja_evitado: true },
+              preferencias: { ...preferencias, evitar: [veto] },
+            },
+            avisos: [],
+            avisos_metas: [],
+            erro: null,
+          },
+        });
+      }),
+    );
+    const result = await applyPlanningPreferenceAction({
+      sessaoId,
+      versao: 9,
+      ferramenta: "preferir_menos",
+      termo: "leite",
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      data: { versao: 10, preferencias: { evitar: [veto] }, pedido: { ja_evitado: true } },
+    });
+  });
+
+  it("requires a new review if generation changes the active session during the mutation", async () => {
+    let applied = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: URL) => {
+        if (url.pathname.endsWith("perfil/"))
+          return Response.json(activeProfile(applied ? null : sessaoId));
+        applied = true;
+        return Response.json({
+          sessao_id: sessaoId,
+          versao: 10,
+          resultado: {
+            versao: "1",
+            ok: true,
+            ferramenta: "evitar_alimento",
+            dados: { pedido: { termo: "jilo" }, preferencias },
+            avisos: [],
+            avisos_metas: [],
+            erro: null,
+          },
+        });
+      }),
+    );
+    expect(
+      await applyPlanningPreferenceAction({
+        sessaoId,
+        versao: 9,
+        ferramenta: "evitar_alimento",
+        termo: "jilo",
+      }),
+    ).toMatchObject({ ok: false, code: "conflict" });
+  });
+
+  it("rejects inactive sessions before a mutation and validates the allowed tools on the server", async () => {
+    const fetchMock = vi.fn(async () => Response.json(activeProfile(null)));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(
+      await applyPlanningPreferenceAction({
+        sessaoId,
+        versao: 9,
+        ferramenta: "evitar_alimento",
+        termo: "limão",
+      }),
+    ).toMatchObject({ ok: false, code: "conflict" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const invalidInput = {
+      sessaoId,
+      versao: 9,
+      ferramenta: "evitar_alimento" as const,
+      termo: "limão",
+      acao_id: "invented",
+    };
+    expect(await applyPlanningPreferenceAction(invalidInput)).toMatchObject({
+      ok: false,
+      code: "validation",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [404, "not_found"],
+    [409, "conflict"],
+    [429, "throttled"],
+    [503, "unavailable"],
+  ])("maps session HTTP %s without retrying the mutation", async (status, code) => {
+    const fetchMock = vi.fn(async (url: URL) =>
+      url.pathname.endsWith("perfil/")
+        ? Response.json(activeProfile())
+        : Response.json({ code: "session_error" }, { status: Number(status) }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    expect(
+      await applyPlanningPreferenceAction({
+        sessaoId,
+        versao: 9,
+        ferramenta: "evitar_alimento",
+        termo: "limão",
+      }),
+    ).toMatchObject({ ok: false, code });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects missing authentication without consulting Django", async () => {
+    cookieJar.access = "";
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await loadPlanningPreferencesAction(sessaoId)).toMatchObject({
+      ok: false,
+      code: "unauthorized",
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("preserves the saved canonical pending analysis, sources and enforced restrictions from Django", async () => {
+    const fonte = { documento: "nutripedia.md", pagina: 2, trecho: "Evidência consultada" };
+    const proveniencia = { tipo: "regra_deterministica", referencia: "matriz-v2", versao: "2" };
+    const guardiao = {
+      status_atendimento: "PENDENTE",
+      justificativa: { resumo: "Avaliação de segurança pendente", fontes: [fonte] },
+      restricoes: [{ identificador: "alergia_leite", proveniencia }],
+      ingredientes_excluidos: [
+        { identificador: "leite", relacao: "declarado_diretamente", proveniencia },
+      ],
+      regras_operacionais: [],
+      respostas_nutripedia: [
+        {
+          categoria: "alergia",
+          declaracao: "leite",
+          texto: "Consulta informativa",
+          modelo: "mock",
+          recusou: false,
+          citou_fonte: true,
+          fontes: [fonte],
+          estado_extracao_sugestao: "CONCLUIDA",
+          sugestao_politica: {
+            estado: "PENDENTE_AVALIACAO",
+            politica_sugerida: "ATENDE",
+            fundamentacao: "INFERIDA",
+            justificativa: "Sugestão requer revisão",
+            regras_sugeridas: [
+              { descricao: "Regra proposta", fontes: [fonte], restricoes_planejador: [] },
+            ],
+            fontes: [fonte],
+            modelo: "mock",
+          },
+        },
+      ],
+      orientacoes_seguranca: [],
+      alertas: [],
+      pendencias: [
+        {
+          tipo: "ANALISE_SEGURANCA",
+          estado: "ABERTA",
+          descricao: "Aguardar revisão",
+          campo: "alergias",
+          pergunta: null,
+          rodada: null,
+          resposta: null,
+        },
+      ],
+    };
+    const envelope = activeProfile();
+    const avaliacao = {
+      ...envelope.perfil.avaliacao,
+      status: "BLOQUEIA",
+      status_guardiao: "PENDENTE",
+      guardiao,
+    };
+    const entrada = {
+      dados_dri: {
+        sexo: "F",
+        idade: 30,
+        altura_cm: 165,
+        peso_kg: 62,
+        metodo: "anjos",
+        gestante: false,
+        amamentando: false,
+      },
+      regiao: "Brasil",
+      restricoes: ["alergia_leite"],
+      nao_misturar: [],
+      nao_gosta: [],
+      avisos: [],
+      ingredientes_excluidos: [{ identificador: "leite", proveniencia }],
+      criterios_excluidos: [{ criterio: "frituras", motivo: "política", fonte: "ficha" }],
+      faixas_macro: [
+        { carboidrato_pct: [45, 60], revisado_por: "equipe", motivo: "política", fonte: "ficha" },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ ...envelope, perfil: { ...envelope.perfil, avaliacao, entrada } }),
+      ),
+    );
+    const result = await saveProfileAction({
+      cadastro: sampleCadastro,
+      nao_misturar: [],
+      metodo: "anjos",
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      data: { perfil: { avaliacao: { status_guardiao: "PENDENTE", guardiao }, entrada } },
+    });
   });
 });

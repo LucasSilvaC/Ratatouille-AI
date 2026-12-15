@@ -3,6 +3,7 @@
 import { Alert } from "@/components/atoms/alert";
 import { ErrorState, PageHeader } from "@/components/molecules/planner-feedback";
 import { CadastroFormSection } from "@/features/planning/components/organisms/cadastro-form-section";
+import { GuardianProfileAnalysis } from "@/features/planning/components/organisms/guardian-profile-analysis";
 import type { InitialWorkspaceInput } from "@/features/planning/view-models/use-planning-workspace";
 import { useProfileForm } from "@/features/planning/view-models/use-profile-form";
 
@@ -18,12 +19,16 @@ export function PlanningProfileForm({ initialData }: { initialData: InitialWorks
 
       {vm.error && <ErrorState message={vm.error} onRetry={vm.retry} />}
       {vm.notice && <Alert className="border-herb/30 bg-herb-soft text-herb">{vm.notice}</Alert>}
+      {vm.savedAnalysis && (
+        <GuardianProfileAnalysis analysis={vm.savedAnalysis} stale={vm.isAnalysisStale} />
+      )}
 
       <CadastroFormSection
         form={vm.form}
         naoMisturar={vm.naoMisturar}
         preview={vm.guardianPreview}
         busyAction={vm.busyAction}
+        generationBlocked={vm.generationBlocked}
         onChangeForm={vm.setForm}
         onChangeNaoMisturar={vm.setNaoMisturar}
         onSaveProfile={vm.saveProfile}

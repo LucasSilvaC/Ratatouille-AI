@@ -74,7 +74,10 @@ it("generates an empty week and exposes the saved days", async () => {
         cadastro: emptyCadastroForm(),
         nao_misturar: [],
         metodo: "anjos",
-        entrada: null,
+        entrada: {
+          dados_dri: { sexo: "F", idade: 30, altura_cm: 165, peso_kg: 62, metodo: "anjos", gestante: false, amamentando: false },
+          regiao: "Brasil", restricoes: [], nao_misturar: [], nao_gosta: [], avisos: [],
+        },
         metas: null,
         atualizado_em: null,
         avaliacao: {

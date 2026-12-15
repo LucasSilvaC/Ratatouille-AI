@@ -18,6 +18,7 @@ interface CadastroFormSectionProps {
   naoMisturar: [TipoNaoMisturar, TipoNaoMisturar][];
   preview: AvaliacaoGuardiao & { entrada: EntradaPlanejador | null };
   busyAction: string | null;
+  generationBlocked?: boolean;
   onChangeForm: (next: CadastroForm) => void;
   onChangeNaoMisturar: (next: [TipoNaoMisturar, TipoNaoMisturar][]) => void;
   onSaveProfile: () => void;
@@ -29,6 +30,7 @@ export function CadastroFormSection({
   naoMisturar,
   preview,
   busyAction,
+  generationBlocked,
   onChangeForm,
   onChangeNaoMisturar,
   onSaveProfile,
@@ -58,8 +60,9 @@ export function CadastroFormSection({
       <CadastroTasteSection form={form} busy={busy} onChangeForm={onChangeForm} />
       <CadastroActionBar
         status={preview.status}
-        reasons={[...preview.motivos, ...preview.avisos]}
+        reasons={preview.pendencias}
         busyAction={busyAction}
+        generationBlocked={generationBlocked}
         onSaveProfile={onSaveProfile}
       />
     </form>

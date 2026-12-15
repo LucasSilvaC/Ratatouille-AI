@@ -17,7 +17,7 @@ describe("guardian preview and week helpers", () => {
     expect(faixaPal(2.2).nome).toBe("Vigoroso");
   });
 
-  it("evaluates ATENDE, PARCIAL and BLOQUEIA deterministically", () => {
+  it("validates filling without vetoing clinical declarations before server analysis", () => {
     const base = {
       ...emptyCadastroForm(),
       nome: "Ana",
@@ -43,7 +43,7 @@ describe("guardian preview and week helpers", () => {
       "anjos",
       "2026-12-07",
     );
-    expect(parcial.status).toBe("PARCIAL");
+    expect(parcial.status).toBe("ATENDE");
     expect(parcial.entrada?.restricoes).toContain("celiaco");
 
     const menor = avaliarCadastroLocal(
@@ -52,11 +52,10 @@ describe("guardian preview and week helpers", () => {
       "anjos",
       "2026-12-07",
     );
-    expect(menor.status).toBe("BLOQUEIA");
-    expect(menor.entrada).toBeNull();
+    expect(menor.status).toBe("ATENDE");
 
     const gestante = avaliarCadastroLocal({ ...base, gestante: true }, [], "anjos", "2026-12-07");
-    expect(gestante.status).toBe("BLOQUEIA");
+    expect(gestante.status).toBe("ATENDE");
 
     const dm1 = avaliarCadastroLocal(
       { ...base, condicoes_saude: ["dm1"] },
@@ -64,7 +63,7 @@ describe("guardian preview and week helpers", () => {
       "anjos",
       "2026-12-07",
     );
-    expect(dm1.status).toBe("BLOQUEIA");
+    expect(dm1.status).toBe("ATENDE");
 
     const alergiaLivre = avaliarCadastroLocal(
       { ...base, alergia_outra: "kiwi" },
@@ -72,7 +71,7 @@ describe("guardian preview and week helpers", () => {
       "anjos",
       "2026-12-07",
     );
-    expect(alergiaLivre.status).toBe("BLOQUEIA");
+    expect(alergiaLivre.status).toBe("ATENDE");
   });
 
   it("translates 3 or 5 canonical meals into entrada.refeicoes and blocks unsupported combinations like ceia", () => {
@@ -156,7 +155,7 @@ describe("guardian preview and week helpers", () => {
     };
 
     const preview = avaliarCadastroLocal(base, [["carne", "laticinio"]], "eer2023", "2026-12-07");
-    expect(preview.status).toBe("PARCIAL");
+    expect(preview.status).toBe("ATENDE");
     expect(preview.restricoes_fora_schema).toEqual(["alergia_gergelim", "sem_sacarose"]);
     expect(preview.entrada?.restricoes).toEqual(["alergia_crustaceos"]);
     expect(preview.entrada?.nao_misturar).toEqual([["carne", "laticinio"]]);

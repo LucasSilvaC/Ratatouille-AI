@@ -1,5 +1,8 @@
 import type { PlanningGateway } from "@/server/application/ports/planning-gateway";
+import { PlanningApiError } from "@/server/domain/planning/planning-errors";
 import type {
+  ApplyPlanningPreferenceInput,
+  PlanningPreferencesData,
   BuscarSubstitutosInput,
   EscolherOpcaoInput,
   GerarDiasInput,
@@ -30,7 +33,31 @@ export function getWeekRange(referenceDateIso?: string): { inicio: string; fim: 
 }
 
 export function createPlanningService(gateway: PlanningGateway) {
+  async function requireActiveSession(token: string, sessaoId: string) {
+    const { perfil } = await gateway.getProfile(token);
+    if (perfil?.sessao_ativa_id !== sessaoId) throw new PlanningApiError(409, "inactive_session");
+  }
+
   return {
+    async loadPreferences(token: string, sessaoId: string): Promise<PlanningPreferencesData> {
+      await requireActiveSession(token, sessaoId);
+      const sessao = await gateway.getSession(token, sessaoId);
+      const preferencias = await gateway.getPreferences(token, sessaoId, sessao.versao);
+      const metas = await gateway.getMacroTargets(token, sessaoId, preferencias.versao);
+      return {
+        sessao: { ...sessao, versao: metas.versao },
+        preferencias: preferencias.resultado.dados,
+        metas: metas.resultado.dados,
+      };
+    },
+
+    async applyPreference(token: string, input: ApplyPlanningPreferenceInput) {
+      await requireActiveSession(token, input.sessaoId);
+      const result = await gateway.applyPreference(token, input);
+      await requireActiveSession(token, input.sessaoId);
+      return result;
+    },
+
     async loadWorkspace(token: string, referenceDateIso?: string): Promise<PlanningWorkspaceData> {
       const { inicio, fim } = getWeekRange(referenceDateIso);
       const [perfilEnvelope, dias] = await Promise.all([

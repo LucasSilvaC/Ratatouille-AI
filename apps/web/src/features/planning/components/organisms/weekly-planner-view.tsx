@@ -17,6 +17,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/atoms/tabs";
 import { EmptyState } from "@/components/molecules/planner-feedback";
 import { AgentMealCard } from "@/features/planning/components/molecules/agent-meal-card";
+import { canPlanProfile } from "@/features/planning/model/can-plan-profile";
 import { POLITICAS_PLANEJADOR, REFEICOES_AGENTE } from "@/features/planning/model/catalog";
 import { getWeekDays } from "@/features/planning/model/guardian-preview";
 import type {
@@ -96,7 +97,7 @@ export function WeeklyPlannerView({
   const weekDates = getWeekDays(weekStart);
   const selectedDay = daysByDate[selectedDate];
   const busy = busyAction !== null;
-  const blocked = !profile || profile.avaliacao.status === "BLOQUEIA";
+  const blocked = !canPlanProfile(profile);
   const hasRevalidationNeeded = weekDates.some((d) => daysByDate[d]?.precisa_revalidacao);
   const avisosCanonicos = [
     ...new Set([...(selectedDay?.avisos ?? []), ...(selectedDay?.avisos_metas ?? [])]),
@@ -301,7 +302,7 @@ export function WeeklyPlannerView({
                       refeicaoKey={key}
                       dataIso={selectedDay.data}
                       meal={meal}
-                      busy={busy}
+                      busy={busy || blocked || selectedDay.precisa_revalidacao}
                       selectedOptionIndex={index}
                       onSelectOptionView={(nextIndex) =>
                         setViewedOptionByMeal((prev) => ({ ...prev, [viewKey]: nextIndex }))

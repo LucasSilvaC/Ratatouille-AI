@@ -11,6 +11,7 @@ import {
   saveProfileAction,
   swapIngredientAction,
 } from "../actions/planning.action";
+import { canPlanProfile } from "../model/can-plan-profile";
 import { METODO_ENERGIA_PADRAO } from "../model/catalog";
 import {
   avaliarCadastroLocal,
@@ -126,10 +127,15 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     });
     setBusyAction(null);
     if (!result.ok) {
+      if (result.code === "conflict") await reloadConflict();
       setError(result.message);
       return null;
     }
     const saved = result.data.perfil;
+    if (saved?.restricoes_versao !== profile?.restricoes_versao) {
+      setDaysByDate((current) => Object.fromEntries(Object.entries(current).map(([date, day]) => [date, { ...day, precisa_revalidacao: true }])));
+      setSubstituteDialog(null);
+    }
     applyProfile(saved);
     if (saved?.avaliacao.status === "BLOQUEIA") {
       setNotice("Cadastro salvo com restrição de atendimento pelo Guardião.");
@@ -139,7 +145,8 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     return saved;
   }
 
-  async function generateWeek(startDate = weekStart): Promise<boolean> {
+  async function generateWeek(startDate = weekStart, approvedProfile = profile): Promise<boolean> {
+    if (!canPlanProfile(approvedProfile)) return false;
     setBusyAction("generate-week");
     setError("");
     setNotice("");
@@ -164,11 +171,12 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
 
   async function saveProfileAndGenerateWeek(): Promise<boolean> {
     const saved = await saveProfile();
-    if (!saved || saved.avaliacao.status === "BLOQUEIA") return false;
-    return generateWeek(weekStart);
+    if (!canPlanProfile(saved)) return false;
+    return generateWeek(weekStart, saved);
   }
 
   async function generateSingleDay(dateIso: string) {
+    if (!canPlanProfile(profile)) return;
     setBusyAction(`generate-day:${dateIso}`);
     setError("");
     setNotice("");
@@ -179,6 +187,7 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     });
     setBusyAction(null);
     if (!result.ok) {
+      if (result.code === "conflict") await reloadConflict();
       setError(result.message);
       return;
     }
@@ -189,7 +198,7 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
 
   async function chooseOption(dateIso: string, refeicao: RefeicaoChave, posicao: number) {
     const dia = daysByDate[dateIso];
-    if (!dia) return;
+    if (!canUseDay(dia)) return;
     setBusyAction(`choose:${dateIso}:${refeicao}`);
     setError("");
     setNotice("");
@@ -201,6 +210,7 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     });
     setBusyAction(null);
     if (!result.ok) {
+      if (result.code === "conflict" || result.code === "not_found") await reloadConflict();
       setError(result.message);
       return;
     }
@@ -215,6 +225,7 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     grupo: GrupoAlimento,
     originalLabel: string,
   ) {
+    if (!canUseDay(daysByDate[dateIso])) return;
     setSubstituteDialog({
       data: dateIso,
       refeicao,
@@ -232,6 +243,11 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
       grupo,
       n: 6,
     });
+    if (!result.ok && (result.code === "conflict" || result.code === "not_found")) {
+      await reloadConflict();
+      setError(result.message);
+      return;
+    }
     setSubstituteDialog((current) => {
       if (!current) return null;
       if (!result.ok) return { ...current, loading: false, error: result.message };
@@ -247,7 +263,7 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
   async function confirmSwap(codigoNovo: string) {
     if (!substituteDialog) return;
     const dia = daysByDate[substituteDialog.data];
-    if (!dia) return;
+    if (!canUseDay(dia)) { setSubstituteDialog(null); return; }
     setSubstituteDialog((current) => (current ? { ...current, loading: true, error: "" } : null));
     const result = await swapIngredientAction({
       data: substituteDialog.data,
@@ -258,6 +274,11 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
       codigo_novo: codigoNovo,
     });
     if (!result.ok) {
+      if (result.code === "conflict" || result.code === "not_found") {
+        await reloadConflict();
+        setError(result.message);
+        return;
+      }
       setSubstituteDialog((current) =>
         current ? { ...current, loading: false, error: result.message } : null,
       );
@@ -285,6 +306,29 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
       return next;
     });
     setNotice(`Planejamento de ${dateIso} removido.`);
+  }
+
+  function canUseDay(day: PlanejamentoDiario | undefined): day is PlanejamentoDiario {
+    if (!day) return false;
+    if (day.precisa_revalidacao || !canPlanProfile(profile)) {
+      setError("Planejamento desatualizado ou perfil pendente. Revise o perfil e regenere este dia antes de escolher ou trocar alimentos.");
+      return false;
+    }
+    return true;
+  }
+
+  async function reloadConflict() {
+    setSubstituteDialog(null);
+    setDaysByDate((current) => Object.fromEntries(Object.entries(current).map(([date, day]) => [date, { ...day, precisa_revalidacao: true }])));
+    try {
+      const result = await loadPlanningWorkspaceAction(weekStart);
+      if (result.ok) {
+        setProfile(result.data.perfilEnvelope.perfil);
+        setDaysByDate(indexDays(result.data.semana.dias));
+      }
+    } catch {
+      setError("Recarregue o planejamento antes de revisar uma nova alteração.");
+    }
   }
 
   return {

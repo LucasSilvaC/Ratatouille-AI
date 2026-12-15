@@ -2,7 +2,7 @@
 
 ## Estado atual e destino
 
-O monorepo contém o web-app Next.js em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo, questionários e sessões do Planejador. `packages/agents/agent-planejador` implementa o motor determinístico, suas ferramentas nutricionais, ML clássico e conversa LLM opcional. O Django importa o pacote diretamente, fornece o catálogo PostgreSQL e persiste as sessões cifradas. `packages/agents/agent-guardiao` reúne análise do cadastro, políticas e Nutripédia opcional. Os protótipos removidos permanecem no arquivo histórico da migração. O catálogo CSV acompanha o pacote para uso local; o transporte Django usa o banco provisionado. A integração do agente ao web-app e o worker continuam futuros; não há validação clínica.
+O monorepo contém o web-app Next.js em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo, questionários e sessões do Planejador. `packages/agents/agent-planejador` implementa o motor determinístico, suas ferramentas nutricionais, ML clássico e conversa LLM opcional. O Django importa o pacote diretamente, fornece o catálogo PostgreSQL e persiste as sessões cifradas. `packages/agents/agent-guardiao` reúne análise do cadastro, políticas e Nutripédia opcional. Os protótipos removidos permanecem no arquivo histórico da migração. O catálogo CSV acompanha o pacote para uso local; o transporte Django usa o banco provisionado. O web-app integra perfil, dias, análise canônica e preferências estruturadas pelo gateway Django; conversa na interface e worker continuam futuros. Não há validação clínica.
 
 ```text
 apps/
@@ -42,7 +42,7 @@ flowchart TD
     Web --> ProductDB[(Dados do produto)]
     Client[Cliente da API] --> Django[API Django]
     Django --> DjangoDB[(Banco da API Django)]
-    Web -. Planejamento HTTP autenticado futuro .-> Django
+    Web -->|Planejamento HTTP autenticado| Django
     Django --> Agents[Planejador Python]
     Agents --> Tools[Ferramentas nutricionais e ML local]
     Django --> LLM[Conversa LLM Python]
@@ -118,10 +118,12 @@ derivada de `DJANGO_SECRET_KEY`, separada do envelope KMS do questionário.
 Preservar a chave mantém as sessões recuperáveis; trocar a chave invalida a leitura.
 A conversa HTTP exige opt-in e chave OpenAI somente no servidor.
 
-No web-app, criar futuramente `AiGateway` em `application/ports` e o adaptador HTTP
-em `infrastructure/ai`. Consumir o cliente TypeScript somente no backend. Manter
-segredos dos provedores no Python. Autenticação entre serviços deve propagar uma
-identidade verificada e cada consulta deve autorizar o acesso ao recurso.
+No web-app, `PlanningGateway` em `application/ports` e `django-planning-gateway`
+em `infrastructure/services` conectam as Server Actions à API autenticada. O serviço
+consulta a sessão ativa e sua versão antes de preferências estruturadas. O frontend
+exibe a análise persistida do Guardião, sem autorizar regras de saúde. JWT e renovação
+permanecem no servidor Next.js; chaves dos provedores permanecem no Python. Cada
+consulta Django autoriza o titular. Veja [a integração frontend](frontend-planning.md).
 
 ## Fluxos previstos
 

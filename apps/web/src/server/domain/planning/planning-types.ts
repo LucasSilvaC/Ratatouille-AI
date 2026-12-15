@@ -45,7 +45,78 @@ export interface ItemAvaliacaoGuardiao {
   motivo: string;
 }
 
+export type StatusAtendimentoGuardiao = "PERMITIDO" | "COM_CUIDADOS" | "PENDENTE" | "NAO_PERMITIDO";
+export type CategoriaGuardiao =
+  "alergia" | "intolerância" | "condição de saúde" | "estilo alimentar";
+export interface ReferenciaFonte {
+  documento: string;
+  pagina: number | null;
+  trecho: string | null;
+}
+export interface ProvenienciaRestricao {
+  tipo: "declaracao_usuario" | "regra_deterministica" | "derivado_verificado" | "politica_produto";
+  referencia: string;
+  versao: string | null;
+}
+export interface RestricaoGuardiao {
+  identificador: string;
+  proveniencia: ProvenienciaRestricao;
+}
+export interface IngredienteExcluidoGuardiao extends RestricaoGuardiao {
+  relacao: "declarado_diretamente" | "derivado_verificado";
+}
+export interface RegraOperacionalGuardiao {
+  categoria: CategoriaGuardiao;
+  declaracao: string;
+  restricoes_planejador: string[];
+  fontes: ReferenciaFonte[];
+}
+export interface SugestaoPoliticaGuardiao {
+  estado: "PENDENTE_AVALIACAO";
+  politica_sugerida: "ATENDE" | "NAO_ATENDE" | "INCONCLUSIVO";
+  fundamentacao: "EXPLICITA" | "INFERIDA" | "INCONCLUSIVA";
+  justificativa: string;
+  regras_sugeridas: {
+    descricao: string;
+    fontes: ReferenciaFonte[];
+    restricoes_planejador: string[];
+  }[];
+  fontes: ReferenciaFonte[];
+  modelo: string;
+}
+export interface ResultadoGuardiao {
+  status_atendimento: StatusAtendimentoGuardiao;
+  justificativa: { resumo: string; fontes: ReferenciaFonte[] };
+  restricoes: RestricaoGuardiao[];
+  ingredientes_excluidos: IngredienteExcluidoGuardiao[];
+  regras_operacionais: RegraOperacionalGuardiao[];
+  respostas_nutripedia: {
+    categoria: CategoriaGuardiao;
+    declaracao: string;
+    texto: string;
+    modelo: string;
+    recusou: boolean;
+    citou_fonte: boolean;
+    fontes: ReferenciaFonte[];
+    sugestao_politica: SugestaoPoliticaGuardiao | null;
+    estado_extracao_sugestao: "NAO_SOLICITADA" | "CONCLUIDA" | "INDISPONIVEL";
+  }[];
+  orientacoes_seguranca: { texto: string; fontes: ReferenciaFonte[] }[];
+  alertas: { descricao: string; fontes: ReferenciaFonte[] }[];
+  pendencias: {
+    tipo: "ESCLARECIMENTO_USUARIO" | "ANALISE_SEGURANCA" | "CONSULTA_RAG" | "AVALIACAO_EXTERNA";
+    estado: "ABERTA" | "RESOLVIDA";
+    descricao: string;
+    campo: string | null;
+    pergunta: string | null;
+    rodada: number | null;
+    resposta: string | null;
+  }[];
+}
+
 export interface AvaliacaoGuardiao {
+  status_guardiao?: StatusAtendimentoGuardiao;
+  guardiao?: ResultadoGuardiao;
   status: StatusGuardiao;
   idade: number;
   pal_faixa: string;
@@ -96,6 +167,15 @@ export interface EntradaPlanejador {
   avisos: string[];
   refeicoes?: RefeicaoProgramada[];
   refeicoes_por_dia?: 3 | 5;
+  ingredientes_excluidos?: {
+    identificador: string;
+    motivo?: string;
+    fonte?: string;
+    relacao?: string;
+    proveniencia?: ProvenienciaRestricao;
+  }[];
+  criterios_excluidos?: { criterio: CriterioExcluido; motivo?: string; fonte?: string }[];
+  faixas_macro?: FaixaMacro[];
 }
 
 export interface PerfilPlanejador {
@@ -254,4 +334,75 @@ export interface TrocarAlimentoInput {
 export interface PlanningWorkspaceData {
   perfilEnvelope: PerfilEnvelope;
   semana: SemanaPlanejada;
+}
+
+export type CriterioExcluido = "frituras" | "ultraprocessados" | "embutidos";
+export interface FaixaMacro {
+  carboidrato_pct?: [number, number];
+  gordura_pct?: [number, number];
+  revisado_por: string;
+  motivo?: string;
+  fonte?: string;
+}
+export interface PreferenciasPlanejador {
+  evitar: { termo: string; origem: "conversa" | "guardiao"; motivo: string; fonte?: string }[];
+  ver_menos: { termo: string; nivel: number }[];
+  criterios_excluidos: { criterio: CriterioExcluido; motivo: string; fonte?: string }[];
+}
+export interface MetasMacro {
+  origem: "guardiao" | "padrao";
+  faixas_pct: {
+    carboidrato: [number, number];
+    gordura: [number, number];
+    proteina: [number, number];
+  };
+  metas_pct: { carboidrato: number; proteina: number; gordura: number };
+  fichas: { revisado_por?: string; motivo?: string; fonte?: string }[];
+}
+export interface SessaoPlanejador {
+  sessao_id: string;
+  versao: number;
+  data: string;
+  refeicoes: RefeicaoChave[];
+  energia_dia_kcal: number;
+  metodo_energia: MetodoEnergia;
+  avisos: string[];
+  avisos_metas: string[];
+}
+export interface PlanningPreferencesData {
+  sessao: SessaoPlanejador;
+  preferencias: PreferenciasPlanejador;
+  metas: MetasMacro;
+}
+export interface ApplyPlanningPreferenceInput {
+  sessaoId: string;
+  versao: number;
+  ferramenta: "evitar_alimento" | "preferir_menos";
+  termo: string;
+}
+export interface PlanningPreferenceMutation {
+  sessao_id: string;
+  versao: number;
+  preferencias: PreferenciasPlanejador;
+  pedido: {
+    termo: string;
+    origem?: "conversa" | "guardiao";
+    motivo?: string;
+    fonte?: string;
+    nivel?: number;
+    ja_evitado?: boolean;
+  };
+}
+export interface ExecucaoPlanejador<T> {
+  sessao_id: string;
+  versao: number;
+  resultado: {
+    versao: "1";
+    ok: true;
+    ferramenta: string;
+    dados: T;
+    avisos: string[];
+    avisos_metas: string[];
+    erro: null;
+  };
 }
