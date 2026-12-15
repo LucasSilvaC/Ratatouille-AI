@@ -1,0 +1,40 @@
+# API de IA do RatatouilleAI (FastAPI): Guardião → Planejador, com versões, eventos e métricas (MLOps).
+#
+#   docker build -f infra/docker/Dockerfile.ai-api --build-arg GIT_COMMIT=$(git rev-parse --short=12 HEAD) -t ratatouille-ai-api .
+#   docker run -p 8100:8100 -v ratatouille-mlops:/data/mlops -e RATATOUILLE_MLOPS_SAL=<segredo> ratatouille-ai-api
+#
+# Com a Nutripédia (RAG): --build-arg RAG=1, com os PDFs em packages/agents/data/nutripedia/pdfs/ (eles não
+# estão no Git). O modelo de embeddings e o índice são montados durante o build, então a API sobe pronta;
+# na hora de rodar, passe -e GEMINI_API_KEY=... (nunca no build).
+FROM python:3.11-slim AS ai-api
+ARG RAG=0
+ARG GIT_COMMIT=desconhecido
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    VIRTUAL_ENV=/app/.venv \
+    PATH=/app/.venv/bin:$PATH \
+    HF_HOME=/app/.cache/huggingface \
+    GIT_COMMIT=${GIT_COMMIT} \
+    RATATOUILLE_RAG=${RAG} \
+    RATATOUILLE_MLOPS_DIR=/data/mlops
+WORKDIR /app
+RUN pip install --no-cache-dir uv
+# mesma estrutura do repositório: a matriz, as fichas e os dados do Planejador são achados pelo caminho
+COPY packages/recommendation packages/recommendation
+COPY packages/agents packages/agents
+COPY apps/ai-api apps/ai-api
+WORKDIR /app/apps/ai-api
+RUN uv sync --locked --no-dev
+RUN if [ "$RAG" = "1" ]; then \
+      uv pip install torch --index-url https://download.pytorch.org/whl/cpu \
+      && uv pip install "sentence-transformers>=3" "pypdf>=4" "google-genai>=1" \
+      && python -c "from ratatouille_agents.tools.nutripedia import criar_nutripedia; criar_nutripedia()"; \
+    fi
+RUN useradd --create-home --uid 1001 ia && install -d -o ia /data/mlops
+USER ia
+EXPOSE 8100
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=4)"
+CMD ["uvicorn", "ratatouille_ai_api.main:app", "--host", "0.0.0.0", "--port", "8100"]
