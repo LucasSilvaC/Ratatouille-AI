@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>RatatouilleAI — vídeo pitch (30 s)</title>
+<style>
+@font-face { font-family: "Bricolage"; src: url("../assets/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Jakarta"; src: url("../assets/jakarta.woff2") format("woff2"); font-weight: 200 800; }
+:root { --creme:#F5ECD9; --creme2:#FAF8F5; --terracota:#B9472B; --verde:#2D6A4F; --texto:#242A26; --texto2:#5E6862; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #111; overflow: hidden; }
+#palco { position: absolute; width: 1920px; height: 1080px; left: 50%; top: 50%; overflow: hidden; font-family: Jakarta, sans-serif; color: var(--texto);
+  background: radial-gradient(circle at 50% 45%, var(--creme2) 0, var(--creme) 75%); }
+#camera { position: absolute; inset: 0; transform-origin: 50% 50%; }
+#ratinhos { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+#frente { position: absolute; inset: 0; pointer-events: none; }
+.cena { position: absolute; inset: 0; visibility: hidden; perspective: 2200px; }
+.ator { position: absolute; will-change: transform, opacity, filter; }
+.fundo-verde { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #3F7A50 0, #1F4D39 70%); }
+.aneis { position: absolute; left: 50%; top: 50%; }
+.aneis i { position: absolute; left: 0; top: 0; border-radius: 50%; border: 26px solid rgba(255,255,255,.07); transform: translate(-50%,-50%); }
+.rotulo { font: 600 30px Jakarta; color: var(--texto2); margin: 0 0 14px 8px; }
+.balao { background: var(--verde); color: #fff; border-radius: 28px; padding: 24px 38px; font: 700 58px/1.1 Bricolage; letter-spacing: -.02em;
+  display: inline-flex; align-items: center; gap: 24px; box-shadow: 0 22px 50px rgba(45,106,79,.28); white-space: nowrap; }
+.balao.terracota { background: var(--terracota); box-shadow: 0 22px 50px rgba(185,71,43,.3); }
+.onda { display: flex; gap: 6px; align-items: center; height: 44px; }
+.onda i { width: 7px; border-radius: 4px; background: #9FD3B3; height: 20px; }
+.balao.terracota .onda i { background: #F2B7A6; }
+.mega { font: 800 168px/0.95 Bricolage; letter-spacing: -.045em; text-align: center; white-space: nowrap; }
+.mega em, .titulo em { font-style: normal; color: var(--terracota); }
+.titulo { font: 700 100px/1 Bricolage; letter-spacing: -.035em; white-space: nowrap; }
+.palavra { display: inline-block; }
+.sub { font: 500 38px Jakarta; color: var(--texto2); }
+.janela { width: 1280px; border-radius: 22px; overflow: hidden; background: #fff; box-shadow: 0 50px 120px rgba(36,42,38,.28), 0 0 0 2px rgba(36,42,38,.06); }
+.janela .barra { height: 46px; background: #EFE6D3; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+.janela .barra i { width: 14px; height: 14px; border-radius: 50%; background: #D9C9A6; }
+.janela .barra span { margin-left: 18px; background: #fff; border-radius: 10px; padding: 5px 22px; font: 500 18px Jakarta; color: var(--texto2); }
+.janela video { width: 1280px; height: 800px; display: block; object-fit: cover; background: var(--creme); }
+.celular { width: 430px; height: 900px; background: #1d211f; border-radius: 64px; padding: 18px; box-shadow: 0 50px 110px rgba(36,42,38,.32); }
+.celular video { width: 100%; height: 100%; border-radius: 48px; object-fit: cover; display: block; background: var(--creme); }
+.chip { background: #fff; color: var(--verde); font: 700 34px Jakarta; padding: 16px 30px; border-radius: 999px; white-space: nowrap; box-shadow: 0 14px 30px rgba(36,42,38,.12); }
+.chip.t { color: var(--terracota); }
+.card-ag { background: #fff; border-radius: 26px; padding: 20px 24px; text-align: center; box-shadow: 0 24px 50px rgba(36,42,38,.14); width: 380px; }
+.card-ag b { font: 700 40px Bricolage; letter-spacing: -.02em; display: block; }
+.card-ag p { font: 500 24px/1.3 Jakarta; color: var(--texto2); margin-top: 6px; }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#controles { position: fixed; left: 12px; bottom: 10px; font: 13px sans-serif; color: #888; }
+body.gravando #controles { display: none; }
+</style>
+</head>
+<body>
+<div id="palco"><div id="camera">
+
+  <!-- 1. Gancho (0–2.5) -->
+  <section class="cena" id="c1">
+    <div class="fundo-verde"></div><div class="aneis" id="c1-aneis"></div>
+    <div class="ator mega" id="c1-tit" style="left:0;right:0;top:600px;color:#fff"></div>
+    <div class="ator sub" id="c1-sub" style="left:0;right:0;top:790px;text-align:center;color:#D9E9C9">Sua semana, do seu jeito.</div>
+  </section>
+
+  <!-- 2. Problema (2.5–5.5) -->
+  <section class="cena" id="c2">
+    <div class="ator mega" id="c2-tit" style="left:0;right:0;top:230px"><span class="palavra">O que</span> <span class="palavra">eu</span> <span class="palavra">como</span><br><span class="palavra"><em>hoje?</em></span></div>
+    <div class="ator" id="c2-c1" style="left:150px;top:90px"><span class="chip t">Sem dinheiro pra marmita</span></div>
+    <div class="ator" id="c2-c2" style="left:1250px;top:70px"><span class="chip t">Sem tempo pra pensar</span></div>
+    <div class="ator" id="c2-c3" style="left:200px;top:640px"><span class="chip">“Comer sem peso na consciência”</span></div>
+    <div class="ator" id="c2-c4" style="left:1240px;top:660px"><span class="chip">Sem terrorismo nutricional</span></div>
+  </section>
+
+  <!-- 3. Perfil + Guardião, clipe real (5.5–13.5) -->
+  <section class="cena" id="c3">
+    <div class="ator janela" id="c3-jan" style="left:580px;top:110px"><div class="barra"><i></i><i></i><i></i><span>ratatouille.ai/formulario</span></div><video id="v-perfil" src="clipes/perfil.webm" muted playsinline preload="auto"></video></div>
+  </section>
+
+  <!-- 4. Brigada (13.5–17.5) -->
+  <section class="cena" id="c4">
+    <div class="ator titulo" id="c4-tit" style="left:0;right:0;top:80px;text-align:center">Uma brigada de <em>agentes</em>.</div>
+    <div class="ator card-ag" id="c4-k1" style="left:120px;top:720px"><b>Guardião</b><p>Veta o que você não pode comer.</p></div>
+    <div class="ator card-ag" id="c4-k2" style="left:550px;top:720px"><b>Roteador</b><p>Entende o pedido e chama quem resolve.</p></div>
+    <div class="ator card-ag" id="c4-k3" style="left:985px;top:720px"><b>Planejador</b><p>Monta as refeições com o que é permitido.</p></div>
+    <div class="ator card-ag" id="c4-k4" style="left:1415px;top:720px"><b>Avaliador</b><p>Confere e explica cada escolha.</p></div>
+  </section>
+
+  <!-- 5. Catálogo, clipe real (17.5–22.5) -->
+  <section class="cena" id="c5">
+    <div class="ator janela" id="c5-jan" style="left:580px;top:120px"><div class="barra"><i></i><i></i><i></i><span>ratatouille.ai/ingredientes</span></div><video id="v-catalogo" src="clipes/catalogo.webm" muted playsinline preload="auto"></video></div>
+    <div class="ator" id="c5-num" style="left:80px;top:170px"><div class="titulo" id="c5-cont" style="font-size:150px;color:var(--verde)">0</div><div class="sub" style="font-size:40px;margin-top:10px">ingredientes no catálogo</div></div>
+  </section>
+
+  <!-- 6. Semana, clipes reais (22.5–27.5) -->
+  <section class="cena" id="c6">
+    <div class="ator janela" id="c6-jan" style="left:120px;top:130px"><div class="barra"><i></i><i></i><i></i><span>ratatouille.ai</span></div><video id="v-semana" src="clipes/semana.webm" muted playsinline preload="auto"></video></div>
+    <div class="ator celular" id="c6-cel" style="left:1400px;top:90px"><video id="v-celular" src="clipes/celular.webm" muted playsinline preload="auto"></video></div>
+  </section>
+
+  <!-- 7. Fechamento (27.5–30) -->
+  <section class="cena" id="c7">
+    <div class="fundo-verde"></div><div class="aneis" id="c7-aneis"></div>
+    <div class="ator mega" id="c7-tit" style="left:0;right:0;top:560px;color:#fff">Ratatouille<em style="color:#F2B7A6">AI</em></div>
+    <div class="ator sub" id="c7-sub" style="left:0;right:0;top:750px;text-align:center;color:#D9E9C9">Sua semana, do seu jeito.</div>
+    <div class="ator sub" id="c7-leg" style="left:0;right:0;top:1000px;text-align:center;color:#9FC3AE;font-size:24px">Não substitui orientação de profissional de saúde.</div>
+  </section>
+
+  <canvas id="ratinhos" aria-hidden="true"></canvas>
+
+  <!-- Balões ficam na frente dos ratinhos 3D -->
+  <div id="frente">
+    <div class="ator" id="b-remy" style="left:90px;top:150px;opacity:0"><div class="rotulo">Remy, o chef</div><div class="balao"><span class="onda"><i></i><i></i><i></i><i></i><i></i></span>Me conta quem você é.</div></div>
+    <div class="ator" id="b-guardiao" style="left:60px;top:150px;opacity:0"><div class="rotulo">Guardião</div><div class="balao terracota"><span class="onda"><i></i><i></i><i></i><i></i><i></i></span>Restrição é regra,<br>não sugestão.</div></div>
+    <div class="ator" id="b-garcom" style="left:80px;top:470px;opacity:0"><div class="rotulo">Busca real no catálogo</div><div class="balao" style="font-size:46px">“feijão” → resultados na hora</div></div>
+    <div class="ator" id="b-semana" style="left:900px;top:880px;opacity:0"><div class="balao">Um dia de cada vez.</div></div>
+  </div>
+  <div class="flash" id="flash"></div>
+</div></div>
+<div id="controles">Espaço: pausar · R: reiniciar · ←/→: ±2 s</div>
+
+<script>
+// Modo quadro a quadro (?quadro): relógio virtual para gravar sem perder quadros.
+if (new URLSearchParams(location.search).has("quadro")) {
+  const fila = []; let vt = 0;
+  window.requestAnimationFrame = (cb) => (fila.push(cb), fila.length);
+  window.cancelAnimationFrame = () => {};
+  performance.now = () => vt;
+  window.__relogio = (ms) => { vt = ms; fila.splice(0).forEach((cb) => cb(vt)); };
+}
+</script>
+<script src="../assets/ratinhos.js"></script>
+<script src="musica.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const letras = (el, txt, acento) => { el.innerHTML = [...txt].map((c, i) => `<span class="palavra" style="${i >= acento ? "color:#F2B7A6" : ""}">${c}</span>`).join(""); };
+letras($("c1-tit"), "RatatouilleAI", 11);
+for (const id of ["c1-aneis", "c7-aneis"]) $(id).innerHTML = [0,1,2,3,4,5].map(() => "<i></i>").join("");
+
+// ---------- ratinhos 3D da apresentação (só o elenco genérico) ----------
+// y = altura dos pés em px; sem y, ficam no chão (≈ 1018 px).
+const RATOS = [
+  [0,    [{ id: "chef", x: 960, s: 1.7, y: 540, entra: "baixo" }]],
+  [2.5,  [{ id: "feira", x: 960, s: 0.95, passeio: [260, 1660], vel: 2.4 }]],
+  [5.5,  [{ id: "chef", x: 300, s: 1.45, rumo: 0.35, entra: "baixo" }]],
+  [9.6,  [{ id: "guardiao", x: 300, s: 1.45, rumo: 0.35, entra: "baixo" }]],
+  [13.5, [
+    { id: "guardiao", x: 310, s: 1.15, y: 680, entra: "baixo" },
+    { id: "roteador", x: 740, s: 1.15, y: 680, entra: "baixo", atraso: 0.25 },
+    { id: "planejador", x: 1175, s: 1.15, y: 680, entra: "baixo", atraso: 0.5 },
+    { id: "avaliador", x: 1605, s: 1.15, y: 680, entra: "baixo", atraso: 0.75 },
+  ]],
+  [17.5, [{ id: "garcom", x: 300, s: 1.1, passeio: [140, 470], vel: 1.6 }]],
+  [22.5, [{ id: "planejador", x: 1530, s: 1.0, z: 1, rumo: -0.3, entra: "dir" }]],
+  [27.5, [
+    { id: "guardiao", x: 470, s: 1.0, y: 520, entra: "baixo" },
+    { id: "chef", x: 760, s: 1.15, y: 500, entra: "baixo", atraso: 0.1 },
+    { id: "planejador", x: 1160, s: 1.15, y: 500, entra: "baixo", atraso: 0.2 },
+    { id: "avaliador", x: 1450, s: 1.0, y: 520, entra: "baixo", atraso: 0.3 },
+  ]],
+];
+let ratos = null, faseRatos = -1;
+try { ratos = Ratinhos.iniciar($("ratinhos")); ratos.tamanho(1); ratos.pausar(false); }
+catch (e) { console.warn("WebGL indisponível; vídeo sem ratinhos 3D.", e); $("ratinhos").hidden = true; }
+function atualizaRatos(t) {
+  let i = 0; while (i + 1 < RATOS.length && t >= RATOS[i + 1][0]) i++;
+  if (i === faseRatos || !ratos) return;
+  ratos.cena([], true); // corte seco: quem era da cena anterior some junto
+  ratos.cena(RATOS[i][1]);
+  faseRatos = i;
+}
+
+// ---------- clipes reais do web-app ----------
+const CLIPES = [
+  { v: $("v-perfil"),   ini: 5.5,  fim: 13.5, vel: 12.4 / 8 },
+  { v: $("v-catalogo"), ini: 17.5, fim: 22.5, vel: 8.3 / 5 },
+  { v: $("v-semana"),   ini: 22.5, fim: 27.5, vel: 9.0 / 5 },
+  { v: $("v-celular"),  ini: 22.5, fim: 27.5, vel: 8.5 / 5 },
+];
+function sincroniza(t, rodando) {
+  for (const c of CLIPES) {
+    const dentro = t >= c.ini && t < c.fim;
+    const alvo = Math.max(0, (t - c.ini) * c.vel);
+    if (!dentro) { if (!c.v.paused) c.v.pause(); if (t < c.ini && c.v.currentTime) c.v.currentTime = 0; continue; }
+    c.v.playbackRate = c.vel;
+    if (rodando && Math.abs(c.v.currentTime - alvo) > 0.3) c.v.currentTime = alvo;
+    if (rodando && c.v.paused) c.v.play().catch(() => {});
+    if (!rodando && !c.v.paused) c.v.pause();
+  }
+}
+
+// ---------- tempo e movimento ----------
+const DURACAO = 30;
+const CENAS = [["c1",0,2.5],["c2",2.5,5.5],["c3",5.5,13.5],["c4",13.5,17.5],["c5",17.5,22.5],["c6",22.5,27.5],["c7",27.5,30]];
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const back = (x) => { const c = 2.1; x = clamp(x); return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const suave = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const expo = (x) => { x = clamp(x); return x === 1 ? 1 : 1 - Math.pow(2, -10 * x); };
+const lerp = (a, b, p) => a + (b - a) * p;
+function pop(el, t, t0, { dy = 60, dx = 0, esc = 0.5, dur = 0.5, rot = 0 } = {}) {
+  const p = back((t - t0) / dur), o = clamp((t - t0) / (dur * 0.4));
+  el.style.opacity = o;
+  el.style.transform = `translate(${(1 - p) * dx}px,${(1 - p) * dy}px) scale(${esc + (1 - esc) * p}) rotate(${(1 - p) * rot}deg)`;
+}
+// balão que entra com pop e sai encolhendo
+function fala(el, t, a, b, o = {}) {
+  if (t < a || t > b) { el.style.opacity = 0; return; }
+  pop(el, t, a, o);
+  const s = suave((t - (b - 0.25)) / 0.25);
+  if (s > 0) { el.style.opacity = 1 - s; el.style.transform += ` scale(${1 - s * 0.3})`; }
+}
+// janela que entra em chicote, com desfoque de movimento
+function whip(el, t, a, b, { de = 1, extra = "" } = {}) {
+  const ent = expo((t - a) / 0.55), sai = suave((t - (b - 0.3)) / 0.3);
+  const x = (1 - ent) * 1600 * de - sai * 1900 * de, blur = (1 - ent) * 24 + sai * 30;
+  el.style.transform = `translateX(${x}px) ${extra}`;
+  el.style.filter = blur > 0.5 ? `blur(${blur}px)` : "none";
+  el.style.opacity = 1;
+}
+const ondas = (t) => document.querySelectorAll(".onda").forEach((o, k) => o.querySelectorAll("i").forEach((i, j) => (i.style.height = 12 + Math.abs(Math.sin(t * 9 + j * 1.3 + k)) * 30 + "px")));
+function aneis(id, t, t0) {
+  [...$(id).children].forEach((r, i) => { const f = ((t - t0) * 0.45 + i / 6) % 1; const s = 200 + f * 1900; r.style.width = r.style.height = s + "px"; r.style.opacity = (1 - f) * clamp((t - t0) * 2); });
+}
+
+function render(t, rodando = true) {
+  for (const [id, a, b] of CENAS) $(id).style.visibility = (t >= a && t < b) || (id === "c7" && t >= 30) ? "visible" : "hidden";
+  atualizaRatos(t); sincroniza(t, rodando); ondas(t);
+  const dc = Math.min(...CENAS.slice(1).map((c) => Math.abs(t - c[1])));
+  $("flash").style.opacity = dc < 0.12 ? (0.12 - dc) / 0.12 * 0.35 : 0;
+  $("camera").style.transform = dc < 0.25 ? `translate(${Math.sin(t * 90) * 6 * (1 - dc / 0.25)}px,0)` : "none";
+
+  // 1 — gancho
+  aneis("c1-aneis", t, 0);
+  [...$("c1-tit").children].forEach((l, i) => pop(l, t, 0.5 + i * 0.04, { dy: 120, esc: 0.3, dur: 0.4, rot: (i % 2 ? 1 : -1) * 20 }));
+  $("c1-tit").style.opacity = 1; pop($("c1-sub"), t, 1.3, { dy: 30, esc: 0.9 });
+
+  // 2 — problema
+  $("c2-tit").style.opacity = 1;
+  [...$("c2-tit").querySelectorAll(".palavra")].forEach((w, i) => pop(w, t, 2.55 + i * 0.2, { dy: 0, esc: 2.6, dur: 0.33 }));
+  $("c2-tit").style.transform = `scale(${1 + (t - 2.5) * 0.03})`;
+  ["c2-c1","c2-c2","c2-c3","c2-c4"].forEach((id, i) => { pop($(id), t, 3.5 + i * 0.25, { dy: i < 2 ? -80 : 80, esc: 0.4, rot: i % 2 ? 8 : -8 }); $(id).style.rotate = `${Math.sin(t * 2 + i) * 3}deg`; });
+
+  // 3 — perfil real: a janela gira devagar e dá um zoom no bloqueio do Guardião
+  const z3 = suave((t - 11.4) / 0.8);
+  whip($("c3-jan"), t, 5.5, 13.5, { extra: `rotateY(${lerp(-16, -5, suave((t - 5.5) / 6)) * (1 - z3)}deg) rotateX(${5 * (1 - z3)}deg) translateY(${-z3 * 40}px) scale(${1 + z3 * 0.1})` });
+  fala($("b-remy"), t, 6.0, 9.4, { dx: -80, esc: 0.6 });
+  fala($("b-guardiao"), t, 10.0, 13.4, { dx: -80, esc: 0.6 });
+
+  // 4 — brigada
+  pop($("c4-tit"), t, 13.6, { dy: -60, esc: 0.7 });
+  ["c4-k1","c4-k2","c4-k3","c4-k4"].forEach((id, i) => pop($(id), t, 14.3 + i * 0.3, { dy: 90, esc: 0.6, rot: i % 2 ? 6 : -6 }));
+
+  // 5 — catálogo real
+  whip($("c5-jan"), t, 17.5, 22.5, { extra: `rotateY(${lerp(-14, -6, suave((t - 17.5) / 5))}deg) rotateX(4deg)` });
+  pop($("c5-num"), t, 17.8, { dx: -100, esc: 0.7 });
+  $("c5-cont").textContent = Math.round(5668 * expo((t - 17.9) / 1.5)).toLocaleString("pt-BR");
+  fala($("b-garcom"), t, 18.4, 22.3, { dy: 60, esc: 0.6 });
+
+  // 6 — semana real, desktop e celular
+  whip($("c6-jan"), t, 22.5, 27.5, { de: -1, extra: `rotateY(${lerp(14, 6, suave((t - 22.5) / 5))}deg) scale(.9)` });
+  pop($("c6-cel"), t, 22.9, { dy: 500, esc: 0.8, dur: 0.7, rot: 12 }); $("c6-cel").style.rotate = `${5 + Math.sin(t * 1.5) * 1.5}deg`;
+  fala($("b-semana"), t, 24.0, 27.3, { dy: 60, esc: 0.5 });
+
+  // 7 — fechamento
+  aneis("c7-aneis", t, 27.5);
+  pop($("c7-tit"), t, 27.9, { dy: 0, esc: 1.8, dur: 0.45 }); pop($("c7-sub"), t, 28.4, { dy: 30, esc: 0.9 }); pop($("c7-leg"), t, 28.8, { dy: 20, esc: 1 });
+}
+
+function encaixa() { const s = Math.min(innerWidth / 1920, innerHeight / 1080); $("palco").style.transform = `translate(-50%,-50%) scale(${s})`; }
+addEventListener("resize", encaixa); encaixa();
+let tempo = 0, rodando = true, antes = performance.now();
+const params = new URLSearchParams(location.search);
+const gravar = params.has("gravar");
+if (gravar) document.body.classList.add("gravando");
+window.seek = (t) => { tempo = t; faseRatos = -1; render(tempo, false); };
+function quadro(agora) {
+  if (rodando) tempo += (agora - antes) / 1000;
+  antes = agora;
+  if (tempo > DURACAO) { tempo = gravar ? DURACAO : 0; if (!gravar) faseRatos = -1; }
+  render(tempo, rodando && tempo < DURACAO); window.fim = tempo >= DURACAO;
+  if (!gravar) window.Musica?.sincronizar(tempo, rodando && tempo < DURACAO);
+  requestAnimationFrame(quadro);
+}
+addEventListener("pointerdown", () => window.Musica?.sincronizar(tempo, rodando));
+addEventListener("keydown", (e) => {
+  if (e.code === "Space") { rodando = !rodando; ratos?.pausar(!rodando); }
+  if (e.key === "r") { tempo = 0; faseRatos = -1; }
+  if (e.key === "ArrowRight") { tempo += 2; faseRatos = -1; }
+  if (e.key === "ArrowLeft") { tempo = Math.max(0, tempo - 2); faseRatos = -1; }
+});
+// Gravação quadro a quadro: o gravador chama passo(t) e tira um print de cada quadro.
+window.passo = async (t) => {
+  tempo = t; window.__relogio(t * 1000); render(t, false);
+  await Promise.all(CLIPES.filter((c) => t >= c.ini && t < c.fim).map((c) => {
+    const alvo = Math.min(c.v.duration - 0.05, (t - c.ini) * c.vel);
+    if (Math.abs(c.v.currentTime - alvo) < 0.001) return null;
+    return new Promise((r) => { c.v.addEventListener("seeked", r, { once: true }); c.v.currentTime = alvo; });
+  }));
+};
+const pronto = (v) => new Promise((r) => (v.readyState >= 3 ? r() : v.addEventListener("canplaythrough", r, { once: true })));
+Promise.all([document.fonts.ready, ...CLIPES.map((c) => pronto(c.v))]).then(() => {
+  window.carregado = true;
+  if (params.has("parado") || params.has("quadro")) { rodando = false; return; }
+  antes = performance.now(); requestAnimationFrame(quadro);
+});
+</script>
+</body>
+</html>

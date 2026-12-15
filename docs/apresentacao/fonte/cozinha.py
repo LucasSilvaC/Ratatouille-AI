@@ -1,4 +1,4 @@
-"""Gera ../cozinha-dados.js: foto da cozinha, ramos e mapa de luz, embutidos em base64.
+"""Gera ../assets/cozinha-dados.js: foto da cozinha, ramos e mapa de luz, embutidos em base64.
 
 Embutir é necessário porque o navegador não deixa o WebGL ler imagens de file://.
 Uso, na raiz do repositório: python apresentacao/fonte/cozinha.py (requer Pillow).
@@ -61,5 +61,5 @@ itens = {
 }
 saida = "// Gerado por fonte/cozinha.py.\nwindow.COZINHA = {\n"
 saida += "".join(f'  {k}: "{v}",\n' for k, v in itens.items()) + "};\n"
-(RAIZ / "apresentacao/cozinha-dados.js").write_text(saida, encoding="utf-8", newline="\n")
+(RAIZ / "apresentacao/assets/cozinha-dados.js").write_text(saida, encoding="utf-8", newline="\n")
 print(f"{len(saida) / 1024:.0f} KB")

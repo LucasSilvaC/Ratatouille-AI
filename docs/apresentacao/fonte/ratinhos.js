@@ -1,5 +1,5 @@
 // Ratinhos 3D de massinha, modelados a partir de apps/web/public/illustrations/auth-chef.webp.
-// Fonte do arquivo ../ratinhos.js (veja o README para gerar de novo).
+// Fonte do arquivo ../assets/ratinhos.js (veja o README para gerar de novo).
 import {
   BoxGeometry,
   BufferGeometry,
@@ -569,62 +569,92 @@ const ADERECOS = {
         biceps[i].scale.setScalar(1 + sobe * 0.45);
       });
   },
-  /* Mental: medita de pernas cruzadas, flutua e tem folhas girando na cabeça. */
-  zen(r) {
-    const roda = new Group();
-    const folhas = [0, 1, 2].map((i) => {
-      const f = malha(bola(0.1, 0.55, 1.2, 0.25), i === 1 ? M.rosa : M.broto);
-      roda.add(f);
-      return f;
-    });
-    roda.position.set(0, 2.75, 0);
-    r.raiz.add(roda);
+  /* Cultural: chapéu de palha, cuia de feijão nas mãos e um gingado de forró. */
+  cultural(r) {
+    r.touca.visible = false;
+    const chapeu = new Group();
+    chapeu.add(
+      malha(new CylinderGeometry(0.72, 0.76, 0.04, 32), M.juta),
+      malha(new CylinderGeometry(0.32, 0.4, 0.3, 24), M.juta, 0, 0.16, 0),
+      malha(new CylinderGeometry(0.405, 0.405, 0.08, 24), M.barro, 0, 0.06, 0),
+    );
+    chapeu.position.set(0, 0.66, -0.02);
+    chapeu.rotation.x = -0.12;
+    r.cabeca.add(chapeu);
+    const cuia = new Group();
+    cuia.add(
+      malha(
+        torno(
+          [
+            [0, -0.12],
+            [0.22, -0.1],
+            [0.34, 0.02],
+            [0.36, 0.12],
+            [0.33, 0.12],
+          ],
+          28,
+        ),
+        M.madeira,
+      ),
+      malha(new CylinderGeometry(0.32, 0.32, 0.03, 24), M.escuro, 0, 0.09, 0),
+      malha(bola(0.08, 1, 0.5, 1), M.branco, -0.12, 0.11, 0.05),
+      malha(bola(0.06, 1, 0.6, 1), M.folha, 0.1, 0.11, -0.06),
+      malha(bola(0.05), M.tomate, 0.06, 0.12, 0.12),
+    );
+    cuia.position.set(0, 1.0, 0.86);
+    r.raiz.add(cuia);
     return (t, rato) => {
       if (rato.andando > 0.1) return;
-      rato.raiz.position.y += (-0.32 + Math.sin(t * 1.6) * 0.08) * rato.s;
-      rato.pernas.forEach((p, i) => {
-        p.rotation.x = -1.45;
-        p.rotation.z = (i ? -1 : 1) * 0.55;
-      });
-      rato.olhos.forEach((o) => (o.scale.y = 0.12));
-      folhas.forEach((f, i) => {
-        const a = t * 1.2 + (i * Math.PI * 2) / 3;
-        f.position.set(Math.cos(a) * 0.55, Math.sin(t * 2 + i) * 0.08, Math.sin(a) * 0.4);
-        f.rotation.z = a;
-      });
+      const g = Math.sin(t * 4);
+      rato.raiz.rotation.z = g * 0.08;
+      rato.raiz.position.y += Math.abs(Math.cos(t * 4)) * 0.06 * rato.s;
+      chapeu.rotation.z = -g * 0.12;
+      cuia.rotation.y = t * 0.6;
     };
   },
-  /* Financeiro: segura o cofrinho e vai guardando moedas. */
-  cofrinho(r) {
-    const porco = new Group();
-    porco.add(
-      malha(bola(0.3, 1.25, 1, 1), M.rosa),
-      malha(new CylinderGeometry(0.1, 0.11, 0.1, 18).rotateZ(Math.PI / 2), M.rosa, 0.38, -0.02, 0),
-      malha(new BoxGeometry(0.2, 0.04, 0.05), M.escuro, 0, 0.3, 0),
-      malha(bola(0.035), M.preto, 0.27, 0.1, 0.17),
-    );
-    [-0.18, 0.18].forEach((x) =>
-      [-0.13, 0.13].forEach((z) =>
-        porco.add(malha(new CylinderGeometry(0.06, 0.06, 0.14, 10), M.rosa, x, -0.28, z)),
+  /* Personalização: monta a tigela com o que gosta e um coração sobe a cada escolha. */
+  favorito(r) {
+    const tigela = new Group();
+    tigela.add(
+      malha(
+        torno(
+          [
+            [0, -0.12],
+            [0.22, -0.1],
+            [0.34, 0.02],
+            [0.36, 0.12],
+            [0.33, 0.12],
+          ],
+          28,
+        ),
+        M.branco,
       ),
+      malha(new CylinderGeometry(0.32, 0.32, 0.03, 24), M.escuro, 0, 0.09, 0),
     );
-    const orelha = malha(new CylinderGeometry(0, 0.08, 0.14, 8), M.rosa, 0.22, 0.27, 0.1);
-    orelha.rotation.z = -0.4;
-    porco.add(orelha);
-    porco.position.set(0, 1.02, 0.86);
-    porco.rotation.y = -0.35;
-    const moeda = malha(
-      new CylinderGeometry(0.13, 0.13, 0.035, 22).rotateX(Math.PI / 2),
-      M.girassol,
+    const cores = [M.tomate, M.folha, M.girassol, M.barro];
+    const itens = cores.map((mat, i) => {
+      const a = (i / cores.length) * Math.PI * 2;
+      const o = malha(bola(0.07), mat, Math.cos(a) * 0.16, 0.12, Math.sin(a) * 0.16);
+      tigela.add(o);
+      return o;
+    });
+    tigela.position.set(0, 1.0, 0.86);
+    const coracao = new Group();
+    coracao.add(
+      malha(bola(0.07), M.rosa, -0.055, 0.03, 0),
+      malha(bola(0.07), M.rosa, 0.055, 0.03, 0),
+      malha(new CylinderGeometry(0.1, 0, 0.14, 16).rotateY(Math.PI / 4), M.rosa, 0, -0.06, 0),
     );
-    r.raiz.add(porco, moeda);
+    r.raiz.add(tigela, coracao);
     return (t, rato) => {
-      const c = (t * 0.7) % 1;
-      moeda.visible = rato.andando < 0.1;
-      moeda.position.set(0, 2.0 - c * 0.7, 0.86);
-      moeda.rotation.y = c * Math.PI * 2;
-      moeda.scale.setScalar(c > 0.85 ? (1 - c) / 0.15 : 1);
-      porco.scale.setScalar(1 + (c > 0.9 ? (c - 0.9) * 0.6 : 0));
+      const c = (t * 0.6) % 1;
+      const n = Math.floor(t * 0.6) % (itens.length + 1);
+      itens.forEach((o, i) => o.scale.setScalar(i < n ? 1 : 0.001));
+      coracao.visible = rato.andando < 0.1;
+      coracao.position.set(0, 1.25 + c * 0.9, 0.86);
+      coracao.rotation.y = Math.sin(t * 3) * 0.5;
+      coracao.scale.setScalar(c < 0.15 ? c / 0.15 : c > 0.8 ? (1 - c) / 0.2 : 1);
+      tigela.rotation.y = t * 0.4;
     };
   },
 };
@@ -1220,8 +1250,8 @@ const ELENCO = {
   livre: { lenco: "rosa" },
   // Slide do bem-estar: um ratinho para cada lado.
   fisico: { aderecos: ["halteres"], pose: "rosca", lenco: "barro" },
-  mental: { aderecos: ["zen"], pose: "medita", lenco: "anil" },
-  financeiro: { aderecos: ["cofrinho"], pose: "cofre", lenco: "girassol" },
+  cultural: { aderecos: ["cultural"], pose: "prato", lenco: "anil" },
+  personalizacao: { aderecos: ["favorito"], pose: "cofre", lenco: "girassol" },
   mini: { lenco: "anil" },
   // Despensa de mel: dois ursinhos-ratos de camisa vermelha.
   pooh: { tracos: ["pooh"], pose: "festa", lenco: null },

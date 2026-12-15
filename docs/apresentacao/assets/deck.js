@@ -25,8 +25,8 @@
     [
       // Cada ratinho encena o lado do bem-estar acima dele.
       { id: "fisico", x: 373, s: 1.2, rumo: 0.2 },
-      { id: "mental", x: 960, s: 1.2 },
-      { id: "financeiro", x: 1547, s: 1.2, rumo: -0.2 },
+      { id: "cultural", x: 960, s: 1.2 },
+      { id: "personalizacao", x: 1547, s: 1.2, rumo: -0.2 },
     ],
     [
       { id: "garcom", x: 1490, s: 0.82, z: 0.4, passeio: [1080, 1780] },
@@ -58,6 +58,8 @@
       { id: "planejador", x: 960, s: 0.82 },
       { id: "avaliador", x: 1540, s: 0.82, rumo: -0.2 },
     ],
+    // Custos: só números, sem ratinho.
+    [],
     [
       // Mesma turma da abertura.
       { id: "topete", x: 590, s: 1.1, rumo: 0.2 },

@@ -1,13 +1,13 @@
 /* Tokens do app (apps/web/src/app/globals.css) aplicados a um palco fixo de 1920 x 1080. */
 @font-face {
   font-family: "Bricolage Grotesque";
-  src: url("assets/bricolage.woff2") format("woff2");
+  src: url("bricolage.woff2") format("woff2");
   font-weight: 200 800;
   font-stretch: 75% 100%;
 }
 @font-face {
   font-family: "Plus Jakarta Sans";
-  src: url("assets/jakarta.woff2") format("woff2");
+  src: url("jakarta.woff2") format("woff2");
   font-weight: 200 800;
 }
 :root {
@@ -131,7 +131,7 @@ ol {
 .cozinha {
   position: absolute;
   inset: 0;
-  background: url("assets/cozinha.webp") center bottom / cover;
+  background: url("cozinha.webp") center bottom / cover;
   opacity: 0;
   transition: opacity 600ms ease;
 }
@@ -162,7 +162,7 @@ ol {
   top: 35px;
   width: 188.75px;
   height: 266.25px;
-  background-image: url("assets/ramo-esq.webp");
+  background-image: url("ramo-esq.webp");
   transform-origin: 63% 1%;
 }
 .ramo.dir {
@@ -170,7 +170,7 @@ ol {
   top: 125px;
   width: 146.25px;
   height: 192.5px;
-  background-image: url("assets/ramo-dir.webp");
+  background-image: url("ramo-dir.webp");
   transform-origin: 43% 1%;
   animation-duration: 4.1s;
   animation-delay: -1.6s;
@@ -1036,6 +1036,25 @@ dd {
   font-size: 22px;
   color: var(--fg2);
 }
+/* Chip que marca as etapas feitas por um agente de IA. */
+.fluxo li.ag::before {
+  content: "Agente IA";
+  position: absolute;
+  top: -19px;
+  right: 18px;
+  padding: 4px 14px;
+  background: var(--girassol);
+  color: var(--tinta);
+  border: 3px solid #fff;
+  border-radius: 999px;
+  font: 800 18px/1 var(--texto);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fluxo li.aqui.ag::before {
+  background: var(--tinta);
+  color: var(--girassol);
+}
 .fluxo li.feito {
   border-color: var(--girassol);
 }
@@ -1250,7 +1269,7 @@ dd {
   gap: 16px;
   counter-reset: t;
 }
-.agente:has(.pontos, .mapa-som) .topicos {
+.agente:has(.pontos, .mapa-som, .conta-guardiao) .topicos {
   width: 760px;
 }
 .agente .topicos li {
@@ -1445,8 +1464,16 @@ dd {
   right: 120px;
   top: 260px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 56px;
+  grid-template-columns: 2fr 1fr;
+  gap: 72px;
+}
+.estado .colunas > div:first-child ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 48px;
+}
+.estado .colunas > div:first-child li:nth-last-child(2) {
+  border: 0;
 }
 .estado h3 {
   font-size: 52px;
@@ -1740,4 +1767,167 @@ body:not(.mexeu) {
 }
 .mapa-som .mesma {
   background: var(--tinta);
+}
+
+/* Guardião: conta das combinações de saúde já mapeadas, na coluna da direita. */
+.conta-guardiao {
+  position: absolute;
+  left: var(--visual-x);
+  top: var(--topicos-y);
+  left: 1470px;
+  width: 430px;
+  margin: 0;
+  color: var(--fg);
+}
+.conta-guardiao div {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+.conta-guardiao dt {
+  min-width: 110px;
+  text-align: right;
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: 44px;
+}
+.conta-guardiao dd {
+  margin: 0;
+  font-size: 24px;
+  white-space: nowrap;
+  color: var(--fg2);
+}
+.conta-guardiao .total {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 3px solid var(--fg);
+}
+.conta-guardiao .total dt {
+  min-width: 150px;
+  font-size: 52px;
+}
+.conta-guardiao p {
+  margin: 18px 0 0;
+  font-size: 22px;
+  color: var(--fg2);
+}
+
+.custos .etapa {
+  margin-top: 16px;
+  font-size: 30px;
+  color: var(--fg2);
+}
+.custos dl {
+  position: absolute;
+  left: 120px;
+  right: 120px;
+  top: 360px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 56px;
+}
+.custos dl > div {
+  padding-top: 24px;
+  border-top: 10px solid var(--folha);
+}
+.custos dl > .destaque {
+  border-color: var(--girassol);
+}
+.custos dt {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--fg2);
+}
+.custos dd {
+  margin: 12px 0 0;
+  font: 800 120px/1 var(--display);
+  font-stretch: 85%;
+  letter-spacing: -0.02em;
+}
+.custos .nota {
+  position: absolute;
+  left: 120px;
+  top: 700px;
+  font-size: 34px;
+  font-weight: 600;
+  color: var(--barro-press);
+}
+.custos .modelo {
+  position: absolute;
+  right: 120px;
+  top: 80px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 26px;
+  background: var(--planta);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 30px;
+}
+.custos .modelo svg {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--girassol);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Selo de aval dos nutricionistas, abaixo da prateleira. */
+.base .aval {
+  position: absolute;
+  left: 50%;
+  bottom: 70px;
+  transform: translateX(-50%) rotate(-1.5deg);
+  max-width: 1180px;
+  padding: 18px 36px;
+  border: 4px dashed var(--folha);
+  border-radius: 14px;
+  background: var(--folha-suave);
+  color: var(--folha);
+  font-size: 30px;
+  line-height: 1.35;
+  text-align: center;
+}
+.base .aval strong {
+  display: block;
+  font: 700 34px/1.2 var(--display);
+}
+
+/* Cartaz mais largo no varal, para os nutricionistas da PUC. */
+.gratidao ul:has(.nutris) {
+  inset: 318px 60px auto;
+  grid-template-columns: 1.15fr 1fr 1fr 1.75fr;
+  gap: 30px;
+}
+.gratidao ul:has(.nutris) li div {
+  height: auto;
+  min-height: 310px;
+  padding: 40px 24px 24px;
+}
+.gratidao ul:has(.nutris) h3 {
+  font-size: 44px;
+  line-height: 1.1;
+}
+.gratidao ul:has(.nutris) li p {
+  font-size: 28px;
+}
+.gratidao li.nutris {
+  margin-top: 30px;
+}
+.gratidao ul li.nutris div {
+  padding: 40px 28px 24px;
+  animation-delay: -0.5s;
+  --balanco: 0.6deg;
+}
+.gratidao ul li.nutris p {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 24px;
+  line-height: 1.25;
 }

@@ -1,8 +1,20 @@
 # Apresentação do RatatouilleAI
 
 Slides em HTML para uma apresentação de 10 minutos, com os ratinhos de massinha em 3D.
-Abra [`index.html`](index.html) no Chrome ou Edge com dois cliques. Funciona sem internet e sem
+Abra [`index.html`](../index.html) no Chrome ou Edge com dois cliques. Funciona sem internet e sem
 servidor; para levar a outro computador, copie a pasta inteira.
+
+## Organiza??o
+
+A raiz cont?m apenas `index.html`, para facilitar a abertura. Os caminhos abaixo s?o relativos a `apresentacao/`:
+
+- `assets/`: estilos, scripts, imagens e fontes usados pelos slides.
+- `docs/`: documenta??o, instru??es para agentes e documento original da entrega.
+- `fonte/`: fontes dos modelos 3D, geradores e seus manifestos de depend?ncias.
+- `videos/`: pitch, trilha e clipes.
+
+As instru??es de manuten??o est?o em [`AGENTS.md`](AGENTS.md).
+Execute os comandos de gera??o abaixo na raiz do reposit?rio.
 
 ## Controles
 
@@ -49,19 +61,19 @@ combina esse documento com o código do repositório; revise-o antes de apresent
 ## Editar
 
 - Texto, fala e tempo (`data-tempo`): `index.html`.
-- Posição, tamanho e passeio dos ratinhos: lista `CENAS` em `deck.js`, um item por slide.
-- Cores e layout: `estilo.css`, com os tokens de `apps/web/src/app/globals.css`.
-- Modelo 3D: `fonte/ratinhos.js`. Depois de mudar, gere `ratinhos.js` de novo em uma pasta com
+- Posição, tamanho e passeio dos ratinhos: lista `CENAS` em `assets/deck.js`, um item por slide.
+- Cores e layout: `assets/estilo.css`, com os tokens de `apps/web/src/app/globals.css`.
+- Modelo 3D: `fonte/ratinhos.js`. Depois de mudar, gere `assets/ratinhos.js` de novo em uma pasta com
   `three@0.187.0` e `esbuild` instalados:
 
 ```powershell
-npx esbuild fonte/ratinhos.js --bundle --minify --format=iife --global-name=Ratinhos --legal-comments=eof --outfile=ratinhos.js
+npx esbuild apresentacao/fonte/ratinhos.js --bundle --minify --format=iife --global-name=Ratinhos --legal-comments=eof --outfile=apresentacao/assets/ratinhos.js
 ```
 
 - Sopão do segundo slide (panela, caldo, legumes e mergulho): `fonte/caldeirao.js`, empacotado
-  junto com `ratinhos.js` pelo mesmo comando.
-- Cozinha animada (abertura e encerramento): `cozinha.js`. As imagens ficam embutidas em
-  `cozinha-dados.js`, gerado por `python apresentacao/fonte/cozinha.py` na raiz do repositório.
+  junto com `assets/ratinhos.js` pelo mesmo comando.
+- Cozinha animada (abertura e encerramento): `assets/cozinha.js`. As imagens ficam embutidas em
+  `assets/cozinha-dados.js`, gerado por `python apresentacao/fonte/cozinha.py` na raiz do repositório.
 - Títulos da abertura, do encerramento e dos agradecimentos: curvas dentro de `index.html`, geradas por
   `python apresentacao/fonte/titulos.py` na raiz do repositório. Depois, rode o Prettier no arquivo.
 - Letreiro do último slide: `assets/letreiro.svg`, gerado por

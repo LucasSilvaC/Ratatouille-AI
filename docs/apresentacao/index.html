@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>RatatouilleAI · Apresentação do projeto</title>
     <link rel="icon" href="assets/logo.svg" />
-    <link rel="stylesheet" href="estilo.css" />
+    <link rel="stylesheet" href="assets/estilo.css" />
   </head>
   <body>
     <main id="palco" aria-label="Apresentação do RatatouilleAI">
@@ -192,28 +192,29 @@
           <li>
             <h3>
               <svg class="icone c" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 20c-4-2-7-5-7-9a7 7 0 0 1 14 0c0 4-3 7-7 9Z" />
-                <path d="M12 20V9M12 13l-3-3M12 15l3-3" /></svg
-              >Mental
+                <path d="M3 11h18a9 9 0 0 1-18 0Z" />
+                <path d="M9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3M7 19h10" /></svg
+              >Cultural
             </h3>
-            <p>Menos estresse para decidir e comida sem culpa</p>
+            <p>Planos padronizados ignoram a culinária e os costumes da região</p>
           </li>
           <li>
             <h3>
               <svg class="icone b" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="8.5" />
                 <path
-                  d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.7 0-2.8.8-2.8 2s1.1 1.7 2.8 2 2.8.8 2.8 2-1.1 2-2.8 2c-1.2 0-2.3-.5-2.9-1.3M12 6.5V8M12 16v1.5"
+                  d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"
                 /></svg
-              >Financeiro
+              >Personalização
             </h3>
-            <p>Economia com praticidade e menos desperdício</p>
+            <p>Comer bem com o que cada um gosta e quer comer</p>
           </li>
         </ul>
         <aside class="fala">
           A Big Idea do desafio é bem-estar, e a alimentação toca três lados dele. O físico,
-          seguindo o Guia Alimentar para a População Brasileira. O mental, porque decidir o que
-          comer todo dia cansa. E o financeiro, porque usar o que já está em casa evita desperdício.
+          seguindo o Guia Alimentar para a População Brasileira. O cultural, porque planos
+          padronizados ignoram a culinária da região. E a personalização, porque ninguém mantém um
+          plano com comida de que não gosta: o cardápio parte do que cada pessoa quer e gosta de
+          comer.
         </aside>
       </section>
 
@@ -321,7 +322,7 @@
               <path d="M6 17h12" />
             </svg>
             <h3>Planejador</h3>
-            <p>Monta as refeições em gramas</p>
+            <p>Monta as refeições e informa escolhas</p>
           </li>
           <li style="--x: 1500px">
             <svg class="icone" viewBox="0 0 24 24" aria-hidden="true">
@@ -493,13 +494,28 @@
             <strong>Não atende</strong><span>para e indica médico ou nutricionista</span>
           </li>
         </ol>
-        <p class="nota">Regras fixas em código: o chat não muda nada.</p>
+        <dl class="conta-guardiao" aria-label="Combinações de saúde já mapeadas">
+          <div><dt>20</dt><dd>alergias</dd></div>
+          <div><dt>× 7</dt><dd>intolerâncias</dd></div>
+          <div><dt>× 25</dt><dd>condições de saúde</dd></div>
+          <div><dt>× 8</dt><dd>estilos alimentares</dd></div>
+          <div class="total"><dt>28 mil</dt><dd>combinações</dd></div>
+          <p>66 políticas revisadas, com fonte na NUTRIpédia</p>
+        </dl>
+        <p class="nota">Próximo: mais RAG e aprender com a avaliação.</p>
         <aside class="fala">
           O Guardião olha condições de saúde, alergias, intolerâncias e estilo de vida e classifica
           cada situação em três respostas. Quando é muito específica, o sistema não planeja e
           encaminha a um profissional. Ele é determinístico: a mesma entrada dá sempre a mesma
-          resposta. Por isso não dá para convencê-lo por prompt injection. Está em fase de
-          desenvolvimento.
+          resposta. Por isso não dá para convencê-lo por prompt injection. Hoje já temos 20
+          alergias, 7 intolerâncias, 25 condições de saúde e 8 estilos alimentares mapeados: só
+          com um item de cada, são 28 mil combinações. Ao todo, 66 políticas, todas revisadas à
+          mão. A LLM consulta a NUTRIpédia, nossa base com RAG, e sugere cada política citando o
+          trecho da fonte; a equipe aprova. As referências são Anvisa, o Consenso Brasileiro de
+          Alergia Alimentar da SBP e ASBAI, os Protocolos Clínicos do Ministério da Saúde, o Guia
+          Alimentar, as diretrizes da SBD, SBC e World Gastroenterology Organisation e o parecer
+          do CFN. Próximos passos: ampliar o RAG, aprender com as avaliações do Avaliador e
+          estender o atendimento a situações ainda não mapeadas.
         </aside>
       </section>
 
@@ -515,15 +531,17 @@
           <li><strong>Calcula</strong><span>a energia do dia pelo perfil</span></li>
           <li><strong>Define metas</strong><span>de nutrientes pela DRI</span></li>
           <li><strong>Divide</strong><span>as metas entre as refeições</span></li>
-          <li><strong>Consulta</strong><span>alimentos da POF e da TBCA</span></li>
-          <li><strong>Monta</strong><span>combinações em gramas</span></li>
+          <li><strong>Filtra</strong><span>restrições e preferências da pessoa</span></li>
+          <li><strong>Monta</strong><span>combinações com alimentos da POF e da TBCA</span></li>
         </ol>
         <aside class="fala">
           O Planejador usa idade, altura, peso, sexo biológico, região e nível de atividade para
-          estimar a energia diária, com a DRI 2023 ou a equação de Anjos. Depois define metas,
-          divide entre as refeições e combina proteína, carboidrato, legumes, verduras e frutas. A
-          LLM não mexe em número nenhum: ela só escolhe qual ferramenta chamar e explica o
-          resultado. Se falhar, voltamos para a base.
+          estimar a energia diária, com a DRI 2023 ou a equação de Anjos. Depois define as metas de
+          nutrientes e divide entre as refeições. Antes de montar, aplica as regras do Guardião e
+          as preferências da pessoa, como evitar frituras, ultraprocessados ou um alimento
+          específico. Aí combina proteína, carboidrato, legumes, verduras e frutas da POF e da TBCA
+          e entrega as combinações ao Avaliador. A LLM não mexe em número nenhum: ela só escolhe
+          qual ferramenta chamar e explica o resultado. Se falhar, voltamos para a base.
         </aside>
       </section>
 
@@ -575,19 +593,25 @@
         <p class="selo">Agente 3 · Avaliador</p>
         <h2>De muitas combinações a um cardápio</h2>
         <ol class="topicos">
-          <li><strong>Veta</strong><span>o que fere restrição ou passa do sódio</span></li>
+          <li><strong>Veta</strong><span>restrição, sódio alto e metas fora da faixa</span></li>
           <li><strong>Dá nota</strong><span>de bem-estar, de 0 a 1</span></li>
-          <li><strong>Monta</strong><span>o cardápio do dia ou da semana</span></li>
-          <li><strong>Aprende</strong><span>com o que a pessoa ajusta (LinUCB)</span></li>
+          <li><strong>Escolhe 3</strong><span>gosto, bem-estar e novidade (LinUCB)</span></li>
+          <li><strong>Aprende</strong><span>com cada escolha, por refeição</span></li>
         </ol>
         <div class="pontos" aria-hidden="true"></div>
         <aside class="fala">
-          O Avaliador é o crítico do laço gerador e crítico. Primeiro a trava: o que fere restrição
-          sai, com o motivo registrado. Depois a nota nutricional. Das melhores, o LinUCB, um
-          algoritmo de aprendizado por reforço contextual, monta o cardápio do dia ou da semana
-          toda, variado e com espaço para alimento novo. Quando a pessoa aceita ou troca uma
-          refeição, ele aprende. Se nada passa, ele diz isso claramente. Restrição nunca é relaxada.
-          Os pontos na tela são ilustrativos.
+          O Avaliador é o crítico do laço gerador e crítico. Primeiro a trava: sai o que fere
+          restrição, passa do sódio ou fica fora das faixas obrigatórias de nutrientes, sempre com
+          o motivo registrado. Depois a nota de bem-estar, de 0 a 1, que pesa energia, proteína,
+          carboidrato, fibra, micronutrientes, sódio, gordura e qualidade do alimento pela NOVA e
+          pelo Nutri-Score. Das melhores, o LinUCB, um bandit contextual, escolhe três opções
+          variadas. O contexto de cada combinação é o tipo de proteína, de carboidrato e dos demais
+          grupos, se tem fritura, a energia frente à meta e a nota de bem-estar. A pontuação soma o
+          que ele já aprendeu do gosto da pessoa, um bônus de exploração para experimentar o que
+          ainda conhece pouco e o peso do bem-estar. Quando a pessoa escolhe uma opção, ela vira
+          recompensa 1 e as outras 0, e cada refeição tem seu próprio modelo. Preferências
+          explícitas, como comer menos de algo, entram como penalidade. Se nada passa, ele diz
+          isso claramente. Restrição nunca é relaxada. Os pontos na tela são ilustrativos.
         </aside>
       </section>
 
@@ -616,8 +640,13 @@
             <p>Alimentar brasileiro, NOVA e metas da DRI</p>
           </li>
         </ul>
+        <p class="aval">
+          <strong>Aval de nutricionistas</strong>
+          Conversamos com nutricionistas e uma aluna de Nutrição, que validaram a proposta.
+        </p>
         <aside class="fala">
-          O conhecimento vem de fontes públicas. São 97 receitas do Ministério da Saúde com a UFMG,
+          Além disso, conversamos com nutricionistas e com uma aluna de Nutrição, e temos o aval
+          delas para a proposta. O conhecimento vem de fontes públicas. São 97 receitas do Ministério da Saúde com a UFMG,
           de 2016, e 27 preparações regionais saudáveis, de 2010, cobrindo as cinco regiões. A TBCA
           traz a composição dos alimentos e a POF, o que o brasileiro consome. O Guia Alimentar, a
           classificação NOVA e a DRI dão os parâmetros. Os dados das pessoas ficam no PostgreSQL,
@@ -667,32 +696,60 @@
           <div>
             <h3>Já construído</h3>
             <ul>
+              <li>RAG sobre a NUTRIpédia</li>
               <li>App web com perfil, semana e trocas</li>
+              <li>Agentes Planejador, Avaliador e Guardião</li>
               <li>API com login e respostas cifradas</li>
-              <li>Planejador e Avaliador</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Em desenvolvimento</h3>
-            <ul>
-              <li>Guardião completo</li>
-              <li>NUTRIpédia ligada aos agentes</li>
+              <li>Rede neural de recomendação</li>
+              <li>Integração com o Open Food Facts</li>
             </ul>
           </div>
           <div>
             <h3>Falta provar</h3>
             <ul>
-              <li>Métricas e metas de sucesso</li>
+              <li>A quantidade importa: guias sobre saciedade e apetite</li>
               <li>Testes com usuários</li>
               <li>Orçamento da semana no plano</li>
             </ul>
           </div>
         </div>
         <aside class="fala">
-          Já temos o app, a API e o motor que planeja e avalia. O Guardião completo e a ligação da
-          NUTRIpédia com os agentes estão em desenvolvimento. E falta provar: ainda vamos definir
-          métricas, testar com usuários e incluir o orçamento da semana. Por isso a hipótese segue
+          Já temos o RAG sobre a NUTRIpédia, os agentes Planejador, Avaliador e Guardião, a rede
+          neural, o app web, a API e a integração com o Open Food Facts. Como próximos passos, a
+          quantidade importa: vamos incluir material educativo sobre saciedade e sobre como
+          reconhecer o apetite, testar com usuários e incluir o orçamento da semana. Por isso a hipótese segue
           aberta, nem confirmada nem refutada.
+        </aside>
+      </section>
+
+      <section class="slide custos" data-fundo="papel" data-tempo="20" data-nome="Custos">
+        <h2>Quanto custou um mês de teste</h2>
+        <p class="etapa">Guardião, Planejador e Avaliador somados</p>
+        <p class="modelo">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+            <path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></svg
+          >Modelo: <strong>GPT Luna 6</strong>
+        </p>
+        <dl>
+          <div>
+            <dt>Tokens</dt>
+            <dd>347.384</dd>
+          </div>
+          <div>
+            <dt>Pedidos à LLM</dt>
+            <dd>154</dd>
+          </div>
+          <div class="destaque">
+            <dt>Gasto total</dt>
+            <dd>US$ 0,06</dd>
+          </div>
+        </dl>
+        <p class="nota">Menos de US$ 0,001 por pedido · 0,3% do limite de taxa</p>
+        <aside class="fala">
+          Em um mês de testes, os três agentes juntos consumiram cerca de 347 mil tokens em 154
+          pedidos à LLM. O gasto total foi de seis centavos de dólar, menos de um décimo de centavo
+          por pedido, usando só 0,3% do limite de taxa. Rodar os agentes é barato.
         </aside>
       </section>
 
@@ -1328,9 +1385,22 @@
               <p>Obrigado por provar o nosso prato.</p>
             </div>
           </li>
+          <li class="nutris">
+            <div>
+              <h3>Aos nutricionistas da PUC</h3>
+              <p>
+                <span>Prof. Dra. Regina Esteves Jordão · CRN-3 13437</span>
+                <span>Prof. Dra. Mara Lígia Biazotto Bachelli · CRN-3 7177</span>
+                <span>Guilherme Villaboim · CRN-3 38526</span>
+                <span>Gabrielle Maximiano Penachinião, estudante de Nutrição</span>
+              </p>
+            </div>
+          </li>
         </ul>
         <aside class="fala">
-          Nosso muito obrigado aos mentores da Residência IA, que deram o ponto da receita; a toda a
+          Um agradecimento especial aos nutricionistas da PUC, a professora Regina Esteves Jordão, a professora Mara Lígia Biazotto
+          Bachelli, o Guilherme Villaboim e a Gabrielle Maximiano Penachinião, estudante de Nutrição, que
+          revisaram a nossa proposta. Nosso muito obrigado aos mentores da Residência IA, que deram o ponto da receita; a toda a
           turma, que cozinhou junto; e à banca, que aceitou provar o nosso prato.
         </aside>
       </section>
@@ -1340,9 +1410,9 @@
         <aside class="fala">Por hoje é só, pessoal! Perguntas?</aside>
       </section>
     </main>
-    <script src="ratinhos.js"></script>
-    <script src="cozinha-dados.js"></script>
-    <script src="cozinha.js"></script>
-    <script src="deck.js"></script>
+    <script src="assets/ratinhos.js"></script>
+    <script src="assets/cozinha-dados.js"></script>
+    <script src="assets/cozinha.js"></script>
+    <script src="assets/deck.js"></script>
   </body>
 </html>

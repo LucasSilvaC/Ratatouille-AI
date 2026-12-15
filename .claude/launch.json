@@ -4,7 +4,7 @@
     {
       "name": "apresentacao",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "-d", "apresentacao"],
+      "runtimeArgs": ["-m", "http.server", "8765", "-d", "docs/apresentacao"],
       "port": 8765
     }
   ]
