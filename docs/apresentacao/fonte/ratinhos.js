@@ -7,6 +7,7 @@ import {
   CapsuleGeometry,
   CatmullRomCurve3,
   CylinderGeometry,
+  DoubleSide,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -101,8 +102,15 @@ function materiais() {
     escuro: m("#33211a"),
     cinza: m("#777c83"),
     cinzaEsc: m("#4b5057"),
-    polo: m("#12a150"),
-    poloEsc: m("#0b7d3c"),
+    camiseta: m("#9fd0ef"),
+    camisetaEsc: m("#79b6de"),
+    roupaPreta: m("#232026"),
+    roupaPretaEsc: m("#141216"),
+    caqui: m("#c4a27c"),
+    caquiEsc: m("#a7845e"),
+    jaquetaBege: m("#d8c09a", { side: DoubleSide }),
+    jaquetaBegeEsc: m("#bfa47a"),
+    couro: m("#18151a", { roughness: 0.3, bumpScale: 0.2 }),
     terra: m("#5a3822"),
     broto: m("#8fd14f"),
     careca: m("#6f9c5e", { roughness: 0.2, bumpScale: 0 }),
@@ -973,6 +981,191 @@ const TRACOS = {
     );
     r.pernas.forEach((g) => (g.children[0].material = M.roupaMarinho));
   },
+  /* Regata preta por baixo de uma jaqueta bege aberta de manga curta, calça preta e tênis branco. */
+  jaquetaBege(r) {
+    const aberta = (pts, folga) =>
+      new LatheGeometry(
+        new SplineCurve(pts.map(([x, y]) => new Vector2(x, y))).getPoints(28),
+        32,
+        folga,
+        Math.PI * 2 - folga * 2,
+      );
+    r.corpo.add(
+      // Regata: decote redondo, ombros de fora.
+      malha(
+        torno([
+          [0.555, 0.54],
+          [0.565, 0.62],
+          [0.56, 0.72],
+          [0.46, 0.98],
+          [0.33, 1.2],
+          [0.27, 1.27],
+        ]),
+        M.roupaPreta,
+      ),
+      // Jaqueta aberta na frente, por cima da regata.
+      malha(
+        aberta(
+          [
+            [0.58, 0.6],
+            [0.59, 0.72],
+            [0.495, 0.98],
+            [0.365, 1.2],
+            [0.3, 1.29],
+          ],
+          0.42,
+        ),
+        M.jaquetaBege,
+      ),
+      malha(
+        new TorusGeometry(0.585, 0.035, 8, 40, Math.PI * 2 - 0.84)
+          .rotateZ(Math.PI / 2 + 0.42)
+          .rotateX(Math.PI / 2),
+        M.jaquetaBegeEsc,
+        0,
+        0.6,
+        0,
+      ),
+      // Gola virada, também aberta na frente.
+      malha(
+        new TorusGeometry(0.3, 0.065, 10, 28, Math.PI * 2 - 1.1)
+          .rotateZ(Math.PI / 2 + 0.55)
+          .rotateX(Math.PI / 2),
+        M.jaquetaBegeEsc,
+        0,
+        1.29,
+        0.02,
+      ),
+    );
+    // Manga curta com barra dobrada.
+    r.bracos.forEach(({ ombro }) =>
+      ombro.add(
+        malha(bola(0.18), M.jaquetaBege, 0, -0.04, 0),
+        malha(new CylinderGeometry(0.16, 0.155, 0.17, 20), M.jaquetaBege, 0, -0.14, 0),
+        malha(new CylinderGeometry(0.162, 0.162, 0.05, 20), M.jaquetaBegeEsc, 0, -0.225, 0),
+      ),
+    );
+    // Calça preta com cós; pernas pretas e tênis branco.
+    r.corpo.add(
+      malha(
+        torno([
+          [0, 0.17],
+          [0.36, 0.21],
+          [0.53, 0.42],
+          [0.56, 0.55],
+        ]),
+        M.roupaPreta,
+      ),
+    );
+    r.pernas.forEach((g) => {
+      const [perna, pe] = g.children;
+      perna.material = M.roupaPreta;
+      perna.scale.set(1.08, 1, 1.08);
+      pe.material = M.branco;
+      g.add(malha(bola(0.205, 0.95, 0.3, 1.5), M.sola, 0, -0.355, 0.12));
+    });
+  },
+  /* Blusa social preta de manga longa, gola e botões, com calça social marrom-clara de vinco. */
+  blusaSocial(r) {
+    r.corpo.add(
+      malha(
+        torno([
+          [0.555, 0.54],
+          [0.565, 0.62],
+          [0.56, 0.72],
+          [0.465, 0.98],
+          [0.335, 1.22],
+          [0.27, 1.3],
+        ]),
+        M.roupaPreta,
+      ),
+      malha(new TorusGeometry(0.27, 0.06, 10, 28).rotateX(Math.PI / 2), M.roupaPretaEsc, 0, 1.3, 0.03),
+      ...[1.17, 1.05, 0.93, 0.81].map((y, i) =>
+        malha(bola(0.02), M.branco, 0, y, [0.4, 0.46, 0.52, 0.565][i]),
+      ),
+      // Calça social: quadril com cós.
+      malha(
+        torno([
+          [0, 0.17],
+          [0.36, 0.21],
+          [0.53, 0.42],
+          [0.56, 0.55],
+        ]),
+        M.caqui,
+      ),
+      malha(new TorusGeometry(0.555, 0.035, 8, 40).rotateX(Math.PI / 2), M.caquiEsc, 0, 0.545, 0),
+    );
+    LADOS.forEach((l) => {
+      const pala = malha(new BoxGeometry(0.16, 0.035, 0.12), M.roupaPretaEsc, l * 0.1, 1.3, 0.27);
+      pala.rotation.set(0.5, l * 0.35, -l * 0.35);
+      r.corpo.add(pala);
+    });
+    // Manga longa: braço e antebraço de tecido, com punho no pulso.
+    r.bracos.forEach(({ ombro, cotovelo }) => {
+      ombro.add(malha(bola(0.17), M.roupaPreta, 0, -0.04, 0));
+      ombro.children[0].material = M.roupaPreta;
+      ombro.children[0].scale.set(1.12, 1, 1.12);
+      cotovelo.children[0].material = M.roupaPreta;
+      cotovelo.children[0].scale.set(1.12, 1, 1.12);
+      cotovelo.add(
+        malha(new CylinderGeometry(0.115, 0.115, 0.06, 18), M.roupaPretaEsc, 0, -0.25, 0),
+      );
+    });
+    // Pernas da calça com o vinco marcado na frente.
+    r.pernas.forEach((g) => {
+      g.children[0].material = M.caqui;
+      g.children[0].scale.set(1.08, 1, 1.08);
+      g.add(malha(new BoxGeometry(0.012, 0.3, 0.01), M.caquiEsc, 0, -0.1, 0.165));
+    });
+  },
+  /* Camisa preta de manga curta, com gola e botões, e calça preta. */
+  camisaPreta(r) {
+    r.corpo.add(
+      malha(
+        torno([
+          [0.555, 0.54],
+          [0.565, 0.62],
+          [0.56, 0.72],
+          [0.465, 0.98],
+          [0.335, 1.22],
+          [0.27, 1.3],
+        ]),
+        M.roupaPreta,
+      ),
+      malha(new TorusGeometry(0.27, 0.06, 10, 28).rotateX(Math.PI / 2), M.roupaPretaEsc, 0, 1.3, 0.03),
+      // Calça: quadril com cós.
+      malha(
+        torno([
+          [0, 0.17],
+          [0.36, 0.21],
+          [0.53, 0.42],
+          [0.56, 0.55],
+        ]),
+        M.roupaPreta,
+      ),
+      malha(new TorusGeometry(0.555, 0.035, 8, 40).rotateX(Math.PI / 2), M.roupaPretaEsc, 0, 0.545, 0),
+      // Botões claros descendo pela frente.
+      ...[1.17, 1.05, 0.93, 0.81].map((y, i) =>
+        malha(bola(0.022), M.cinza, 0, y, [0.4, 0.46, 0.52, 0.565][i]),
+      ),
+    );
+    LADOS.forEach((l) => {
+      const pala = malha(new BoxGeometry(0.16, 0.035, 0.12), M.roupaPretaEsc, l * 0.1, 1.3, 0.27);
+      pala.rotation.set(0.5, l * 0.35, -l * 0.35);
+      r.corpo.add(pala);
+    });
+    r.bracos.forEach(({ ombro }) =>
+      ombro.add(
+        malha(bola(0.17), M.roupaPreta, 0, -0.04, 0),
+        malha(new CylinderGeometry(0.15, 0.145, 0.16, 20), M.roupaPreta, 0, -0.14, 0),
+        malha(new CylinderGeometry(0.15, 0.15, 0.04, 20), M.roupaPretaEsc, 0, -0.22, 0),
+      ),
+    );
+    r.pernas.forEach((g) => {
+      g.children[0].material = M.roupaPreta;
+      g.children[0].scale.set(1.08, 1, 1.08);
+    });
+  },
   /* Polo vinho de gola e botões, calça cinza até o tornozelo e tênis branco de sola grossa. */
   poloVinho(r) {
     r.corpo.add(
@@ -1029,7 +1222,8 @@ const TRACOS = {
       );
     });
   },
-  /* Tronco em V, peitoral marcado e braços grossos, com a polo por cima. */
+  /* Tronco em V, peitoral marcado e braços grossos: camiseta azul-clara, calça preta, sapato
+     preto e relógio no pulso esquerdo. */
   forte(r) {
     const tronco = r.corpo.children[0];
     tronco.geometry = torno([
@@ -1053,15 +1247,24 @@ const TRACOS = {
           [0.455, 1.25],
           [0.24, 1.38],
         ]).scale(1.02, 1, 0.8),
-        M.polo,
+        M.camiseta,
       ),
-      malha(new TorusGeometry(0.27, 0.065, 10, 28).rotateX(Math.PI / 2), M.poloEsc, 0, 1.3, 0.03),
+      // Gola careca, só um debrum fino.
+      malha(new TorusGeometry(0.25, 0.035, 10, 28).rotateX(Math.PI / 2), M.camisetaEsc, 0, 1.31, 0.03),
+      // Calça: quadril por baixo da barra da camiseta.
+      malha(
+        torno([
+          [0, 0.17],
+          [0.33, 0.2],
+          [0.42, 0.35],
+          [0.41, 0.5],
+        ]).scale(1.02, 1, 0.8),
+        M.roupaPreta,
+      ),
     );
     LADOS.forEach((l, i) => {
-      const peito = malha(bola(0.23, 1.15, 0.62, 0.36), M.polo, l * 0.21, 1.06, 0.35);
-      const ponta = malha(new CapsuleGeometry(0.045, 0.12, 4, 8), M.poloEsc, l * 0.1, 1.22, 0.37);
-      ponta.rotation.set(-0.3, 0, l * 0.75);
-      r.corpo.add(peito, ponta);
+      const peito = malha(bola(0.23, 1.15, 0.62, 0.36), M.camiseta, l * 0.21, 1.06, 0.35);
+      r.corpo.add(peito);
 
       const { ombro, cotovelo, mao } = r.bracos[i];
       ombro.position.x = l * 0.49;
@@ -1069,13 +1272,29 @@ const TRACOS = {
       cotovelo.children[0].scale.set(1.25, 1, 1.25);
       mao.children[0].scale.setScalar(1.08);
       ombro.add(
-        malha(bola(0.185), M.polo, 0, 0, 0),
-        malha(new CylinderGeometry(0.177, 0.167, 0.17, 20), M.polo, 0, -0.1, 0),
-        malha(new CylinderGeometry(0.172, 0.172, 0.045, 20), M.poloEsc, 0, -0.18, 0),
+        malha(bola(0.185), M.camiseta, 0, 0, 0),
+        malha(new CylinderGeometry(0.177, 0.167, 0.17, 20), M.camiseta, 0, -0.1, 0),
+        malha(new CylinderGeometry(0.172, 0.172, 0.045, 20), M.camisetaEsc, 0, -0.18, 0),
         malha(bola(0.13, 1, 1.15, 1), M.pelo, 0, -0.24, 0.045),
       );
     });
-    [1.12, 1.02].forEach((y) => r.corpo.add(malha(bola(0.024), M.papel, 0, y, 0.475)));
+    r.pernas.forEach((g) => {
+      const [perna, pe] = g.children;
+      perna.material = M.roupaPreta;
+      perna.scale.set(1.08, 1, 1.08);
+      pe.material = M.couro;
+      g.add(malha(bola(0.205, 0.95, 0.28, 1.5), M.roupaPretaEsc, 0, -0.36, 0.12));
+    });
+    // Relógio: pulseira em volta do antebraço e o mostrador prateado virado para fora.
+    const pulso = r.bracos[0].cotovelo;
+    const relogio = new Group();
+    relogio.position.y = -0.24;
+    relogio.add(
+      malha(new TorusGeometry(0.122, 0.03, 8, 24).rotateX(Math.PI / 2), M.roupaPreta),
+      malha(new CylinderGeometry(0.065, 0.065, 0.035, 20).rotateZ(Math.PI / 2), M.prata, -0.14, 0, 0),
+      malha(new CylinderGeometry(0.05, 0.05, 0.01, 20).rotateZ(Math.PI / 2), M.papel, -0.16, 0, 0),
+    );
+    pulso.add(relogio);
   },
   /* Ratoqueiro, motoboy de Ratópolis: capacete aberto com as orelhas para fora, jaqueta com faixa
      refletiva, luvas e a bag de entrega nas costas. `r.capacete(false)` tira o capacete e o põe na mão. */
@@ -1534,22 +1753,22 @@ const ELENCO = {
     lenco: null,
   },
   ondulada: {
-    tracos: ["ondulado", "oculosQuadrado"],
+    tracos: ["ondulado", "oculosQuadrado", "blusaSocial"],
     aderecos: ["panela"],
     pose: "mexe",
-    lenco: "barro",
+    lenco: null,
   },
   bone: {
-    tracos: ["bone", "oculosEsportivo"],
+    tracos: ["bone", "oculosEsportivo", "camisaPreta"],
     aderecos: ["tampa"],
     pose: "escudo",
-    lenco: "girassol",
+    lenco: null,
   },
   topete: {
-    tracos: ["topete", "oculosEsportivo"],
+    tracos: ["topete", "oculosEsportivo", "jaquetaBege"],
     aderecos: ["prato"],
     pose: "prato",
-    lenco: "barro",
+    lenco: null,
   },
 };
 

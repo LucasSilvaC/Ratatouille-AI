@@ -86,7 +86,8 @@ it("leads with today's plate and expands a meal on click", async () => {
   render(<PlanningHome initialData={{ ok: true, data }} username="Ana" today="2026-12-10" />);
 
   const overview = screen.getByRole("region", { name: "Hoje no seu prato" });
-  expect(within(overview).getByText("2.000 kcal planejadas")).toBeVisible();
+  expect(screen.queryByText(/kcal|calorias/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole("meter")).not.toBeInTheDocument();
   const lunch = within(overview).getByRole("button", { name: /Almoço/ });
   expect(lunch).toHaveAttribute("aria-expanded", "false");
   expect(within(overview).getByText("Carne de porco")).toBeVisible();
@@ -96,6 +97,7 @@ it("leads with today's plate and expands a meal on click", async () => {
   expect(within(overview).queryByText("120 g")).not.toBeInTheDocument();
   expect(within(overview).queryByText("21.5 g")).not.toBeInTheDocument();
   expect(within(overview).getByText("Carne, porco, pernil, frita (c/ óleo de soja)")).toBeVisible();
+  expect(screen.queryByText(/kcal|calorias/i)).not.toBeInTheDocument();
 });
 
 it("filters the week by meal and opens that meal from a day cell", async () => {

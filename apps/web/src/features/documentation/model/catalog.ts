@@ -4,11 +4,13 @@ import { intelligenceSections } from "./sections/intelligence";
 import { overviewSections } from "./sections/overview";
 import { platformSections } from "./sections/platform";
 import { qualitySections } from "./sections/quality";
+import { screenSections } from "./sections/screens";
 
 export const DOCS_BASE_PATH = "/documentacao";
 
 const categories: readonly IDocCategory[] = [
   { id: "visao-geral", title: "Visão geral" },
+  { id: "telas", title: "Telas do app" },
   { id: "agentes", title: "Agentes" },
   { id: "inteligencia", title: "Inteligência artificial" },
   { id: "plataforma", title: "Plataforma" },
@@ -17,6 +19,7 @@ const categories: readonly IDocCategory[] = [
 
 export const docSections: readonly IDocSection[] = [
   ...overviewSections,
+  ...screenSections,
   ...agentSections,
   ...intelligenceSections,
   ...platformSections,

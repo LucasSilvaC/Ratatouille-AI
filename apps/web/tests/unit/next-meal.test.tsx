@@ -145,7 +145,7 @@ describe("home hero", () => {
     const card = screen.getByRole("region", { name: "Almoço" });
     expect(card).toHaveTextContent("Em 1h20");
     expect(card).toHaveTextContent("Carne de porco");
-    expect(card).toHaveTextContent("612 kcal");
+    expect(card).not.toHaveTextContent(/kcal|calorias/i);
   });
 
   it("falls back to the account name when the profile has no name", () => {

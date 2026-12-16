@@ -8,12 +8,21 @@ interface IDocFigureProps {
   width: number;
   height: number;
   caption?: string;
+  narrow?: boolean;
   className?: string;
 }
 
-export function DocFigure({ src, alt, width, height, caption, className }: IDocFigureProps) {
+export function DocFigure({
+  src,
+  alt,
+  width,
+  height,
+  caption,
+  narrow,
+  className,
+}: IDocFigureProps) {
   return (
-    <figure className={cn("m-0 space-y-2", className)}>
+    <figure className={cn("m-0 space-y-2", narrow && "mx-auto max-w-sm", className)}>
       <a
         href={src}
         target="_blank"
@@ -26,7 +35,7 @@ export function DocFigure({ src, alt, width, height, caption, className }: IDocF
           alt={alt}
           width={width}
           height={height}
-          sizes="(min-width: 1280px) 760px, 100vw"
+          sizes={narrow ? "384px" : "(min-width: 1280px) 760px, 100vw"}
           unoptimized={src.endsWith(".svg")}
           className="h-auto w-full"
         />

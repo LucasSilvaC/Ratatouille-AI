@@ -1,5 +1,28 @@
 # Frontend demonstrativo do RatatouilleAI
 
+## Demonstração pública atual
+
+Abra `/documentacao` e clique em **Ir para o app**. As rotas
+`/documentacao/app` e `/documentacao/app/formulario` reutilizam as telas atuais,
+com armazenamento independente por navegador e sem autenticação ou chamadas ao backend.
+O perfil e os 21 dias de exemplo foram copiados do cadastro autorizado para a demo,
+sem credenciais, identificadores reais de perfil/dias ou sessão autenticada.
+Cada geração alterna entre três semanas prontas, remapeadas para o período escolhido.
+Não há geração por IA ou nova análise nutricional nesta experiência.
+
+O `localStorage`, na chave versionada `ratatouille-documentacao:v1`, guarda o
+perfil salvo, os índices dos cardápios por data, escolhas e posição no ciclo.
+Remover essa chave do armazenamento local restaura o exemplo. Dados inválidos ou de uma versão
+incompatível recuperam o exemplo inicial. Falhas de gravação são exibidas na interface.
+Nome e pronome podem ser alterados; mudanças nos demais dados bloqueiam a geração
+e marcam os planos como desatualizados até restaurar o perfil original. Trocas de
+alimentos e o painel do agente não estão habilitados na demo.
+
+Validação de navegador sem backend:
+`pnpm --filter @ratatouille/web exec playwright test --config ../../infra/playwright.demo.config.ts`.
+
+## Demonstração histórica
+
 Este documento descreve a experiência histórica em `features/planner`. As rotas
 atuais `/` e `/formulario` usam `features/planning`, com persistência e análise do
 Django. Os cenários, telas e dados em memória abaixo não descrevem essas rotas.

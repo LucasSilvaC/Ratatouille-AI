@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
 
 import { Button } from "@/components/atoms/button";
 import { DayMealCard } from "@/features/planning/components/molecules/day-meal-card";
@@ -10,7 +9,6 @@ import type { HomeCalendarViewModel } from "@/features/planning/view-models/use-
 /** Main view of the selected day: what is on the plate, meal by meal. */
 export function HomeDayOverview({ vm }: { vm: HomeCalendarViewModel }) {
   if (!vm.selectedDay) return null;
-  const { planned, target, percent } = vm.dayEnergy;
 
   return (
     <section
@@ -26,7 +24,7 @@ export function HomeDayOverview({ vm }: { vm: HomeCalendarViewModel }) {
           </h2>
         </div>
         <Link
-          href="/formulario"
+          href={vm.profileHref}
           className="text-primary text-sm font-semibold underline underline-offset-4"
         >
           Editar perfil alimentar
@@ -49,33 +47,6 @@ export function HomeDayOverview({ vm }: { vm: HomeCalendarViewModel }) {
         </div>
       )}
 
-      {target > 0 && (
-        <div className="mt-5 space-y-2">
-          <p className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-            <span className="font-semibold tabular-nums">
-              {planned.toLocaleString("pt-BR")} kcal planejadas
-            </span>
-            <span className="text-muted-foreground tabular-nums">
-              meta do dia: {target.toLocaleString("pt-BR")} kcal
-            </span>
-          </p>
-          <div
-            role="meter"
-            aria-label="Energia planejada em relação à meta do dia"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            aria-valuetext={`${percent}% da meta`}
-            className="bg-muted h-2.5 overflow-hidden rounded-full"
-          >
-            <div
-              className="from-herb to-primary h-full origin-left rounded-full bg-gradient-to-r transition-transform duration-500 ease-[var(--ease-out)] motion-reduce:transition-none"
-              style={{ transform: `scaleX(${percent / 100})` } as CSSProperties}
-            />
-          </div>
-        </div>
-      )}
-
       <div className="mt-6 grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         {vm.details.map((item) => (
           <DayMealCard
@@ -83,7 +54,7 @@ export function HomeDayOverview({ vm }: { vm: HomeCalendarViewModel }) {
             item={item}
             expanded={vm.expandedMeal === item.key}
             onToggle={() => vm.toggleMeal(item.key)}
-            swapDisabled={vm.busy || !vm.canGenerate || item.stale || item.unavailable}
+            swapDisabled={vm.isDemo || vm.busy || !vm.canGenerate || item.stale || item.unavailable}
             onSwap={(group, label) => {
               if (vm.selectedDay)
                 void vm.substitution.open(

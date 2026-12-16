@@ -60,7 +60,7 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
                 Ver minha semana
               </a>
               <Link
-                href="/formulario"
+                href={vm.profileHref}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-current/40 px-6 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/10"
               >
                 Meu perfil alimentar <ArrowRight size={16} aria-hidden="true" />
@@ -72,7 +72,7 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
               meal={vm.nextMeal}
               disabled={vm.busy}
               onOpen={() => vm.nextMeal && void vm.openMeal(vm.nextMeal.dateIso, vm.nextMeal.key)}
-              emptyHref={vm.canGenerate ? "#semana" : "/formulario"}
+              emptyHref={vm.canGenerate ? "#semana" : vm.profileHref}
               emptyLabel={
                 vm.canGenerate ? "Gerar meu planejamento" : "Preencher meu perfil alimentar"
               }
@@ -95,12 +95,22 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
               Um dia de cada vez, a semana toda à vista.
             </p>
           </div>
-          <PlanningPreferencesPanel
-            vm={vm.preferences}
-            disabled={vm.busy}
-            canPrepare={vm.canGenerate}
-            onPrepare={() => void vm.preparePreferences()}
-          />
+          {!vm.isDemo && (
+            <PlanningPreferencesPanel
+              vm={vm.preferences}
+              disabled={vm.busy}
+              canPrepare={vm.canGenerate}
+              onPrepare={() => void vm.preparePreferences()}
+            />
+          )}
+          {vm.isDemo && !vm.emptyWeek && (
+            <Button
+              disabled={vm.busy || !vm.canGenerate}
+              onClick={() => void vm.generate(true, true)}
+            >
+              Gerar outra semana de exemplo
+            </Button>
+          )}
         </div>
         <HomeDayOverview vm={vm} />
         <div className="grid min-w-0 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
@@ -145,15 +155,19 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
                 aria-label="Atalhos do aplicativo"
                 className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t pt-4 text-sm lg:flex-col"
               >
-                <Link href="/formulario" className="hover:text-primary py-1">
+                <Link href={vm.profileHref} className="hover:text-primary py-1">
                   Formulário alimentar
                 </Link>
-                <Link href="/ingredientes" className="hover:text-primary py-1">
-                  Ingredientes
-                </Link>
-                <Link href="/novos-ingredientes" className="hover:text-primary py-1">
-                  Novos ingredientes
-                </Link>
+                {!vm.isDemo && (
+                  <Link href="/ingredientes" className="hover:text-primary py-1">
+                    Ingredientes
+                  </Link>
+                )}
+                {!vm.isDemo && (
+                  <Link href="/novos-ingredientes" className="hover:text-primary py-1">
+                    Novos ingredientes
+                  </Link>
+                )}
               </nav>
             </div>
           </aside>
@@ -254,7 +268,7 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
                     </Button>
                   ) : (
                     <Link
-                      href="/formulario"
+                      href={vm.profileHref}
                       className="bg-primary text-primary-foreground inline-flex min-h-12 items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold hover:bg-[var(--primary-hover)]"
                     >
                       {vm.profileBlocked ? "Revisar perfil alimentar" : "Gerar meu planejamento"}

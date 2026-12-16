@@ -2,9 +2,9 @@
 
 import { useRef, useState } from "react";
 
-import { loadSubstitutesAction, swapIngredientAction } from "../actions/planning.action";
 import type { GrupoAlimento, PlanejamentoDiario, RefeicaoChave } from "../model/planning.types";
 
+import { usePlanningRuntime } from "./planning-runtime";
 import type { SubstituteDialogState } from "./use-planning-workspace";
 
 interface Input {
@@ -33,6 +33,7 @@ interface MealSubstitution {
 }
 
 export function useMealSubstitution({ canUseDay, onSaved, onConflict }: Input): MealSubstitution {
+  const { loadSubstitutesAction, swapIngredientAction } = usePlanningRuntime().actions;
   const [state, setState] = useState<SwapState | null>(null);
   const current = useRef<SwapState | null>(null);
   const request = useRef(0);

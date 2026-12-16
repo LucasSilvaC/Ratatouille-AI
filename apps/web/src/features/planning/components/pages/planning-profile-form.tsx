@@ -12,10 +12,7 @@ export function PlanningProfileForm({ initialData }: { initialData: InitialWorks
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <PageHeader
-        title="Seu perfil alimentar"
-        description="Conte como é seu corpo, sua rotina e o que você não pode ou não quer comer. O Guardião confere cada resposta antes de montarmos sua semana."
-      />
+      <PageHeader title="Seu perfil alimentar" description={vm.description} />
 
       {vm.error && <ErrorState message={vm.error} onRetry={vm.retry} />}
       {vm.notice && <Alert className="border-herb/30 bg-herb-soft text-herb">{vm.notice}</Alert>}
