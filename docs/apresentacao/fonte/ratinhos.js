@@ -111,6 +111,9 @@ function materiais() {
     marinho: m("#1b2740", { bumpScale: 0 }),
     roupaMarinho: m("#1f2d52"),
     roupaMarinhoEsc: m("#152040"),
+    vinho: m("#7b1e2e"),
+    vinhoEsc: m("#5c1421"),
+    sola: m("#e4e0d8", { roughness: 0.6, bumpScale: 0 }),
     capacete: m("#d8262b", { roughness: 0.35, bumpScale: 0.3 }),
     viseira: m("#25313f", { roughness: 0.12, metalness: 0.4, bumpScale: 0 }),
     jaqueta: m("#2b3a57"),
@@ -970,6 +973,62 @@ const TRACOS = {
     );
     r.pernas.forEach((g) => (g.children[0].material = M.roupaMarinho));
   },
+  /* Polo vinho de gola e botões, calça cinza até o tornozelo e tênis branco de sola grossa. */
+  poloVinho(r) {
+    r.corpo.add(
+      malha(
+        torno([
+          [0.555, 0.54],
+          [0.565, 0.62],
+          [0.56, 0.72],
+          [0.465, 0.98],
+          [0.335, 1.22],
+          [0.27, 1.3],
+        ]),
+        M.vinho,
+      ),
+      // Gola dobrada e a carcela com dois botões.
+      malha(new TorusGeometry(0.27, 0.06, 10, 28).rotateX(Math.PI / 2), M.vinhoEsc, 0, 1.3, 0.03),
+      malha(new BoxGeometry(0.09, 0.22, 0.03), M.vinhoEsc, 0, 1.12, 0.4),
+      ...[1.17, 1.07].map((y) => malha(bola(0.022), M.branco, 0, y, 0.42)),
+    );
+    LADOS.forEach((l) => {
+      const pala = malha(new BoxGeometry(0.16, 0.035, 0.12), M.vinhoEsc, l * 0.1, 1.3, 0.27);
+      pala.rotation.set(0.5, l * 0.35, -l * 0.35);
+      r.corpo.add(pala);
+    });
+    // Manga curta com barra.
+    r.bracos.forEach(({ ombro }) =>
+      ombro.add(
+        malha(bola(0.17), M.vinho, 0, -0.04, 0),
+        malha(new CylinderGeometry(0.15, 0.145, 0.16, 20), M.vinho, 0, -0.14, 0),
+        malha(new CylinderGeometry(0.15, 0.15, 0.04, 20), M.vinhoEsc, 0, -0.22, 0),
+      ),
+    );
+    // Calça: quadril com cós; as pernas viram cinza e os pés, tênis.
+    r.corpo.add(
+      malha(
+        torno([
+          [0, 0.17],
+          [0.36, 0.21],
+          [0.53, 0.42],
+          [0.56, 0.55],
+        ]),
+        M.cinza,
+      ),
+      malha(new TorusGeometry(0.555, 0.035, 8, 40).rotateX(Math.PI / 2), M.cinzaEsc, 0, 0.545, 0),
+    );
+    r.pernas.forEach((g) => {
+      const [perna, pe] = g.children;
+      perna.material = M.cinza;
+      perna.scale.set(1.08, 1, 1.08);
+      pe.material = M.branco;
+      g.add(
+        malha(bola(0.205, 0.95, 0.3, 1.5), M.sola, 0, -0.355, 0.12),
+        malha(new BoxGeometry(0.1, 0.02, 0.12), M.cinzaEsc, 0, -0.205, 0.24),
+      );
+    });
+  },
   /* Tronco em V, peitoral marcado e braços grossos, com a polo por cima. */
   forte(r) {
     const tronco = r.corpo.children[0];
@@ -1469,7 +1528,11 @@ const ELENCO = {
     lenco: null,
   },
   forte: { tracos: ["cacheado", "forte"], aderecos: ["agronomia"], pose: "agronomia", lenco: null },
-  careca: { tracos: ["careca", "barba", "oculosQuadrado"], pose: "prato", lenco: "anil" },
+  careca: {
+    tracos: ["careca", "barba", "oculosQuadrado", "poloVinho"],
+    pose: "prato",
+    lenco: null,
+  },
   ondulada: {
     tracos: ["ondulado", "oculosQuadrado"],
     aderecos: ["panela"],

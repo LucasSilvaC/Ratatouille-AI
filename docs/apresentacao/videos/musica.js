@@ -1,9 +1,10 @@
 // Trilha do pitch: lofi com sotaque francês (acordeão musette, violão "pompe" de jazz manouche,
 // Rhodes, contrabaixo e bateria com swing), sintetizada na hora com Web Audio. Sem arquivos.
-// 120 BPM: um tempo = 0,5 s, então todo corte de cena (2,5; 5,5; 13,5; 17,5; 22,5; 27,5) cai no tempo.
+// 120 BPM: um tempo = 0,5 s, então todo corte de cena (2,5; 5; 12; 15; 19; 24; 27; 36) cai no tempo.
 (function () {
-  const BPM = 120, T = 60 / BPM, DUR = 30, SR = 48000, SWING = 0.62;
-  const CORTES = [2.5, 5.5, 13.5, 17.5, 22.5, 27.5];
+  const BPM = 120, T = 60 / BPM, DUR = 40, SR = 48000, SWING = 0.62;
+  const CORTES = [2.5, 5, 12, 15, 19, 24, 27, 36];
+  const FIM = 36; // fechamento: só acordeão e Rhodes
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   // Ré menor cigano: Dm6 · Dm6 · Gm6 · A7 (um compasso = 2 s)
   const ACORDES = [[50, 53, 57, 59], [50, 53, 57, 59], [55, 58, 62, 64], [57, 61, 64, 67]];
@@ -98,11 +99,11 @@
     const compassos = DUR / (4 * T);
     for (let c = 0; c < compassos; c++) {
       const t0 = c * 4 * T, ac = ACORDES[c % 4], bx = BAIXO[c % 4];
-      const final = t0 >= 27.5, intro = t0 < 2;
+      const final = t0 >= FIM, intro = t0 < 2;
       if (!final) rhodes(t0, ac, 4 * T * 0.95, intro ? 1.3 : 1);
       for (let b = 0; b < 4; b++) {
         const tb = t0 + b * T;
-        if (tb >= 27.5 || tb < 2.5) continue;
+        if (tb >= FIM || tb < 2.5) continue;
         baixo(tb, bx[b % 2 ? 1 : 0] + (b === 3 ? 2 : 0), T * 0.85);
         if (b % 2 === 0) kick(tb); else caixa(tb);
         if (b === 2 && c % 2) kick(tb + T * SWING, 0.6);
@@ -110,16 +111,17 @@
         chimbal(tb, 0.8); chimbal(tb + T * SWING, 0.55);
       }
     }
-    // acordeão: frase durante o perfil e de novo, uma oitava acima no fim, durante catálogo/semana
+    // acordeão: frase no perfil e na equipe; uma oitava acima no catálogo, semana e refeição; de volta na troca
     const tocaFrase = (inicio, ate, oitava) => FRASE.forEach(([b, m, d]) => {
       const t = inicio + b * T; if (t < ate) acordeao(t, m + oitava, d * T * 0.95);
     });
-    tocaFrase(6, 13.5, 0); tocaFrase(14, 17.5, 0); tocaFrase(18, 27.5, 12);
+    tocaFrase(6, 12, 0); tocaFrase(12, 15, 0); tocaFrase(16, 27, 12); tocaFrase(28, FIM, 0);
     // cortes: whoosh antes, prato no corte
-    CORTES.forEach((t) => { subida(t); prato(t); kick(t, 1.1); });
+    // o bumbo extra só entra se o corte não cair num tempo que já tem bumbo (evita pico acima de 1)
+    CORTES.forEach((t) => { subida(t); prato(t); if (Math.round(t / T) % 2) kick(t, 1.1); });
     // final: acorde aberto de Ré menor no acordeão + Rhodes
-    [62, 65, 69, 74].forEach((m, i) => acordeao(27.5 + i * 0.12, m, 2.2 - i * 0.12, 0.8));
-    rhodes(27.5, [38, 50, 53, 57, 59, 64], 2.4, 1.2);
+    [62, 65, 69, 74].forEach((m, i) => acordeao(FIM + i * 0.12, m, 3.0 - i * 0.12, 0.8));
+    rhodes(FIM, [38, 50, 53, 57, 59, 64], 3.4, 1.2);
   }
 
   async function renderizar() {

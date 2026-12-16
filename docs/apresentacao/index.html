@@ -521,6 +521,9 @@
           <li data-ancora="api" style="--x: 729px; --y: 347px" data-n="2">
             <strong>API Django</strong><span>REST · login JWT</span>
           </li>
+          <li class="mlops-faixa" data-ancora="planejador" style="--x: 1169px; --y: 302px">
+            <strong>MLOps</strong><span>sistema de agentes</span>
+          </li>
           <li data-ancora="guardiao" style="--x: 952px; --y: 302px" data-n="3">
             <strong>Guardião</strong><span>veta o que não pode</span>
           </li>
@@ -541,6 +544,7 @@
           </li>
           <li class="base" data-ancora="som" style="--x: 1428px; --y: 961px">
             <strong>Rede SOM</strong><span>troca ingrediente</span>
+            <em class="mlops">MLOps</em>
           </li>
           <li class="llm baixo" data-ancora="llm" style="--x: 1564px; --y: 345px">
             <strong>LLM externa</strong><span>OpenAI · GPT Luna 6</span>
@@ -563,7 +567,8 @@
           caminho. Os dados ficam no PostgreSQL, um banco só para o app e a API, e a LLM, o GPT Luna
           6 da OpenAI, é opcional: só conversa e explica, com a chave guardada no servidor. Toda a
           infraestrutura fica na pasta infra: com um comando o Docker Compose sobe o app, a API e o
-          banco, já com o banco preparado.
+          banco, já com o banco preparado. E marcamos onde entra o MLOps: na rede SOM e no sistema
+          de agentes como um todo, para versionar, avaliar e monitorar o que vai para produção.
         </aside>
       </section>
 

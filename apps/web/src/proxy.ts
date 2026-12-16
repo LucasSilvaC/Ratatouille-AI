@@ -9,6 +9,14 @@ import {
 } from "@/server/presentation/auth/session-cookies";
 
 const publicPaths = new Set(["/login", "/cadastro", "/redefinir-senha"]);
+const publicPrefixes = ["/documentacao"];
+
+function isPublicPath(pathname: string) {
+  return (
+    publicPaths.has(pathname) ||
+    publicPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  );
+}
 
 function sessionRejected(error: unknown) {
   return error instanceof AuthApiError && [400, 401, 403, 404].includes(error.status);
@@ -20,7 +28,7 @@ function privateResponse(response: NextResponse) {
 }
 
 export async function proxy(request: NextRequest) {
-  if (publicPaths.has(request.nextUrl.pathname)) return NextResponse.next();
+  if (isPublicPath(request.nextUrl.pathname)) return NextResponse.next();
 
   const login = () => privateResponse(NextResponse.redirect(new URL("/login", request.url), 303));
   const unavailable = () =>
@@ -58,5 +66,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static/|_next/image$|brand/|illustrations/|favicon\\.ico$).*)"],
+  matcher: ["/((?!_next/static/|_next/image$|brand/|illustrations/|docs/|favicon\\.ico$).*)"],
 };
