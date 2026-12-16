@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import {
-  generateWeekAction,
-  loadPlanningWorkspaceAction,
-} from "@/features/planning/actions/planning.action";
+import { usePlanningRuntime } from "./planning-runtime";
+
 import { canPlanProfile } from "@/features/planning/model/can-plan-profile";
 import {
   getWeekDays,
@@ -43,6 +41,8 @@ export function useHomeCalendar(
   today: string,
   accountName: string | null = null,
 ) {
+  const runtime = usePlanningRuntime();
+  const { generateWeekAction, loadPlanningWorkspaceAction } = runtime.actions;
   const [workspace, setWorkspaceState] = useState(initialData.ok ? initialData.data : null);
   const tomorrow = addDaysIso(today, 1);
   // Today's and tomorrow's plans are kept even while another week is displayed.
@@ -131,17 +131,18 @@ export function useHomeCalendar(
     },
   });
 
-  async function generate(regenerate = false) {
+  async function generate(regenerate = false, entireWeek = false) {
     if (!canGenerate || busy || !workspace) return;
     if (!regenerate && workspace.semana.dias.some((day) => day.data === selectedDate)) return;
     const emptyWeek = workspace.semana.dias.length === 0;
+    const wholeWeek = (emptyWeek && !regenerate) || entireWeek;
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const result = await generateWeekAction({
-        data_inicio: emptyWeek && !regenerate ? weekStart : selectedDate,
-        quantidade_dias: emptyWeek && !regenerate ? 7 : 1,
+        data_inicio: wholeWeek ? weekStart : selectedDate,
+        quantidade_dias: wholeWeek ? 7 : 1,
         politica: "bandit",
       });
       if (result.ok) {
@@ -232,6 +233,8 @@ export function useHomeCalendar(
   const targetKcal = Math.round(selectedDay?.energia_dia_kcal ?? 0);
   return {
     workspace,
+    profileHref: `${runtime.basePath}/formulario`,
+    isDemo: runtime.isDemo,
     meals,
     weekStart,
     selectedDate,

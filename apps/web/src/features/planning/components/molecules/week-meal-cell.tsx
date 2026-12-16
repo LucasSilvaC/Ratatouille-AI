@@ -14,7 +14,7 @@ interface WeekMealCellProps {
   onOpen: () => void;
 }
 
-/** One meal of one day in the week grid: emojis first, short names, energy. */
+/** One meal of one day in the week grid: emojis and short names. */
 export function WeekMealCell({ item, dayLabel, focused, disabled, onOpen }: WeekMealCellProps) {
   const planned = item.foods.length > 0;
 
@@ -44,10 +44,9 @@ export function WeekMealCell({ item, dayLabel, focused, disabled, onOpen }: Week
           >
             {item.shortTitle}
           </span>
-          <span className="text-muted-foreground mt-auto flex items-center justify-between gap-1 text-xs tabular-nums">
-            {item.kcal} kcal
-            {item.chosen && <CheckCircle2 className="text-herb size-3.5" aria-hidden="true" />}
-          </span>
+          {item.chosen && (
+            <CheckCircle2 className="text-herb mt-auto size-3.5" aria-hidden="true" />
+          )}
         </>
       ) : (
         <span className="text-xs leading-snug font-medium">

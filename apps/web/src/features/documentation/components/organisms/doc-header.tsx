@@ -12,7 +12,7 @@ interface IDocHeaderProps {
 export function DocHeader({ searchIndex }: IDocHeaderProps) {
   return (
     <header className="bg-background/95 sticky top-0 z-20 border-b backdrop-blur">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3 md:px-8">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:flex-nowrap md:px-8">
         <Link
           href={DOCS_BASE_PATH}
           className="font-heading flex shrink-0 items-center gap-2 text-xl font-semibold tracking-tight no-underline"
@@ -26,7 +26,13 @@ export function DocHeader({ searchIndex }: IDocHeaderProps) {
             Documentação
           </span>
         </Link>
-        <DocSearch index={searchIndex} className="w-full max-w-md" />
+        <DocSearch index={searchIndex} className="order-last w-full sm:order-none sm:max-w-md" />
+        <Link
+          href="/documentacao/app"
+          className="bg-primary text-primary-foreground shrink-0 rounded-full px-4 py-2 text-sm font-semibold"
+        >
+          Ir para o app
+        </Link>
       </div>
     </header>
   );

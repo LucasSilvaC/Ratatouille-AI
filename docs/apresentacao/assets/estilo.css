@@ -2239,7 +2239,7 @@ body:not(.mexeu) {
 .ordem {
   position: absolute;
   left: 1330px;
-  top: 640px;
+  top: 580px;
   width: 470px;
   padding: 26px 32px 30px;
   border-left: 10px solid var(--alerta);

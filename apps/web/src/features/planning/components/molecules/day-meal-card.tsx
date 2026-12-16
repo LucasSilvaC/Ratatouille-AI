@@ -60,8 +60,8 @@ export function DayMealCard({ item, expanded, onToggle, swapDisabled, onSwap }: 
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{item.label}</span>
               <span className="text-muted-foreground block text-xs">
-                <span aria-hidden="true">{item.hour} · </span>
-                {item.kcal !== null ? `${item.kcal} kcal` : "Sem opção"}
+                {item.hour}
+                {!item.option && " · Sem opção"}
               </span>
             </span>
             <ChevronDown

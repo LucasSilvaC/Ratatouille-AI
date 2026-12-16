@@ -75,10 +75,7 @@ export function NextMealCard({ meal, disabled, onOpen, emptyHref, emptyLabel }: 
           <h2 id="next-meal-heading" className="text-2xl leading-tight">
             {meal.label}
           </h2>
-          <p className="text-muted-foreground text-sm">
-            {meal.hour}
-            {meal.kcal !== null && ` · ${meal.kcal} kcal`}
-          </p>
+          <p className="text-muted-foreground text-sm">{meal.hour}</p>
         </div>
       </div>
 

@@ -2,15 +2,6 @@
 
 import { useMemo, useState } from "react";
 
-import {
-  chooseMealOptionAction,
-  deleteDayAction,
-  generateWeekAction,
-  loadPlanningWorkspaceAction,
-  loadSubstitutesAction,
-  saveProfileAction,
-  swapIngredientAction,
-} from "../actions/planning.action";
 import { canPlanProfile } from "../model/can-plan-profile";
 import { METODO_ENERGIA_PADRAO } from "../model/catalog";
 import {
@@ -33,6 +24,8 @@ import type {
   TipoNaoMisturar,
 } from "../model/planning.types";
 
+import { usePlanningRuntime } from "./planning-runtime";
+
 export type InitialWorkspaceInput =
   { ok: true; data: PlanningWorkspaceData } | { ok: false; message: string };
 
@@ -52,6 +45,16 @@ function indexDays(dias: PlanejamentoDiario[]): Record<string, PlanejamentoDiari
 }
 
 export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
+  const runtime = usePlanningRuntime();
+  const {
+    chooseMealOptionAction,
+    deleteDayAction,
+    generateWeekAction,
+    loadPlanningWorkspaceAction,
+    loadSubstitutesAction,
+    saveProfileAction,
+    swapIngredientAction,
+  } = runtime.actions;
   const initialWeekStart = initialData.ok ? initialData.data.semana.inicio : getWeekStartIso();
   const initialDays = initialData.ok ? indexDays(initialData.data.semana.dias) : {};
   const initialPerfil = initialData.ok ? initialData.data.perfilEnvelope.perfil : null;
@@ -147,7 +150,11 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     if (saved?.avaliacao.status === "BLOQUEIA") {
       setNotice("Cadastro salvo com restrição de atendimento pelo Guardião.");
     } else {
-      setNotice("Perfil nutricional salvo com sucesso.");
+      setNotice(
+        runtime.isDemo
+          ? "Perfil salvo apenas neste navegador."
+          : "Perfil nutricional salvo com sucesso.",
+      );
     }
     return saved;
   }
@@ -172,7 +179,11 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     setWeekStart(result.data.inicio);
     setSelectedDate(result.data.dias[0]?.data ?? result.data.inicio);
     setActiveTab("semana");
-    setNotice("Cardápio da semana gerado e salvo no servidor.");
+    setNotice(
+      runtime.isDemo
+        ? "Semana de exemplo salva neste navegador."
+        : "Cardápio da semana gerado e salvo no servidor.",
+    );
     return true;
   }
 

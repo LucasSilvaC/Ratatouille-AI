@@ -5,6 +5,13 @@ http://localhost:3000. O planejamento em `/` e `/formulario` usa o Django
 autenticado e seu PostgreSQL. Consulte a [integração atual](../../docs/frontend-planning.md).
 
 Veja também a [demo histórica e seus cenários mockados](../../docs/frontend-demo.md).
+Uma demonstração pública das telas atuais está disponível pelo botão **Ir para o app**
+na documentação: `/documentacao/app` e `/documentacao/app/formulario`. Usa uma cópia
+do perfil de exemplo e três semanas prontas, sem login ou chamadas ao Django.
+Perfil salvo, planos e posição do ciclo ficam no `localStorage` de cada navegador;
+remover a chave `ratatouille-documentacao:v1` do armazenamento local restaura o exemplo. Alterações alimentares ou de medidas
+impedem reutilizar os cardápios até restaurar o perfil original. Trocas de alimentos
+e o painel de preferências do agente ficam fora desta demonstração.
 Para inicialização local, use os comandos da raiz e consulte o
 [guia central de infraestrutura](../../infra/README.md), o [README principal](../../README.md)
 e [a arquitetura geral](../../docs/architecture.md). Variáveis locais ficam em

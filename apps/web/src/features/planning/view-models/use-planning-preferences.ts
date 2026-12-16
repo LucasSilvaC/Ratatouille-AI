@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  applyPlanningPreferenceAction,
-  loadPlanningPreferencesAction,
-} from "@/features/planning/actions/planning.action";
+import { usePlanningRuntime } from "./planning-runtime";
+
+import type { loadPlanningPreferencesAction } from "@/features/planning/actions/planning.action";
 import { emojiAlimento } from "@/features/planning/model/food-display";
 
 type PreferencesSnapshot = Extract<
@@ -18,6 +17,8 @@ export function usePlanningPreferences(
   sessionId: string | null | undefined,
   refresh: () => Promise<void>,
 ) {
+  const { applyPlanningPreferenceAction, loadPlanningPreferencesAction } =
+    usePlanningRuntime().actions;
   const [open, setOpenState] = useState(false);
   const [loadedSnapshot, setSnapshot] = useState<PreferencesSnapshot | null>(null);
   const snapshot = loadedSnapshot?.sessao.sessao_id === sessionId ? loadedSnapshot : null;
