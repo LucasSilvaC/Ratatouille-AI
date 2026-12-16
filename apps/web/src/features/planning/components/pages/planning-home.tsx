@@ -85,13 +85,20 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
         aria-labelledby="home-calendar-heading"
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div><h2 id="home-calendar-heading" className="text-primary-foreground text-3xl">
-            Seu planejamento semanal
-          </h2>
-          <p className="text-primary-foreground mt-2 opacity-90">
-            Um dia de cada vez, a semana toda à vista.
-          </p></div>
-          <PlanningPreferencesPanel vm={vm.preferences} disabled={vm.busy} canPrepare={vm.canGenerate} onPrepare={() => void vm.preparePreferences()} />
+          <div>
+            <h2 id="home-calendar-heading" className="text-primary-foreground text-3xl">
+              Seu planejamento semanal
+            </h2>
+            <p className="text-primary-foreground mt-2 opacity-90">
+              Um dia de cada vez, a semana toda à vista.
+            </p>
+          </div>
+          <PlanningPreferencesPanel
+            vm={vm.preferences}
+            disabled={vm.busy}
+            canPrepare={vm.canGenerate}
+            onPrepare={() => void vm.preparePreferences()}
+          />
         </div>
         <HomeDayOverview vm={vm} />
         <div className="grid min-w-0 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">

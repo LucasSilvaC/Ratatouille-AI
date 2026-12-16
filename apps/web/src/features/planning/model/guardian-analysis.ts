@@ -39,7 +39,10 @@ export function prepareGuardianAnalysis(
     ) ?? []),
     ...(entry?.criterios_excluidos?.map((criterion) => `Excluir critério: ${criterion.criterio}`) ??
       []),
-    ...(entry?.faixas_macro?.map((range) => `Faixas obrigatórias: ${range.carboidrato_pct ? `carboidratos ${range.carboidrato_pct.join(" a ")}%` : ""}${range.gordura_pct ? `; gorduras ${range.gordura_pct.join(" a ")}%` : ""}. Proveniência: ${range.revisado_por}${range.fonte ? ` — ${range.fonte}` : ""}`) ?? []),
+    ...(entry?.faixas_macro?.map(
+      (range) =>
+        `Faixas obrigatórias: ${range.carboidrato_pct ? `carboidratos ${range.carboidrato_pct.join(" a ")}%` : ""}${range.gordura_pct ? `; gorduras ${range.gordura_pct.join(" a ")}%` : ""}. Proveniência: ${range.revisado_por}${range.fonte ? ` — ${range.fonte}` : ""}`,
+    ) ?? []),
   ];
 
   return {

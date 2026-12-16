@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 
 const appDirectory = path.resolve(import.meta.dirname, "../../apps/web");
 const require = createRequire(path.join(appDirectory, "package.json"));
-const artifactsDirectory = path.join(appDirectory, "test-results");
+const artifactsDirectory = path.resolve(appDirectory, "../../test-results");
 await mkdir(artifactsDirectory, { recursive: true });
 const snapshotDirectory = await mkdtemp(path.join(artifactsDirectory, "planning-e2e-app-"));
 await Promise.all(
@@ -34,7 +34,7 @@ const child = spawn(
     "--hostname",
     "127.0.0.1",
   ],
-  { stdio: "inherit", env: process.env },
+  { cwd: snapshotDirectory, stdio: "inherit", env: process.env },
 );
 child.on("exit", (code) => process.exit(code ?? 0));
 process.on("SIGTERM", () => child.kill());

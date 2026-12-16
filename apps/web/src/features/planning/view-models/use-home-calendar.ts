@@ -96,7 +96,13 @@ export function useHomeCalendar(
 
   async function refreshAfterPreferences() {
     if (workspace) {
-      setWorkspaceState({ ...workspace, semana: { ...workspace.semana, dias: workspace.semana.dias.map((day) => ({ ...day, precisa_revalidacao: true })) } });
+      setWorkspaceState({
+        ...workspace,
+        semana: {
+          ...workspace.semana,
+          dias: workspace.semana.dias.map((day) => ({ ...day, precisa_revalidacao: true })),
+        },
+      });
       setNearPlans({});
     }
     await refreshWorkspace();

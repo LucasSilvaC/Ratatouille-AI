@@ -35,7 +35,20 @@ test("saved Guardian analysis preserves canonical status, sources and stale edit
   await expect(page.getByText(/A análise salva está desatualizada/)).toBeHidden();
   await page.reload();
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Ana editada");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const overflow = await page.evaluate(() => ({
+    width: innerWidth,
+    scroll: document.documentElement.scrollWidth,
+    elements: [...document.querySelectorAll("body *")]
+      .filter((element) => element.getBoundingClientRect().right > innerWidth + 1)
+      .slice(0, 8)
+      .map((element) => ({
+        tag: element.tagName,
+        className: element.className,
+        text: element.textContent?.slice(0, 60),
+      })),
+  }));
+  await page.screenshot({ path: test.info().outputPath("profile.png"), fullPage: true });
+  expect(overflow.scroll, JSON.stringify(overflow)).toBeLessThanOrEqual(overflow.width);
   expect(errors).toEqual([]);
 });
 
@@ -63,10 +76,11 @@ test("preferences review is keyboard accessible, cancellation is inert and confi
   await expect(panel).toBeHidden();
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await panel.getByLabel("Alimento", { exact: true }).fill("banana");
+  await panel.getByLabel("Alimento (obrigatório)", { exact: true }).fill("banana");
   await panel.getByRole("button", { name: "Revisar alteração" }).click();
   await expect(panel.getByRole("region", { name: "Revisão da preferência" })).toBeFocused();
   await panel.getByRole("button", { name: "Cancelar alteração" }).click();
+  await expect(panel.getByLabel("Alimento (obrigatório)", { exact: true })).toBeFocused();
   const canceled = await (await request.get(`${api}/__test__/state`)).json();
   expect(canceled.mutations).toBe(0);
   expect(canceled.generations).toBe(0);

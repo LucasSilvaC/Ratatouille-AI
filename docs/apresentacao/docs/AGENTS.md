@@ -46,11 +46,12 @@ esta documenta??o e as instru??es ficam em `docs/`.
 - De trás para a frente: `#fundo` (cozinha, anéis e bancada), `#ratinhos` (canvas 3D) e o slide
   ativo. Texto sempre passa na frente dos ratinhos, então evite que um cruze o outro.
 - `data-fundo` escolhe o cenário: `morim`, `papel`, `anil`, `barro`, `girassol`, `rosado`, `cozinha`,
-  `aneis`, `sopa` ou `planta` (planta azul quadriculada, sem bancada). O texto deve usar `--fg` e `--fg2`, que acompanham o fundo.
+  `aneis`, `sopa`, `planta` (planta azul quadriculada, sem bancada; atrás da cozinha 3D da arquitetura)
+  ou `dossie` (tela de vigilância escura, sem bancada, com a moldura `.hud` por cima do 3D). O texto deve usar `--fg` e `--fg2`, que acompanham o fundo.
 - A bancada começa em y = 925. Nos slides com ela, termine o texto antes disso.
 - Itens de lista, linhas de tabela, `.lide` e `.assina` já entram em sequência; não é preciso animar
   cada um.
-- Slides de agente (08 a 11) seguem o layout `.agente`: `.selo`, `h2`, `ol.topicos` com
+- Slides de agente (09 a 12) seguem o layout `.agente`: `.selo`, `h2`, `ol.topicos` com
   `<li><strong>Verbo</strong><span>complemento</span></li>` (número automático, ou `data-marca`
   para trocar por símbolo), visual opcional (`.mapa-som`, `.pontos`) à direita e `.nota` em faixa.
   O ratinho fica em `x: 330` nesses slides.
@@ -72,31 +73,44 @@ uma posição à outra; não repita um `id` no mesmo slide.
 | `passeio`, `vel`  | Trecho `[de, até]` em que caminha e velocidade                           |
 | `volta`           | Percurso contínuo: sai por um lado e entra pelo outro                    |
 | `entra`, `atraso` | Entrada por `"esq"`, `"dir"` ou `"baixo"`; espera em segundos para subir |
+| `onda`            | Ordem no pulo em cascata (0, 1, 2...); o 0 pula primeiro, em ciclo       |
 
 Personagens: `chef`, `guardiao`, `planejador`, `avaliador`, `feira`, `garcom`, `livre`,
-`fisico`, `cultural`, `personalizacao` (slide do bem-estar: halteres, chapéu de palha com cuia e tigela com coração) e
-`mini`. A abertura usa a turma do grupo, um ratinho por pessoa: `loira`, `forte`, `careca`, `ondulada`,
+`fisico`, `cultural`, `personalizacao` (slide do bem-estar: halteres, chapéu de palha com cuia e tigela com coração),
+`mini` e `ratoqueiro` (persona da história: capacete, jaqueta refletiva e bag; `capacete(false)` o põe na mão). A abertura usa a turma do grupo, um ratinho por pessoa: `loira`, `forte`, `careca`, `ondulada`,
 `bone` e `topete`, com cabelo, óculos e roupa em `TRACOS`. Guardião, Planejador e Avaliador representam os agentes; não troque seus adereços.
 
 ### Ligações escondidas
 
-- O fluxo ocupa dois slides `.fluxo` com fundo `planta`, sem ratinhos 3D (`CENAS` vazias). O rato
-  visto de cima é SVG (`.rato`) e quem o move é `andarRato`, em `assets/deck.js`, pelo relógio; a sala e o
-  apoio acendem quando o rato passa a menos de 120 px do `--y` deles. O corredor (`.trilha` e irmãos,
-  em `index.html`) passa pelos centros das salas em x = 920 e só avança em y; os muros são sorteados
-  em `assets/deck.js` com semente fixa, na faixa x 600 a 1240. Mudou o layout, ajuste tudo junto.
+- A arquitetura (slide 8, `.arquitetura`) é uma cozinha 3D vista do alto, em `fonte/cozinha3d.js`,
+  empacotada com `fonte/ratinhos.js` e desenhada no mesmo canvas. `deck.js` a liga com
+  `ratos.cozinha(...)` antes de `ratos.cena(...)`, e `CENAS` fica vazia: a cozinha posiciona os
+  próprios ratinhos (cliente, três agentes e garçom) e esconde os demais. Os rótulos em HTML usam
+  `data-ancora`; `deck.js` os põe sobre as estações com `ratos.ancoras()`. O `style` com `--x` e
+  `--y` escrito no HTML é a reserva sem WebGL: mudou a câmera (`OLHO`, `MIRA`) ou uma estação,
+  copie as posições novas de `ratos.ancoras()` para o HTML.
 - Na abertura, `.abrindo` (posta por `abrir`, em `assets/deck.js`) toca a sequência e sai após 5,2 s; o
   `.foco` segue a `loira` por `aoAndar`. Os títulos da abertura, do encerramento e dos agradecimentos,
   entre marcadores em `index.html`, são gerados por `fonte/titulos.py`; não edite as curvas à mão.
 - No último slide, o `clip-path` de `#ratinhos` repete o centro (960, 430) e o raio (300) do buraco
   dos anéis. Mude os dois juntos.
-- Do primeiro para o segundo slide, `.mergulho` (posta por `mergulhar`, em `assets/deck.js`) segura o texto
-  por 2,7 s enquanto `fonte/caldeirao.js` derruba a panela, empurra a turma para dentro e leva a
-  câmera para cima. No slide `sopa`, a posição da turma vem de `BOIA`, nesse arquivo, e não de
-  `CENAS`. Chegando por outro caminho, ou com pausa, a sopa já aparece pronta.
-- O dado do slide 2 vem do release da Nexus sobre a pesquisa A.C.Camargo/Nexus (junho de 2026):
+- A história do Ratoqueiro (slides 2 a 4, `.historia`, fundo `dossie`) vem de `fonte/dossie.js`.
+  Cada slide nomeia sua cena em `data-dossie` (`manchete`, `ficha`, `missao`); `deck.js` a liga com
+  `ratos.dossie(...)` e deixa `CENAS` vazia. As cenas `manchete` e `ficha` têm câmera própria; a
+  `missao` usa a câmera do palco, para o sopão cair atrás do Ratoqueiro sem salto. A `.mira` do HTML
+  segue a cabeça dele por `aoMirar`, que grava `--mx` e `--my` no palco.
+- Do último slide da história para o sopão, `.mergulho` (posta por `mergulhar`, em `assets/deck.js`)
+  segura o texto por 2,7 s enquanto `fonte/caldeirao.js` derruba a panela, empurra o Ratoqueiro e a
+  turma para dentro e leva a câmera para cima; a tela `.dossie` avança e some por baixo. No slide
+  `sopa`, a posição de todos vem de `BOIA`, nesse arquivo, e não de `CENAS`. Chegando por outro
+  caminho, ou com pausa, a sopa já aparece pronta.
+- O dado do slide 5 vem do release da Nexus sobre a pesquisa A.C.Camargo/Nexus (junho de 2026):
   "metade dos entrevistados" esbarra em barreiras, 29% no preço e 21% no tempo. Não arredonde nem
   troque a base sem conferir a fonte.
+- O selo `.orador` (canto inferior direito) mostra o número do slide e o rosto 2D de quem fala.
+  Só aparece nos slides com `data-orador` (`loira`, `bone`, `topete` ou `forte`), hoje do 2 ao 13;
+  os rostos são os `<symbol id="rato-...">` no começo de `index.html`. Para trocar quem fala um
+  slide, mude só o `data-orador` da `<section>`.
 - O slide do Avaliador usa `.pontos`, preenchido por `assets/deck.js`. Os 60 pontos são ilustrativos, não
   dados reais.
 - `assets/cozinha.js` e `.ramo` dependem do enquadramento de `cozinha.webp`. Trocar a foto exige rever

@@ -58,3 +58,20 @@ preferências, conflitos, cancelamento, sessão expirada e dias desatualizados.
 Os testes de navegador da integração usam uma API HTTP de teste isolada, sem
 provedor LLM ou dados reais. A configuração e inicialização ficam em `infra/`.
 Eles não substituem um teste de implantação com Django/PostgreSQL reais.
+
+Execute pela raiz:
+
+```powershell
+pnpm lint
+pnpm typecheck
+pnpm test:unit
+pnpm build
+pnpm --filter @ratatouille/web exec playwright test --config ../../infra/playwright.planning.config.ts
+```
+
+A configuração de navegador inicia uma API de teste em `8101` e uma cópia isolada
+do web-app em `3101`, preservando um servidor de desenvolvimento já aberto. Os
+cenários cobrem desktop e celular, foco, Escape, cancelamento, persistência após
+reload, análise salva desatualizada e regeneração explícita. Os artefatos ficam
+em `apps/web/test-results/planning-integration` e a cópia temporária em
+`test-results/`, ambos ignorados pelo Git.

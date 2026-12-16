@@ -3,6 +3,7 @@
   const slides = [...document.querySelectorAll(".slide")];
   const $ = (id) => document.getElementById(id);
   const reduzido = matchMedia("(prefers-reduced-motion: reduce)");
+  const orador = document.querySelector(".orador");
 
   /* Marcação dos ratinhos, um item por slide. x em px do palco; s = escala; rumo em radianos
      (0 olha para a plateia); passeio = trecho em que ele fica andando; y = apoio fora da bancada. */
@@ -16,8 +17,12 @@
       { id: "bone", x: 1430, s: 1.25, z: -1.8, rumo: -0.14 },
       { id: "careca", x: 1690, s: 1.15, z: 0.4, rumo: -0.22 },
     ],
+    // História do Ratoqueiro: fonte/dossie.js posiciona moto, piloto e câmera (data-dossie).
+    [],
+    [],
+    [],
     // Dentro do sopão, quem posiciona a turma é fonte/caldeirao.js; aqui só valem id e pose.
-    ["topete", "ondulada", "loira", "forte", "bone", "careca"].map((id, i) => ({
+    ["topete", "ondulada", "loira", "forte", "bone", "careca", "ratoqueiro"].map((id, i) => ({
       id,
       x: 960,
       pose: i % 2 ? "festa" : "acena",
@@ -29,16 +34,11 @@
       { id: "personalizacao", x: 1547, s: 1.2, rumo: -0.2 },
     ],
     [
-      { id: "garcom", x: 1490, s: 0.82, z: 0.4, passeio: [1080, 1780] },
-      { id: "feira", x: 300, s: 0.82, passeio: [140, 860] },
-    ],
-    [
       { id: "guardiao", x: 420, s: 1.42, rumo: 0.22 },
       { id: "planejador", x: 960, s: 1.42 },
       { id: "avaliador", x: 1500, s: 1.42, rumo: -0.22 },
     ],
-    // Fluxo em planta (dois slides): o rato visto de cima é SVG, movido por deck.js.
-    [],
+    // Arquitetura: a cozinha 3D posiciona os próprios ratinhos (fonte/cozinha3d.js).
     [],
     // Slides de agente (.agente): o ratinho fica sempre à esquerda, na mesma posição.
     [{ id: "guardiao", x: 330, s: 2.3, rumo: 0.4 }],
@@ -46,9 +46,32 @@
     [{ id: "planejador", x: 330, s: 2.3, rumo: 0.4, pose: "acena" }],
     [{ id: "avaliador", x: 330, s: 2.3, rumo: 0.4 }],
     [
-      { id: "pooh", x: 260, s: 0.95, rumo: 0.3 },
-      { id: "poohMini", x: 1300, s: 0.7, passeio: [200, 1750] },
+      // Passeiam por trás dos potes, cada um em uma prateleira (tábuas em estilo.css).
+      { id: "pooh", x: 420, y: 423, s: 0.6, passeio: [140, 1780], vel: 1.3 },
+      { id: "poohMini", x: 1300, y: 788, s: 0.5, passeio: [140, 1780], vel: 1.6 },
     ],
+    [
+      // Mesma turma da abertura, centrada; "onda" é a ordem do pulo em cascata.
+      { id: "topete", x: 378, s: 1.1, rumo: 0.2, onda: 0 },
+      { id: "ondulada", x: 611, s: 1.1, z: -0.4, onda: 1 },
+      { id: "loira", x: 844, s: 1.15, pose: "festa", z: 0.4, onda: 2 },
+      { id: "forte", x: 1077, s: 1.15, onda: 3 },
+      { id: "bone", x: 1310, s: 1.1, z: -0.4, onda: 4 },
+      { id: "careca", x: 1543, s: 1.05, pose: "acena", rumo: -0.3, z: 0.4, onda: 5 },
+    ],
+    [
+      // Mesma turma da abertura, pulando em onda como no encerramento.
+      { id: "topete", x: 130, s: 0.92, rumo: 0.3, onda: 0 },
+      { id: "ondulada", x: 400, s: 0.95, rumo: 0.2, onda: 1 },
+      { id: "loira", x: 810, s: 0.95, rumo: 0.1, onda: 2 },
+      { id: "forte", x: 1110, s: 0.95, pose: "festa", rumo: -0.1, onda: 3 },
+      { id: "bone", x: 1510, s: 0.95, rumo: -0.2, onda: 4 },
+      { id: "careca", x: 1790, s: 0.92, rumo: -0.3, onda: 5 },
+    ],
+    // Sai de dentro dos anéis; o recorte fica em estilo.css.
+    [{ id: "livre", x: 960, y: 860, s: 2.3, pose: "acena", entra: "baixo", atraso: 1.1 }],
+    // Acompanhamentos: o garçom serve as respostas auxiliares.
+    [{ id: "garcom", x: 1460, s: 1.5, rumo: -0.25 }],
     [
       { id: "guardiao", x: 420, s: 0.78, passeio: [160, 900], vel: 1.2 },
       { id: "livre", x: 1350, s: 0.7, passeio: [1000, 1780], vel: 1.9 },
@@ -60,26 +83,6 @@
     ],
     // Custos: só números, sem ratinho.
     [],
-    [
-      // Mesma turma da abertura.
-      { id: "topete", x: 590, s: 1.1, rumo: 0.2 },
-      { id: "ondulada", x: 823, s: 1.1, z: -0.4 },
-      { id: "loira", x: 1056, s: 1.15, pose: "festa", z: 0.4 },
-      { id: "forte", x: 1289, s: 1.15 },
-      { id: "bone", x: 1522, s: 1.1, z: -0.4 },
-      { id: "careca", x: 1755, s: 1.05, pose: "acena", rumo: -0.3, z: 0.4 },
-    ],
-    [
-      // Mesma turma da abertura.
-      { id: "topete", x: 130, s: 0.92, rumo: 0.3 },
-      { id: "ondulada", x: 400, s: 0.95, rumo: 0.2 },
-      { id: "loira", x: 810, s: 0.95, rumo: 0.1 },
-      { id: "forte", x: 1110, s: 0.95, pose: "festa", rumo: -0.1 },
-      { id: "bone", x: 1510, s: 0.95, rumo: -0.2 },
-      { id: "careca", x: 1790, s: 0.92, rumo: -0.3 },
-    ],
-    // Sai de dentro dos anéis; o recorte fica em estilo.css.
-    [{ id: "livre", x: 960, y: 860, s: 2.3, pose: "acena", entra: "baixo", atraso: 1.1 }],
   ];
 
   let atual = -1;
@@ -89,124 +92,35 @@
   let janela = null;
   let fases = [];
 
-  /* Fluxo em planta: em cada slide .fluxo, um labirinto vertical com muros sorteados (semente
-     fixa) e um rato visto de cima que desce pela faixa da direita, acendendo a sala ao lado. */
   const foco = document.querySelector(".foco");
-  const plantas = [...document.querySelectorAll(".fluxo")].map((slide, k) => {
-    const mapa = slide.querySelector(".mapa");
-    const L = 40,
-      C = 16,
-      R = 27,
-      X0 = 600,
-      Y0 = 0;
-    let semente = 7 + k * 31;
-    const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
-    const visto = new Set(["0,0"]);
-    const aberto = new Set();
-    const pilha = [[0, 0]];
-    while (pilha.length) {
-      const [c, r] = pilha.at(-1);
-      const viz = [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ]
-        .map(([dc, dr]) => [c + dc, r + dr])
-        .filter(([a, b]) => a >= 0 && b >= 0 && a < C && b < R && !visto.has(`${a},${b}`));
-      if (!viz.length) {
-        pilha.pop();
-        continue;
-      }
-      const [a, b] = viz[Math.floor(sorte() * viz.length)];
-      visto.add(`${a},${b}`);
-      aberto.add([Math.min(c, a), Math.min(r, b), a !== c ? "d" : "b"].join());
-      pilha.push([a, b]);
-    }
-    let d = `M${X0} ${Y0}v${R * L}M${X0 + C * L} ${Y0}v${R * L}`;
-    for (let c = 0; c < C; c++)
-      for (let r = 0; r < R; r++) {
-        const x = X0 + c * L,
-          y = Y0 + r * L;
-        if (c < C - 1 && !aberto.has(`${c},${r},d`)) d += `M${x + L} ${y}v${L}`;
-        if (r < R - 1 && !aberto.has(`${c},${r},b`)) d += `M${x} ${y + L}h${L}`;
-      }
-    mapa.querySelector(".muros").setAttribute("d", d);
-    const trilha = mapa.querySelector(".trilha");
-    const fim = trilha.getPointAtLength(trilha.getTotalLength()).y;
-    return {
-      slide,
-      mapa,
-      trilha,
-      cabeca: mapa.querySelector(".cabeca"),
-      rato: slide.querySelector(".rato"),
-      nos: [...slide.querySelectorAll("li")],
-      apoios: [...slide.querySelectorAll(".apoio")],
-      // y do centro do rato: entra por cima; no último slide para no fim do corredor.
-      de: -140,
-      ate: k === 0 ? 1220 : Math.min(fim, 1080) - 20,
-      medidas: null,
-    };
-  });
-  const posicionar = (pl, y) => {
-    pl.rato.style.setProperty("--ry", `${y - 98}px`);
-    pl.nos.forEach((no) => {
-      const ny = parseFloat(no.style.getPropertyValue("--y"));
-      no.classList.toggle("aqui", Math.abs(y - ny) < 120);
-      no.classList.toggle("feito", y - ny >= 120);
-    });
-    let liga = false;
-    pl.apoios.forEach((ap) => {
-      const on = Math.abs(y - parseFloat(ap.style.getPropertyValue("--y"))) < 120;
-      ap.classList.toggle("liga", on);
-      liga ||= on;
-    });
-    pl.mapa.classList.toggle("consulta", liga);
-    if (!pl.medidas) {
-      const total = pl.trilha.getTotalLength();
-      pl.medidas = [];
-      for (let l = 0; l <= total; l += 4) pl.medidas.push([pl.trilha.getPointAtLength(l).y, l]);
-      pl.medidas.push([Infinity, total]);
-    }
-    let feito = 0;
-    for (const [py, l] of pl.medidas) if (py <= y) feito = l;
-    pl.trilha.style.strokeDasharray = `${feito} 99999`;
-    const p = pl.trilha.getPointAtLength(feito);
-    pl.cabeca.setAttribute("cx", p.x);
-    pl.cabeca.setAttribute("cy", p.y);
-    pl.cabeca.style.opacity = feito > 0 ? 1 : 0;
-  };
-  let passeio = null;
-  const VEL = 105; // px por segundo
-  function andarRato() {
-    cancelAnimationFrame(passeio?.quadro);
-    const pl = plantas.find((p) => p.slide === slides[atual]);
-    if (!pl) return (passeio = null);
-    if (pausado) {
-      posicionar(pl, pl === plantas.at(-1) ? pl.ate : 1000);
-      return (passeio = null);
-    }
-    // Pelo relógio, e não por quadro: o rato chega na hora mesmo com a tela engasgando.
-    const curso = (pl.ate - pl.de) / VEL + (pl === plantas.at(-1) ? 2.5 : 0);
-    const t0 = performance.now();
-    const passo = (agora) => {
-      const t = ((agora - t0) / 1000) % curso;
-      posicionar(pl, Math.min(pl.ate, pl.de + VEL * t));
-      passeio.quadro = requestAnimationFrame(passo);
-    };
-    passeio = { quadro: requestAnimationFrame(passo) };
-  }
   const aoAndar = (onde) => {
     if (palco.classList.contains("abrindo")) foco.style.setProperty("--x", `${onde("loira")}px`);
   };
 
+  /* História: a mira do HTML segue a cabeça do Ratoqueiro projetada pela câmera da cena. */
+  const aoMirar = (p) => {
+    if (!p) return;
+    palco.style.setProperty("--mx", `${p[0].toFixed(1)}px`);
+    palco.style.setProperty("--my", `${p[1].toFixed(1)}px`);
+  };
+
   try {
-    ratos = Ratinhos.iniciar($("ratinhos"), { aoAndar });
+    ratos = Ratinhos.iniciar($("ratinhos"), { aoAndar, aoMirar });
   } catch (e) {
     console.warn("WebGL indisponível; usando a imagem do chef.", e);
     $("ratinhos").hidden = true;
     $("reserva").hidden = false;
   }
+
+  /* Arquitetura: os rótulos acompanham as estações projetadas pela câmera da cozinha 3D;
+     sem WebGL ficam nas posições escritas no HTML. */
+  const ancoras = ratos?.ancoras();
+  document.querySelectorAll("[data-ancora]").forEach((el) => {
+    const p = ancoras?.[el.dataset.ancora];
+    if (!p) return;
+    el.style.setProperty("--x", `${p[0]}px`);
+    el.style.setProperty("--y", `${p[1]}px`);
+  });
 
   let cozinha = null;
   const rodarCozinha = () => {
@@ -259,7 +173,7 @@
     fimAbertura = setTimeout(encerrarAbertura, 5200);
   }
 
-  /* Do primeiro para o segundo slide, a câmera empurra a turma para o sopão. */
+  /* Do último slide da história para o sopão, a câmera empurra o Ratoqueiro e a turma para dentro. */
   let fimMergulho;
   function encerrarMergulho() {
     clearTimeout(fimMergulho);
@@ -268,7 +182,7 @@
   function mergulhar(de, n, imediato) {
     encerrarMergulho();
     const sopa = slides[n].dataset.fundo === "sopa";
-    const toca = sopa && de === 0 && ratos && !pausado && !imediato;
+    const toca = sopa && de === n - 1 && ratos && !pausado && !imediato;
     ratos?.sopa(sopa ? (toca ? "mergulho" : "pronto") : null);
     if (!toca) return;
     palco.classList.add("mergulho");
@@ -285,12 +199,21 @@
       s.inert = i !== n;
     });
     palco.dataset.fundo = slides[n].dataset.fundo;
+    // Número e rosto de quem fala, só nos slides marcados com data-orador.
+    const quem = slides[n].dataset.orador;
+    orador.hidden = !quem;
+    if (quem) {
+      orador.querySelector("use").setAttribute("href", `#rato-${quem}`);
+      orador.querySelector("span").textContent = n + 1;
+    }
     history.replaceState(null, "", `#${n + 1}`);
+    // A cozinha vem antes da cena: ao sair dela, quem estava lá some e o slide seguinte entra limpo.
+    ratos?.cozinha(slides[n].classList.contains("arquitetura"), imediato);
+    ratos?.dossie(slides[n].dataset.dossie ?? null, imediato);
     ratos?.cena(CENAS[n], imediato || slides[n].dataset.fundo === "sopa");
     if (n === 0) abrir();
     else encerrarAbertura();
     rodarCozinha();
-    andarRato();
     if (slides[n].classList.contains("avaliador")) tocarPontos();
     if (n > 0) inicio ??= Date.now() - tempos[0] * 1000;
     atualizarNotas();
@@ -306,7 +229,6 @@
     if (slides[atual].dataset.fundo === "sopa") ratos?.sopa("pronto");
     ratos?.cena(CENAS[atual], p);
     rodarCozinha();
-    andarRato();
   }
 
   /* ---------- janela do apresentador ---------- */

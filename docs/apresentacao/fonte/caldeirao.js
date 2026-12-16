@@ -1,4 +1,4 @@
-// Caldeirão do segundo slide: a câmera avança, empurra a turma para dentro do sopão e olha de cima.
+// Caldeirão do sopão (slide do problema): a câmera avança, empurra a turma para dentro do sopão e olha de cima.
 // Empacotado junto com ratinhos.js.
 import {
   BoxGeometry,
@@ -39,6 +39,8 @@ const BOIA = {
   forte: [0.75, 3.4],
   bone: [2.2, 3.3],
   careca: [3.6, 3.15],
+  // O Ratoqueiro, da história dos slides anteriores, cai junto com a turma.
+  ratoqueiro: [-4.05, 1.35],
 };
 const TAM = 0.54;
 

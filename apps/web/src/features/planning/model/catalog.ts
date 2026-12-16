@@ -355,4 +355,4 @@ export const SINONIMOS_TEXTO_LIVRE = {
 };
 
 export const DISCLAIMER_ALERGIA =
-  "Atenção: este planejamento exclui os ingredientes alergênicos informados no seu cadastro. Entretanto, não é possível garantir a ausência de contaminação cruzada durante a fabricação, armazenamento ou preparo dos alimentos. Verifique sempre os rótulos e os responsáveis pelo preparo.";
+  "Informe todas as suas alergias e salve o perfil para consultar as exclusões avaliadas pelo Guardião. Não é possível garantir a ausência de contaminação cruzada durante a fabricação, armazenamento ou preparo dos alimentos. Verifique sempre os rótulos e os responsáveis pelo preparo.";

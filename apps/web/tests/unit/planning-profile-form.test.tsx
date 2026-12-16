@@ -56,6 +56,12 @@ const initialData = {
   },
 };
 
+it("does not announce local care verdicts on conditions before the saved analysis", () => {
+  render(<PlanningProfileForm initialData={initialData} />);
+  expect(screen.queryAllByText(/\(Não atende\)/)).toHaveLength(0);
+  expect(screen.queryAllByText(/\(Parcial\)/)).toHaveLength(0);
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal(

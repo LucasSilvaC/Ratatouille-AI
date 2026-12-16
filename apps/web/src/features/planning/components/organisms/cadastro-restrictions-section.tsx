@@ -27,7 +27,6 @@ interface CadastroRestrictionsSectionProps {
 const CONDICAO_OPTIONS = CONDICOES.map((c) => ({
   id: c.id,
   label: c.label,
-  badge: c.status === "NAO" ? "Não atende" : c.status === "PARCIAL" ? "Parcial" : undefined,
 }));
 
 const NAO_MISTURAR_OPTIONS = NAO_MISTURAR_PARES.map((item) => ({ id: item.id, label: item.label }));
@@ -54,7 +53,7 @@ export function CadastroRestrictionsSection({
       id="cadastro-restricoes"
       icon={ShieldAlert}
       title="Restrições"
-      description="O que nunca pode aparecer no seu prato. O Guardião bloqueia esses itens em todas as sugestões."
+      description="Informe o que você não pode comer. Salve o perfil para consultar as restrições e pendências avaliadas pelo Guardião."
     >
       <TagGroup
         title="Alergias"

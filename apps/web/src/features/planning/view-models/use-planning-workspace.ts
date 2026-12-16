@@ -133,7 +133,14 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
     }
     const saved = result.data.perfil;
     if (saved?.restricoes_versao !== profile?.restricoes_versao) {
-      setDaysByDate((current) => Object.fromEntries(Object.entries(current).map(([date, day]) => [date, { ...day, precisa_revalidacao: true }])));
+      setDaysByDate((current) =>
+        Object.fromEntries(
+          Object.entries(current).map(([date, day]) => [
+            date,
+            { ...day, precisa_revalidacao: true },
+          ]),
+        ),
+      );
       setSubstituteDialog(null);
     }
     applyProfile(saved);
@@ -263,7 +270,10 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
   async function confirmSwap(codigoNovo: string) {
     if (!substituteDialog) return;
     const dia = daysByDate[substituteDialog.data];
-    if (!canUseDay(dia)) { setSubstituteDialog(null); return; }
+    if (!canUseDay(dia)) {
+      setSubstituteDialog(null);
+      return;
+    }
     setSubstituteDialog((current) => (current ? { ...current, loading: true, error: "" } : null));
     const result = await swapIngredientAction({
       data: substituteDialog.data,
@@ -311,7 +321,9 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
   function canUseDay(day: PlanejamentoDiario | undefined): day is PlanejamentoDiario {
     if (!day) return false;
     if (day.precisa_revalidacao || !canPlanProfile(profile)) {
-      setError("Planejamento desatualizado ou perfil pendente. Revise o perfil e regenere este dia antes de escolher ou trocar alimentos.");
+      setError(
+        "Planejamento desatualizado ou perfil pendente. Revise o perfil e regenere este dia antes de escolher ou trocar alimentos.",
+      );
       return false;
     }
     return true;
@@ -319,7 +331,11 @@ export function usePlanningWorkspace(initialData: InitialWorkspaceInput) {
 
   async function reloadConflict() {
     setSubstituteDialog(null);
-    setDaysByDate((current) => Object.fromEntries(Object.entries(current).map(([date, day]) => [date, { ...day, precisa_revalidacao: true }])));
+    setDaysByDate((current) =>
+      Object.fromEntries(
+        Object.entries(current).map(([date, day]) => [date, { ...day, precisa_revalidacao: true }]),
+      ),
+    );
     try {
       const result = await loadPlanningWorkspaceAction(weekStart);
       if (result.ok) {

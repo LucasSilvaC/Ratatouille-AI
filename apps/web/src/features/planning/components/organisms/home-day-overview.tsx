@@ -4,7 +4,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { Button } from "@/components/atoms/button";
-
 import { DayMealCard } from "@/features/planning/components/molecules/day-meal-card";
 import type { HomeCalendarViewModel } from "@/features/planning/view-models/use-home-calendar";
 
@@ -36,8 +35,13 @@ export function HomeDayOverview({ vm }: { vm: HomeCalendarViewModel }) {
 
       {vm.selectedDay.precisa_revalidacao && (
         <div className="bg-muted mt-5 space-y-3 rounded-xl p-4" role="status">
-          <p>Este dia está desatualizado após mudanças no perfil ou nas preferências. Suas refeições são apenas um registro anterior.</p>
-          <Button disabled={vm.busy || !vm.canGenerate} onClick={vm.requestRegeneration}>Regenerar este dia com minhas preferências</Button>
+          <p>
+            Este dia está desatualizado após mudanças no perfil ou nas preferências. Suas refeições
+            são apenas um registro anterior.
+          </p>
+          <Button disabled={vm.busy || !vm.canGenerate} onClick={vm.requestRegeneration}>
+            Regenerar este dia com minhas preferências
+          </Button>
         </div>
       )}
 

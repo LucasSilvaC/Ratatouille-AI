@@ -34,6 +34,8 @@ import {
   WebGLRenderer,
 } from "three";
 import { criarCaldeirao } from "./caldeirao.js";
+import { criarCozinha } from "./cozinha3d.js";
+import { criarDossie } from "./dossie.js";
 
 // 1 unidade = 100 px do palco de 1920 x 1080, medido no plano z = 0.
 const PX = 100,
@@ -107,6 +109,13 @@ function materiais() {
     brilho: m("#eaf7dc", { roughness: 0.3, bumpScale: 0 }),
     prata: m("#dfe3e8", { roughness: 0.25, metalness: 0.35, bumpScale: 0 }),
     marinho: m("#1b2740", { bumpScale: 0 }),
+    capacete: m("#d8262b", { roughness: 0.35, bumpScale: 0.3 }),
+    viseira: m("#25313f", { roughness: 0.12, metalness: 0.4, bumpScale: 0 }),
+    jaqueta: m("#2b3a57"),
+    jaquetaEsc: m("#1e2a40"),
+    refletivo: m("#f2b630", { roughness: 0.3, emissive: "#6b4a00", bumpScale: 0 }),
+    bag: m("#f2b630"),
+    bagEsc: m("#c88d14"),
     lente: m("#eaf4ff", {
       transparent: true,
       opacity: 0.1,
@@ -574,11 +583,17 @@ const ADERECOS = {
     r.touca.visible = false;
     const chapeu = new Group();
     chapeu.add(
-      malha(new CylinderGeometry(0.72, 0.76, 0.04, 32), M.juta),
+      malha(new CylinderGeometry(0.86, 0.9, 0.04, 32), M.juta),
       malha(new CylinderGeometry(0.32, 0.4, 0.3, 24), M.juta, 0, 0.16, 0),
       malha(new CylinderGeometry(0.405, 0.405, 0.08, 24), M.barro, 0, 0.06, 0),
     );
-    chapeu.position.set(0, 0.66, -0.02);
+    // Assentado na cabeça; as orelhas tombam para fora e ficam por baixo da aba.
+    chapeu.position.set(0, 0.5, -0.02);
+    r.orelhas.forEach((o) => {
+      const l = Math.sign(o.position.x);
+      o.position.y = 0.24;
+      o.rotation.z = -l * 0.85;
+    });
     chapeu.rotation.x = -0.12;
     r.cabeca.add(chapeu);
     const cuia = new Group();
@@ -958,6 +973,137 @@ const TRACOS = {
     });
     [1.12, 1.02].forEach((y) => r.corpo.add(malha(bola(0.024), M.papel, 0, y, 0.475)));
   },
+  /* Ratoqueiro, motoboy de Ratópolis: capacete aberto com as orelhas para fora, jaqueta com faixa
+     refletiva, luvas e a bag de entrega nas costas. `r.capacete(false)` tira o capacete e o põe na mão. */
+  motoboy(r) {
+    r.touca.visible = false;
+    const casco = () => {
+      const g = new Group();
+      // Aberto na frente: calota inteira em cima e laterais com a janela do rosto.
+      g.add(
+        malha(new SphereGeometry(0.6, 32, 12, 0, Math.PI * 2, 0, 1.02), M.capacete),
+        malha(
+          new SphereGeometry(0.6, 32, 12, Math.PI / 2 + 1.05, Math.PI * 2 - 2.1, 1.0, 0.95),
+          M.capacete,
+        ),
+        malha(
+          new TorusGeometry(0.605, 0.035, 8, 40, Math.PI * 0.62).rotateY(Math.PI / 2),
+          M.branco,
+        ),
+      );
+      const faixa = g.children.at(-1);
+      faixa.rotation.x = Math.PI * 0.18;
+      // Viseira levantada: uma faixa escura logo acima da janela do rosto.
+      const viseira = malha(
+        new SphereGeometry(0.625, 28, 6, Math.PI / 2 - 0.95, 1.9, 0.8, 0.2),
+        M.viseira,
+      );
+      g.add(viseira);
+      // Furos por onde saem as orelhas.
+      LADOS.forEach((l) => {
+        const aro = malha(new TorusGeometry(0.15, 0.035, 8, 20), M.camisaEsc);
+        aro.position.set(l * 0.4, 0.42, -0.07);
+        aro.rotation.set(-Math.PI / 2 + 0.2, l * 0.6, -l * 0.62);
+        g.add(aro);
+      });
+      g.position.set(0, 0.2, -0.03);
+      g.scale.set(1, 0.97, 1.05);
+      return g;
+    };
+    const naCabeca = casco();
+    r.cabeca.add(naCabeca);
+    const naMao = casco();
+    // Pendurado ao lado do corpo, com a abertura virada para dentro.
+    naMao.scale.setScalar(0.85);
+    naMao.position.set(0.3, -0.05, 0.02);
+    naMao.rotation.set(0.15, -Math.PI / 2, 0);
+    r.bracos[1].mao.add(naMao);
+    const orelhas = r.orelhas.map((o) => ({ o, p: o.position.clone(), rot: o.rotation.clone() }));
+    r.capacete = (vestido) => {
+      naCabeca.visible = vestido;
+      naMao.visible = !vestido;
+      orelhas.forEach(({ o, p, rot }) => {
+        const l = Math.sign(p.x);
+        if (vestido) {
+          o.position.set(l * 0.44, 0.66, -0.1);
+          o.rotation.set(-0.15, l * 0.55, -l * 0.62);
+          o.scale.setScalar(0.5);
+        } else {
+          o.position.copy(p);
+          o.rotation.copy(rot);
+          o.scale.setScalar(1);
+        }
+      });
+    };
+    r.capacete(true);
+
+    // Jaqueta por cima do corpo, com zíper e faixa refletiva.
+    r.corpo.add(
+      malha(
+        torno([
+          [0.49, 0.42],
+          [0.565, 0.5],
+          [0.57, 0.7],
+          [0.47, 0.98],
+          [0.34, 1.24],
+          [0.24, 1.36],
+        ]),
+        M.jaqueta,
+      ),
+      malha(
+        new TorusGeometry(0.25, 0.075, 10, 28).rotateX(Math.PI / 2),
+        M.jaquetaEsc,
+        0,
+        1.33,
+        0.02,
+      ),
+      malha(new TorusGeometry(0.53, 0.035, 8, 40).rotateX(Math.PI / 2), M.refletivo, 0, 0.78, 0),
+      malha(new TorusGeometry(0.5, 0.025, 8, 40).rotateX(Math.PI / 2), M.refletivo, 0, 0.88, 0.01),
+    );
+    const ziper = malha(new BoxGeometry(0.03, 0.75, 0.03), M.prata, 0, 0.95, 0.5);
+    ziper.rotation.x = -0.32;
+    r.corpo.add(ziper);
+    r.bracos.forEach(({ ombro, cotovelo, mao }) => {
+      ombro.add(
+        malha(bola(0.15), M.jaqueta, 0, -0.02, 0),
+        malha(new CylinderGeometry(0.135, 0.125, 0.3, 16), M.jaqueta, 0, -0.16, 0),
+      );
+      cotovelo.add(
+        malha(new CylinderGeometry(0.12, 0.115, 0.14, 16), M.jaqueta, 0, -0.05, 0),
+        malha(new CylinderGeometry(0.117, 0.117, 0.04, 16), M.refletivo, 0, -0.1, 0),
+      );
+      mao.children[0].material = M.escuro;
+    });
+
+    // Bag térmica de entrega nas costas, com as alças passando pelos ombros.
+    const bag = new Group();
+    bag.add(
+      malha(new BoxGeometry(0.9, 0.8, 0.46), M.bag),
+      malha(new BoxGeometry(0.94, 0.08, 0.5), M.bagEsc, 0, 0.38, 0),
+      malha(new BoxGeometry(0.5, 0.06, 0.02), M.refletivo, 0, 0.05, -0.24),
+      malha(new BoxGeometry(0.5, 0.06, 0.02), M.refletivo, 0, -0.12, -0.24),
+    );
+    bag.position.set(0, 1.08, -0.66);
+    r.corpo.add(bag);
+    LADOS.forEach((l) =>
+      r.corpo.add(
+        malha(
+          tubo([v(l * 0.2, 1.35, -0.42), v(l * 0.27, 1.4, 0.05), v(l * 0.3, 1.0, 0.45)], 0.04, 16),
+          M.escuro,
+        ),
+      ),
+    );
+    // O rabo sai por baixo da bag.
+    r.rabo.scale.set(1, 0.7, 0.9);
+  },
+};
+
+/* Onda: no relógio comum a todos, o ratinho de índice n pula n * passo depois do primeiro.
+   Em t = 1 (quadro parado, ver assentar) ninguém está no ar. */
+const ONDA = { ciclo: 3.2, inicio: 1.3, pulo: 0.55, altura: 0.42, passo: 0.15 };
+const onda = (t) => {
+  const c = (((t - ONDA.inicio) % ONDA.ciclo) + ONDA.ciclo) % ONDA.ciclo;
+  return c < ONDA.pulo ? Math.sin((Math.PI * c) / ONDA.pulo) * ONDA.altura : 0;
 };
 
 /* Braço: [ombro x, ombro z, cotovelo x]. Índice 0 = esquerda da tela, 1 = direita. */
@@ -1018,6 +1164,15 @@ const POSES = {
     [-0.5, 0.35, -2.1],
     [0.1, 0.25, -0.3],
   ],
+  // Ratoqueiro: mãos no guidão e braços cruzados na ficha.
+  pilota: [
+    [-1.3, 0.12, -0.3],
+    [-1.3, -0.12, -0.3],
+  ],
+  cruza: [
+    [-0.45, -0.62, -1.95],
+    [-0.6, 0.62, -1.8],
+  ],
 };
 
 class Ratinho {
@@ -1068,6 +1223,7 @@ class Ratinho {
     [-1, 1].forEach((l) => {
       const o = malha(G.orelha, M.pelo, l * 0.52, 0.3, -0.1);
       o.rotation.y = l * 0.3;
+      (this.orelhas ??= []).push(o);
       o.add(malha(bola(0.23, 1, 1, 0.16), M.orelha, 0, 0, 0.012));
       const olho = new Group();
       olho.position.set(l * 0.185, 0.335, 0.36);
@@ -1194,7 +1350,9 @@ class Ratinho {
     const w = this.andando,
       f = this.passada,
       q = t + this.fase;
-    const pulo = m.pose === "festa" && !anda ? Math.abs(Math.sin(q * 4.5)) * 0.28 : 0;
+    let pulo = 0;
+    if (!anda && m.onda != null) pulo = onda(t - m.onda * ONDA.passo);
+    else if (!anda && m.pose === "festa") pulo = Math.abs(Math.sin(q * 4.5)) * 0.28;
     const sobe = Math.abs(Math.sin(f)) * 0.07 * w + pulo;
     const apoio = m.y ? ALT - m.y / PX - CHAO : 0;
     this.atraso -= dt;
@@ -1253,6 +1411,8 @@ const ELENCO = {
   cultural: { aderecos: ["cultural"], pose: "prato", lenco: "anil" },
   personalizacao: { aderecos: ["favorito"], pose: "cofre", lenco: "girassol" },
   mini: { lenco: "anil" },
+  // Persona da história (slides 2 a 4): motoboy de Ratópolis.
+  ratoqueiro: { tracos: ["motoboy"], lenco: null },
   // Despensa de mel: dois ursinhos-ratos de camisa vermelha.
   pooh: { tracos: ["pooh"], pose: "festa", lenco: null },
   poohMini: { tracos: ["pooh"], lenco: null },
@@ -1280,7 +1440,7 @@ const ELENCO = {
   },
 };
 
-export function iniciar(canvas, { aoAndar } = {}) {
+export function iniciar(canvas, { aoAndar, aoMirar } = {}) {
   const r = new WebGLRenderer({
     canvas,
     alpha: true,
@@ -1323,6 +1483,8 @@ export function iniciar(canvas, { aoAndar } = {}) {
   };
   Object.keys(ELENCO).forEach(rato);
   const caldeirao = criarCaldeirao({ cena, cam, ratos, M, malha, torno });
+  const cozinha = criarCozinha({ cena, cam, ratos, M, malha, torno, chao });
+  const dossie = criarDossie({ cena, cam, ratos, M, malha, torno, bola, tubo, chao });
 
   let parado = false,
     ultimo = 0,
@@ -1332,8 +1494,11 @@ export function iniciar(canvas, { aoAndar } = {}) {
     relogio += dt;
     for (const id in ratos) ratos[id].quadro(relogio, dt);
     caldeirao.atualizar(dt);
+    cozinha.atualizar(dt);
+    dossie.atualizar(dt);
     r.render(cena, cam);
     aoAndar?.((id) => (ratos[id].dentro ? ratos[id].x * PX : null));
+    aoMirar?.(dossie.mira());
   };
   const laco = (agora) => {
     pedido = requestAnimationFrame(laco);
@@ -1353,13 +1518,30 @@ export function iniciar(canvas, { aoAndar } = {}) {
       else if (parado && caldeirao.ativo) caldeirao.concluir();
       else if (!caldeirao.ativo) caldeirao.entrar(parado || modo === "pronto");
     },
+    /** Liga a cozinha da arquitetura; `imediato` pula o voo da câmera. */
+    cozinha(ligar, imediato) {
+      if (!ligar) return cozinha.sair();
+      if (!cozinha.ativo) cozinha.entrar(imediato || parado);
+      if (parado) desenhar(0);
+    },
+    ancoras: () => cozinha.ancoras(),
+    /** Liga a história do Ratoqueiro: "manchete", "ficha", "missao" ou null para desligar. */
+    dossie(nome, imediato) {
+      if (!nome) return dossie.sair();
+      dossie.entrar(nome, imediato || parado);
+      if (parado) desenhar(0);
+    },
     cena(marcas, imediato = false) {
       const ids = new Set(marcas.map((m) => m.id));
       for (const id in ratos) if (!ids.has(id)) ratos[id].marcar(null, imediato || parado);
       marcas.forEach((m) =>
         rato(m.id).marcar(parado ? { ...m, passeio: null } : m, imediato || parado),
       );
-      if (parado) assentar();
+      if (parado) {
+        cozinha.concluir();
+        dossie.concluir();
+        assentar();
+      }
     },
     tamanho(escala) {
       r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));

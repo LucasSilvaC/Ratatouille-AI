@@ -26,7 +26,10 @@ export function DayArc({ progress, night, className }: DayArcProps) {
 
   return (
     <div
-      className={cn("day-arc relative h-[88px]", className)}
+      className={cn(
+        "day-arc relative h-[88px] overflow-clip [overflow-clip-margin:1.5rem]",
+        className,
+      )}
       data-night={night}
       style={style}
       aria-hidden="true"

@@ -173,13 +173,24 @@ describe("PlanningWorkspace UI", () => {
   it("refuses choices and substitutions on days requiring revalidation", async () => {
     const staleDay = { ...makeDay("2026-12-07"), precisa_revalidacao: true };
     vi.mocked(actions.chooseMealOptionAction).mockResolvedValue({ ok: true, data: staleDay });
-    vi.mocked(actions.loadSubstitutesAction).mockResolvedValue({ ok: false, code: "conflict", message: "desatualizado" });
-    const { result } = renderHook(() => usePlanningWorkspace({ ok: true, data: {
-      perfilEnvelope: { existe: true, perfil: savedProfile },
-      semana: { inicio: "2026-12-07", fim: "2026-12-13", dias: [staleDay] },
-    } }));
+    vi.mocked(actions.loadSubstitutesAction).mockResolvedValue({
+      ok: false,
+      code: "conflict",
+      message: "desatualizado",
+    });
+    const { result } = renderHook(() =>
+      usePlanningWorkspace({
+        ok: true,
+        data: {
+          perfilEnvelope: { existe: true, perfil: savedProfile },
+          semana: { inicio: "2026-12-07", fim: "2026-12-13", dias: [staleDay] },
+        },
+      }),
+    );
     await act(() => result.current.chooseOption("2026-12-07", "almoco", 0));
-    await act(() => result.current.openSubstitutes("2026-12-07", "almoco", 0, "proteina", "Frango"));
+    await act(() =>
+      result.current.openSubstitutes("2026-12-07", "almoco", 0, "proteina", "Frango"),
+    );
     expect(actions.chooseMealOptionAction).not.toHaveBeenCalled();
     expect(actions.loadSubstitutesAction).not.toHaveBeenCalled();
     expect(result.current.error).toMatch(/desatualizado/i);
@@ -449,7 +460,9 @@ describe("PlanningWorkspace UI", () => {
     expect(generateBtn).toBeEnabled();
 
     await user.click(screen.getByRole("checkbox", { name: "Lanche da manhã" }));
-    expect(screen.getByText("Orientações preliminares: revise os campos indicados.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Orientações preliminares: revise os campos indicados."),
+    ).toBeInTheDocument();
     expect(generateBtn).toBeDisabled();
 
     await user.click(screen.getByRole("checkbox", { name: "Lanche da tarde" }));

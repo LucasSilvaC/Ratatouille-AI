@@ -36,24 +36,32 @@ já contando o tempo previsto da abertura.
 
 A fala sugerida de cada slide está na janela do apresentador e em `<aside class="fala">` no HTML.
 
-| Slide | Assunto                | Tempo | Termina em |
-| ----- | ---------------------- | ----- | ---------- |
-| 1     | Abertura               | 20 s  | 0:20       |
-| 2     | Problema               | 50 s  | 1:10       |
-| 3     | Bem-estar              | 35 s  | 1:45       |
-| 4     | Hipótese               | 45 s  | 2:30       |
-| 5     | Os três agentes        | 45 s  | 3:15       |
-| 6     | Fluxo da solução (1/2) | 30 s  | 3:45       |
-| 7     | Fluxo da solução (2/2) | 25 s  | 4:10       |
-| 8     | Guardião               | 55 s  | 5:05       |
-| 9     | Planejador             | 55 s  | 6:00       |
-| 10    | Avaliador              | 60 s  | 7:00       |
-| 11    | Base de conhecimento   | 40 s  | 7:40       |
-| 12    | Riscos                 | 40 s  | 8:20       |
-| 13    | Onde estamos           | 35 s  | 8:55       |
-| 14    | Encerramento           | 10 s  | 9:05       |
-| 15    | Agradecimentos         | 15 s  | 9:20       |
-| 16    | Por hoje é só          | 5 s   | 9:25       |
+| Slide | Assunto              | Tempo | Termina em |
+| ----- | -------------------- | ----- | ---------- |
+| 1     | Abertura             | 15 s  | 0:15       |
+| 2     | Nas manchetes        | 15 s  | 0:30       |
+| 3     | O Ratoqueiro         | 15 s  | 0:45       |
+| 4     | A missão             | 15 s  | 1:00       |
+| 5     | Problema             | 35 s  | 1:35       |
+| 6     | Bem-estar            | 30 s  | 2:05       |
+| 7     | Os três agentes      | 45 s  | 2:50       |
+| 8     | Arquitetura          | 50 s  | 3:40       |
+| 9     | Guardião             | 55 s  | 4:35       |
+| 10    | Planejador           | 55 s  | 5:30       |
+| 11    | Rede neural SOM      | 45 s  | 6:15       |
+| 12    | Avaliador            | 60 s  | 7:15       |
+| 13    | Base de conhecimento | 30 s  | 7:45       |
+| 14    | Encerramento         | 10 s  | 7:55       |
+| 15    | Agradecimentos       | 15 s  | 8:10       |
+| 16    | Por hoje é só        | 5 s   | 8:15       |
+| 17    | Acompanhamentos      | 5 s   | 8:20       |
+| 18    | Riscos               | 40 s  | 9:00       |
+| 19    | Onde estamos         | 35 s  | 9:35       |
+| 20    | Custos               | 20 s  | 9:55       |
+
+Os slides 2 a 4 contam a história do Ratoqueiro, motoboy de Ratópolis e persona do público-alvo,
+em estética de dossiê de vigilância. Os slides 17 a 20 são de apoio ("Acompanhamentos"): ficam depois do fim e só entram se a banca
+perguntar.
 
 O conteúdo vem da "Entrega 2 - CNV - Documentação da Solução Multiagente". O slide "Onde estamos"
 combina esse documento com o código do repositório; revise-o antes de apresentar.
@@ -70,8 +78,13 @@ combina esse documento com o código do repositório; revise-o antes de apresent
 npx esbuild apresentacao/fonte/ratinhos.js --bundle --minify --format=iife --global-name=Ratinhos --legal-comments=eof --outfile=apresentacao/assets/ratinhos.js
 ```
 
-- Sopão do segundo slide (panela, caldo, legumes e mergulho): `fonte/caldeirao.js`, empacotado
+- Cozinha 3D da arquitetura (slide 8): `fonte/cozinha3d.js`, empacotada junto com
+  `assets/ratinhos.js` pelo mesmo comando.
+- Sopão do slide do problema (panela, caldo, legumes e mergulho): `fonte/caldeirao.js`, empacotado
   junto com `assets/ratinhos.js` pelo mesmo comando.
+- História do Ratoqueiro (slides 2 a 4: moto, rua de Ratópolis, câmeras e comidas):
+  `fonte/dossie.js`, empacotado junto com `assets/ratinhos.js` pelo mesmo comando. O Ratoqueiro em si
+  é o traço `motoboy`, em `fonte/ratinhos.js`.
 - Cozinha animada (abertura e encerramento): `assets/cozinha.js`. As imagens ficam embutidas em
   `assets/cozinha-dados.js`, gerado por `python apresentacao/fonte/cozinha.py` na raiz do repositório.
 - Títulos da abertura, do encerramento e dos agradecimentos: curvas dentro de `index.html`, geradas por

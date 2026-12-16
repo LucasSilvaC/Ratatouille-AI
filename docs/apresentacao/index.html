@@ -18,11 +18,107 @@
         </div>
         <div class="aneis"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="mesa"></div>
+        <div class="dossie"></div>
       </div>
       <canvas id="ratinhos" aria-hidden="true"></canvas>
+      <!-- Moldura de vigilância da história, por cima do 3D. -->
+      <div class="hud" aria-hidden="true">
+        <i class="canto"></i><i class="canto"></i><i class="canto"></i><i class="canto"></i>
+        <p class="rec">Rec</p>
+        <p class="carimbo-hora">Ratópolis · 23:47 · Câmera 06</p>
+        <p class="sigilo">Arquivo RTP-6X1 · Confidencial</p>
+      </div>
       <img id="reserva" src="assets/chef.webp" alt="" hidden />
+      <!-- Quem fala: rosto 2D de cada ratinho da turma; o slide escolhe por data-orador. -->
+      <svg class="rostos" width="0" height="0" aria-hidden="true">
+        <defs>
+          <g id="rato-base">
+            <circle cx="20" cy="34" r="17" fill="#4f7444" />
+            <circle cx="80" cy="34" r="17" fill="#4f7444" />
+            <circle cx="20" cy="34" r="10" fill="#375a33" />
+            <circle cx="80" cy="34" r="10" fill="#375a33" />
+            <ellipse cx="50" cy="58" rx="31" ry="29" fill="#4f7444" />
+            <ellipse cx="50" cy="73" rx="15" ry="10" fill="#5f8653" />
+            <circle cx="39" cy="57" r="4.6" fill="#1c1411" />
+            <circle cx="61" cy="57" r="4.6" fill="#1c1411" />
+            <circle cx="40.5" cy="55.5" r="1.5" fill="#fff" />
+            <circle cx="62.5" cy="55.5" r="1.5" fill="#fff" />
+            <ellipse cx="50" cy="68" rx="5" ry="4" fill="#35241d" />
+            <path
+              d="M40 73 26 70M40 76 25 78M60 73 74 70M60 76 75 78"
+              stroke="#a9bf8d"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+          </g>
+          <g id="oculos-quadrado" fill="rgb(234 244 255 / 25%)" stroke="#1c1411" stroke-width="2.6">
+            <rect x="30" y="50" width="18" height="15" rx="3" />
+            <rect x="52" y="50" width="18" height="15" rx="3" />
+            <path d="M48 56Q50 54 52 56M30 55 22 53M70 55 78 53" fill="none" />
+          </g>
+          <g id="oculos-esporte" fill="none" stroke-linecap="round">
+            <rect x="30" y="51" width="18" height="11" rx="5" fill="rgb(234 244 255 / 30%)" />
+            <rect x="52" y="51" width="18" height="11" rx="5" fill="rgb(234 244 255 / 30%)" />
+            <path d="M22 52 30 50H48Q50 48 52 50H70L78 52" stroke="#dfe3e8" stroke-width="2.8" />
+          </g>
+          <symbol id="rato-loira" viewBox="0 0 100 100">
+            <path d="M23 96Q50 84 77 96L72 100H28Z" fill="#e2577b" />
+            <use href="#rato-base" />
+            <path
+              d="M17 70Q12 40 30 30Q50 18 70 30Q88 40 83 70Q80 56 74 46Q62 44 56 36Q48 46 26 46Q20 56 17 70Z"
+              fill="#f0c552"
+            />
+            <use href="#oculos-quadrado" />
+          </symbol>
+          <symbol id="rato-bone" viewBox="0 0 100 100">
+            <path d="M23 96Q50 84 77 96L72 100H28Z" fill="#f2b630" />
+            <use href="#rato-base" />
+            <path d="M20 46Q22 20 50 18Q78 20 80 46Z" fill="#777c83" />
+            <path
+              d="M50 18V46M33 24Q38 34 36 46M67 24Q62 34 64 46"
+              stroke="#4b5057"
+              stroke-width="1.4"
+              fill="none"
+            />
+            <path d="M18 46Q50 38 82 46Q86 52 92 50Q80 40 50 39Q22 40 18 46Z" fill="#4b5057" />
+            <circle cx="50" cy="18" r="3" fill="#4b5057" />
+            <use href="#oculos-esporte" />
+          </symbol>
+          <symbol id="rato-topete" viewBox="0 0 100 100">
+            <path d="M23 96Q50 84 77 96L72 100H28Z" fill="#c4603a" />
+            <use href="#rato-base" />
+            <path
+              d="M22 48Q22 30 38 26Q34 12 52 10Q72 10 76 22Q70 18 62 22Q80 30 78 48Q70 36 50 36Q30 36 22 48Z"
+              fill="#33211a"
+            />
+            <use href="#oculos-esporte" />
+          </symbol>
+          <symbol id="rato-forte" viewBox="0 0 100 100">
+            <path d="M14 100Q16 86 34 84L50 94 66 84Q84 86 86 100Z" fill="#12a150" />
+            <path d="M34 84 50 94 66 84 60 82 50 89 40 82Z" fill="#0b7d3c" />
+            <use href="#rato-base" />
+            <g fill="#33211a">
+              <circle cx="24" cy="46" r="6" />
+              <circle cx="27" cy="36" r="6.5" />
+              <circle cx="35" cy="28" r="7" />
+              <circle cx="45" cy="24" r="7" />
+              <circle cx="55" cy="24" r="7" />
+              <circle cx="65" cy="28" r="7" />
+              <circle cx="73" cy="36" r="6.5" />
+              <circle cx="76" cy="46" r="6" />
+              <circle cx="50" cy="33" r="8" />
+              <circle cx="38" cy="37" r="6" />
+              <circle cx="62" cy="37" r="6" />
+            </g>
+          </symbol>
+        </defs>
+      </svg>
+      <div class="orador" aria-hidden="true">
+        <svg><use /></svg>
+        <span></span>
+      </div>
 
-      <section class="slide capa" data-fundo="cozinha" data-tempo="20" data-nome="Abertura">
+      <section class="slide capa" data-fundo="cozinha" data-tempo="15" data-nome="Abertura">
         <div class="foco" aria-hidden="true"></div>
         <h1 aria-label="RatatouilleAI">
           <!-- título:início --><svg class="letreiro" viewBox="0 0 1720 440" aria-hidden="true">
@@ -150,11 +246,112 @@
         <aside class="fala">
           Oi, somos o grupo CNV e este é o RatatouilleAI. Ele ajuda adultos a decidir o que
           cozinhar, respeitando o que cada pessoa pode, gosta e costuma comer. Nos próximos dez
-          minutos: o problema, a ideia, os três agentes e em que pé estamos.
+          minutos: o problema, a ideia, os três agentes e em que pé estamos. Mas antes, uma
+          história.
         </aside>
       </section>
 
-      <section class="slide problema" data-fundo="sopa" data-tempo="50" data-nome="Problema">
+      <!-- História do Ratoqueiro: a cena 3D de cada slide vem de data-dossie (fonte/dossie.js). -->
+      <section
+        data-orador="forte"
+        class="slide historia manchete"
+        data-fundo="dossie"
+        data-dossie="manchete"
+        data-tempo="15"
+        data-nome="Nas manchetes"
+      >
+        <p class="arquivo"><b>Arquivo 01</b> Nas manchetes</p>
+        <article class="jornal">
+          <header>Gazeta de Ratópolis <span>Edição extra</span></header>
+          <h2>Fim da escala 6x1</h2>
+          <p>Trabalhadores da cidade ganham o segundo dia de folga</p>
+        </article>
+        <article class="jornal recorte">
+          <h3>Motoboys comemoram</h3>
+          <p class="tarja"></p>
+          <p class="tarja curta"></p>
+        </article>
+        <div class="mira" aria-hidden="true">
+          <i></i>
+          <p>Sujeito localizado</p>
+        </div>
+        <aside class="fala">
+          Ratópolis acordou com uma manchete: acabou a escala 6x1. E, no meio dessa notícia,
+          encontramos alguém que esperava por esse dia há muito tempo.
+        </aside>
+      </section>
+
+      <section
+        data-orador="forte"
+        class="slide historia ficha"
+        data-fundo="dossie"
+        data-dossie="ficha"
+        data-tempo="15"
+        data-nome="O Ratoqueiro"
+      >
+        <p class="arquivo"><b>Arquivo 02</b> O sujeito</p>
+        <div class="pasta">
+          <h2>Ratoqueiro</h2>
+          <dl>
+            <div>
+              <dt>Ocupação</dt>
+              <dd>Motoboy</dd>
+            </div>
+            <div>
+              <dt>Perfil</dt>
+              <dd>Adulto, 32 anos</dd>
+            </div>
+            <div>
+              <dt>Rotina</dt>
+              <dd>Saiu da escala 6x1</dd>
+            </div>
+            <div>
+              <dt>Quer</dt>
+              <dd>Comer melhor</dd>
+            </div>
+            <div>
+              <dt>Sabe como?</dt>
+              <dd>Não faz ideia</dd>
+            </div>
+          </dl>
+          <p class="carimbo">Público-alvo <small>Adultos que querem comer melhor</small></p>
+        </div>
+        <aside class="fala">
+          Esse é o Ratoqueiro, motoboy de Ratópolis. Passou anos na escala 6x1, comendo o que dava
+          entre uma entrega e outra. Agora tem mais tempo e quer comer melhor, mas não faz ideia de
+          por onde começar. Ele é o nosso público: adultos que querem comer melhor.
+        </aside>
+      </section>
+
+      <section
+        data-orador="forte"
+        class="slide historia missao"
+        data-fundo="dossie"
+        data-dossie="missao"
+        data-tempo="15"
+        data-nome="A missão"
+      >
+        <p class="arquivo"><b>Arquivo 03</b> A missão</p>
+        <h2>Agora ele tem tempo. <em>Mas o que comer?</em></h2>
+        <div class="ordem">
+          <span>Missão</span>
+          <strong>Promover o bem-estar nutricional</strong>
+          <small>de adultos como o Ratoqueiro</small>
+        </div>
+        <aside class="fala">
+          Dieta da moda, marmita fitness, cortar tudo? Ele não sabe em quem confiar. Essa é a nossa
+          missão: promover o bem-estar nutricional de pessoas como o Ratoqueiro, sem terrorismo
+          alimentar e partindo do que ele gosta e pode comer.
+        </aside>
+      </section>
+
+      <section
+        data-orador="loira"
+        class="slide problema"
+        data-fundo="sopa"
+        data-tempo="35"
+        data-nome="Problema"
+      >
         <h2 class="oculto">Comer bem ficou caro, confuso e cheio de culpa.</h2>
         <ul class="ingredientes">
           <li class="tomate"><span>Caro</span></li>
@@ -167,18 +364,24 @@
           <cite>A.C.Camargo e Nexus, 2026 · 2.015 entrevistas em todo o país</cite>
         </div>
         <aside class="fala">
-          E é nesse sopão que todo mundo cai. Uma pesquisa do A.C.Camargo com a Nexus, de junho de
-          2026, mostra que metade dos brasileiros esbarra em barreiras para comer bem: 29% citam o
-          preço e 21%, a falta de tempo e o cansaço. Entre quem ganha até um salário mínimo, o preço
-          pesa para 40%. Comer bem ficou caro: acompanhamento e marmita pronta custam muito. Ficou
-          confuso: falta informação simples para saber se estamos bem nutridos. E cheio de culpa:
-          “comer sem peso na consciência” apareceu na nossa pesquisa de campo. Nosso público são
-          adultos que se preocupam com isso. Queremos informar sem terrorismo alimentar, sem foco
-          estético e sem complicar.
+          E o Ratoqueiro não está sozinho nesse sopão. Uma pesquisa do A.C.Camargo com a Nexus, de
+          junho de 2026, mostra que metade dos brasileiros esbarra em barreiras para comer bem: 29%
+          citam o preço e 21%, a falta de tempo e o cansaço. Entre quem ganha até um salário mínimo,
+          o preço pesa para 40%. Comer bem ficou caro: acompanhamento e marmita pronta custam muito.
+          Ficou confuso: falta informação simples para saber se estamos bem nutridos. E cheio de
+          culpa: “comer sem peso na consciência” apareceu na nossa pesquisa de campo. Nosso público
+          são adultos que se preocupam com isso. Queremos informar sem terrorismo alimentar, sem
+          foco estético e sem complicar.
         </aside>
       </section>
 
-      <section class="slide bem" data-fundo="morim" data-tempo="35" data-nome="Bem-estar">
+      <section
+        data-orador="loira"
+        class="slide bem"
+        data-fundo="morim"
+        data-tempo="30"
+        data-nome="Bem-estar"
+      >
         <h2>Bem-estar começa no prato</h2>
         <ul>
           <li>
@@ -218,90 +421,13 @@
         </aside>
       </section>
 
-      <section class="slide hipotese" data-fundo="papel" data-tempo="45" data-nome="Hipótese">
-        <h2>Três pontas soltas viram uma refeição</h2>
-        <ol>
-          <li style="--i: 0">
-            <svg class="icone a" viewBox="0 0 48 48" aria-hidden="true">
-              <rect x="12" y="6" width="24" height="7" rx="2" />
-              <path d="M14 13h20v4c4 2 5 5 5 9v12a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4V26c0-4 1-7 5-9z" />
-              <path d="M9 28h30" />
-            </svg>
-            <span><strong>O que já tem</strong> na despensa</span>
-          </li>
-          <li style="--i: 1">
-            <svg class="icone b" viewBox="0 0 48 48" aria-hidden="true">
-              <path d="M7 14h30a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4z" />
-              <path d="M7 14l24-7 3 7" />
-              <path d="M41 23h-8a4 4 0 0 0 0 8h8z" />
-            </svg>
-            <span><strong>O que dá para gastar</strong> na semana</span>
-          </li>
-          <li style="--i: 2">
-            <svg class="icone c" viewBox="0 0 48 48" aria-hidden="true">
-              <path d="M24 41S6 30 6 18a9 9 0 0 1 18-4 9 9 0 0 1 18 4c0 12-18 23-18 23z" />
-              <path d="M12 24h7l3-6 4 11 3-5h7" />
-            </svg>
-            <span><strong>O que o corpo precisa</strong> para ficar bem</span>
-          </li>
-        </ol>
-        <svg class="ligacoes" viewBox="0 0 510 480" aria-hidden="true">
-          <path class="fio a" pathLength="1" d="M0 60C235 60 275 240 510 240" />
-          <path class="fio b" pathLength="1" d="M0 240H510" />
-          <path class="fio c" pathLength="1" d="M0 420C235 420 275 240 510 240" />
-          <circle class="no a" cx="0" cy="60" r="14" />
-          <circle class="no b" cx="0" cy="240" r="14" />
-          <circle class="no c" cx="0" cy="420" r="14" />
-          <circle class="gota a" r="9" />
-          <circle class="gota b" r="9" />
-          <circle class="gota c" r="9" />
-        </svg>
-        <div class="prato">
-          <svg viewBox="0 0 400 400" aria-hidden="true">
-            <g class="porcao arroz">
-              <path d="M200 200L200 58a142 142 0 0 0-136 98z" />
-              <g class="graos">
-                <ellipse cx="150" cy="110" rx="9" ry="4" transform="rotate(-20 150 110)" />
-                <ellipse cx="175" cy="135" rx="9" ry="4" transform="rotate(30 175 135)" />
-                <ellipse cx="120" cy="150" rx="9" ry="4" transform="rotate(10 120 150)" />
-                <ellipse cx="180" cy="90" rx="9" ry="4" transform="rotate(-40 180 90)" />
-                <ellipse cx="145" cy="170" rx="9" ry="4" transform="rotate(50 145 170)" />
-              </g>
-            </g>
-            <g class="porcao feijao">
-              <path d="M200 200L64 156a142 142 0 0 0 52 160z" />
-              <g class="caroco">
-                <ellipse cx="100" cy="200" rx="10" ry="7" />
-                <ellipse cx="125" cy="235" rx="10" ry="7" />
-                <ellipse cx="95" cy="250" rx="10" ry="7" />
-                <ellipse cx="150" cy="210" rx="10" ry="7" />
-                <ellipse cx="130" cy="275" rx="10" ry="7" />
-              </g>
-            </g>
-            <g class="porcao salada">
-              <path d="M200 200L200 58a142 142 0 0 1 135 98z" />
-              <circle class="folha" cx="240" cy="105" r="22" />
-              <circle class="folha" cx="285" cy="130" r="20" />
-              <circle class="tomate" cx="255" cy="150" r="14" />
-              <circle class="tomate" cx="295" cy="95" r="11" />
-            </g>
-            <g class="porcao proteina">
-              <path d="M200 200L335 156a142 142 0 0 1-219 160z" />
-              <ellipse class="clara" cx="245" cy="255" rx="62" ry="50" />
-              <circle class="gema" cx="252" cy="250" r="22" />
-            </g>
-          </svg>
-          <p>Sugestão com a cara da pessoa</p>
-        </div>
-        <aside class="fala">
-          Nossa hipótese: dar suporte na gestão das informações e dos recursos para alimentação, com
-          base no perfil da pessoa, democratiza o acesso ao bem-estar alimentar. Para isso juntamos
-          três pontas que hoje não se conversam: o que ela já tem na despensa, quanto pode gastar na
-          semana e o que precisa para comer bem. Tudo sem ignorar suas preferências.
-        </aside>
-      </section>
-
-      <section class="slide time" data-fundo="morim" data-tempo="45" data-nome="Os três agentes">
+      <section
+        data-orador="loira"
+        class="slide time"
+        data-fundo="morim"
+        data-tempo="45"
+        data-nome="Os três agentes"
+      >
         <h2>Três agentes na mesma cozinha</h2>
         <ul>
           <li style="--x: 420px">
@@ -343,139 +469,104 @@
       </section>
 
       <section
-        class="slide fluxo"
+        data-orador="topete"
+        class="slide arquitetura"
         data-fundo="planta"
-        data-tempo="30"
-        data-nome="Fluxo da solução (1/2)"
+        data-tempo="50"
+        data-nome="Arquitetura"
       >
-        <h2>O caminho de um pedido</h2>
-        <p class="etapa">1/2 · do cadastro ao cardápio</p>
-        <svg class="mapa" viewBox="0 0 1920 1080" aria-hidden="true">
-          <path class="muros" />
-          <path class="clareira" d="M920 -20V400H720V470H920V680H1120V750H920V1100" />
-          <path class="ramal" d="M1085 540H1460M1085 830H1460" />
-          <path class="parede" d="M920 -20V400H720V470H920V680H1120V750H920V1100" />
-          <path class="piso" d="M920 -20V400H720V470H920V680H1120V750H920V1100" />
-          <path class="trilha" d="M920 -20V400H720V470H920V680H1120V750H920V1100" />
-          <circle class="cabeca" r="12" />
-        </svg>
-        <ol>
-          <li style="--y: 250px">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="5" y="4" width="14" height="17" rx="2" />
-              <path d="M9 3h6v3H9z" />
-              <circle cx="12" cy="11.5" r="2.2" />
-              <path d="M8.5 18a3.5 3.5 0 0 1 7 0" /></svg
-            ><strong>Cadastro</strong><span>perfil e triagem</span>
-          </li>
-          <li class="ag" style="--y: 540px" data-liga>
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
-              <path d="M8.5 12l2.5 2.5 4.5-4.5" /></svg
-            ><strong>Guardião</strong><span>o que não pode</span>
-          </li>
-          <li class="ag" style="--y: 830px" data-liga>
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <circle cx="12" cy="12" r="4.5" /></svg
-            ><strong>Planejador</strong><span>combinações</span>
-          </li>
-        </ol>
-        <div class="apoio" style="--y: 540px">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
+        <h2>A cozinha do RatatouilleAI</h2>
+        <p class="etapa">Arquitetura em um pedido</p>
+        <svg class="comanda" viewBox="0 0 430 152" aria-hidden="true">
+          <rect width="430" height="152" rx="14" fill="#fffcf6" />
+          <rect y="0" width="430" height="14" rx="7" fill="#dccfb3" />
+          <rect class="tempo" y="0" width="430" height="14" rx="7" fill="#6cc04a" />
+          <ellipse cx="68" cy="92" rx="46" ry="34" fill="#fff" stroke="#dccfb3" stroke-width="5" />
+          <ellipse cx="68" cy="88" rx="32" ry="20" fill="#f2b630" />
+          <circle cx="58" cy="84" r="6" fill="#b9472b" />
+          <circle cx="78" cy="92" r="5" fill="#2d6a4f" />
+          <text class="titulo-comanda" x="132" y="52">Cardápio da semana</text>
+          <g class="ingrediente">
+            <circle cx="160" cy="98" r="24" fill="#1e3a8a" />
+            <circle cx="160" cy="91" r="7" fill="#fff" />
+            <path d="M148 110a12 12 0 0 1 24 0z" fill="#fff" />
+            <text x="160" y="140">perfil</text>
+            <circle cx="262" cy="98" r="24" fill="#b9472b" />
+            <path d="M262 84v18" stroke="#fff" stroke-width="5" stroke-linecap="round" />
+            <circle cx="262" cy="111" r="3.2" fill="#fff" />
+            <text x="262" y="140">restrições</text>
+            <circle cx="364" cy="98" r="24" fill="#2d6a4f" />
             <path
-              d="M4 4h6a2.5 2.5 0 0 1 2 1 2.5 2.5 0 0 1 2-1h6v15h-6a2 2 0 0 0-2 1.5A2 2 0 0 0 10 19H4zM12 5v15"
-            /></svg
-          ><span><strong>NUTRIpédia</strong> base com RAG</span>
-        </div>
-        <div class="apoio" style="--y: 830px">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-            <ellipse cx="12" cy="6" rx="8" ry="3" />
-            <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" /></svg
-          ><span><strong>PostgreSQL</strong> API com token</span>
-        </div>
-        <svg class="rato" viewBox="-40 -60 80 200" aria-hidden="true">
-          <path class="cauda" d="M0 52c0 22-14 34-6 52s14 26 2 34" />
-          <ellipse class="corpo" cx="0" cy="18" rx="22" ry="38" />
-          <circle class="orelha" cx="-15" cy="-22" r="11" />
-          <circle class="orelha" cx="15" cy="-22" r="11" />
-          <path class="corpo" d="M-15 -14Q0 -60 15 -14Z" />
-          <circle class="olho" cx="-7" cy="-28" r="2.6" />
-          <circle class="olho" cx="7" cy="-28" r="2.6" />
-          <circle class="focinho" cx="0" cy="-44" r="3.4" />
-          <path class="bigode" d="M-4 -40l-20-4M-4 -38l-18 4M4 -40l20-4M4 -38l18 4" />
-          <path class="pata" d="M-21 -2h-8M21 -2h8M-19 40h-8M19 40h8" />
-        </svg>
-        <aside class="fala">
-          Sigam o ratinho. A pessoa faz o cadastro e passa pela triagem. O Guardião define o que é
-          proibido, consultando a NUTRIpédia. O Planejador monta combinações usando o banco de
-          alimentos. Guardião e Planejador são os que consultam a base de conhecimento e o banco,
-          sempre por API autenticada.
-        </aside>
-      </section>
-
-      <section
-        class="slide fluxo"
-        data-fundo="planta"
-        data-tempo="25"
-        data-nome="Fluxo da solução (2/2)"
-      >
-        <h2>O caminho de um pedido</h2>
-        <p class="etapa">2/2 · do veto à escolha</p>
-        <svg class="mapa" viewBox="0 0 1920 1080" aria-hidden="true">
-          <path class="muros" />
-          <path class="clareira" d="M920 -20V100H1120V170H920V470H720V540H920V860" />
-          <path class="ramal" d="M1085 640H1460" />
-          <path class="parede" d="M920 -20V100H1120V170H920V470H720V540H920V860" />
-          <path class="piso" d="M920 -20V100H1120V170H920V470H720V540H920V860" />
-          <path class="trilha" d="M920 -20V100H1120V170H920V470H720V540H920V860" />
-          <circle class="cabeca" r="12" />
-        </svg>
-        <ol>
-          <li class="ag" style="--y: 320px">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"
-              /></svg
-            ><strong>Avaliador</strong><span>veto e nota</span>
-          </li>
-          <li class="fim" style="--y: 640px" data-liga>
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M3.5 6l1.5 1.5L7.5 5M11 6h9.5M3.5 12l1.5 1.5L7.5 11M11 12h9.5M3.5 18l1.5 1.5L7.5 17M11 18h9.5"
-              /></svg
-            ><strong>Seu cardápio</strong><span>do dia ou da semana</span>
-          </li>
-        </ol>
-        <div class="apoio" style="--y: 640px">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM16 10h4v4h-4zM4 16h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"
+              d="M364 112s-12-7-12-15a7 7 0 0 1 12-4 7 7 0 0 1 12 4c0 8-12 15-12 15z"
+              fill="#fff"
             />
-            <path d="M10 10h4v4h-4z" fill="currentColor" /></svg
-          ><span><strong>SOM</strong> troca ingredientes</span>
-        </div>
-        <svg class="rato" viewBox="-40 -60 80 200" aria-hidden="true">
-          <path class="cauda" d="M0 52c0 22-14 34-6 52s14 26 2 34" />
-          <ellipse class="corpo" cx="0" cy="18" rx="22" ry="38" />
-          <circle class="orelha" cx="-15" cy="-22" r="11" />
-          <circle class="orelha" cx="15" cy="-22" r="11" />
-          <path class="corpo" d="M-15 -14Q0 -60 15 -14Z" />
-          <circle class="olho" cx="-7" cy="-28" r="2.6" />
-          <circle class="olho" cx="7" cy="-28" r="2.6" />
-          <circle class="focinho" cx="0" cy="-44" r="3.4" />
-          <path class="bigode" d="M-4 -40l-20-4M-4 -38l-18 4M4 -40l20-4M4 -38l18 4" />
-          <path class="pata" d="M-21 -2h-8M21 -2h8M-19 40h-8M19 40h8" />
+            <text x="364" y="140">gostos</text>
+          </g>
         </svg>
+        <ul class="legenda" aria-hidden="true">
+          <li class="ida">pedido</li>
+          <li class="volta">cardápio</li>
+          <li class="consulta">consulta</li>
+          <li class="conteiner">contêiner</li>
+        </ul>
+        <ul class="rotulos">
+          <li class="voce" data-ancora="voce" style="--x: 236px; --y: 559px">
+            <strong>Você</strong><span>no navegador</span>
+          </li>
+          <li data-ancora="web" style="--x: 508px; --y: 355px" data-n="1">
+            <strong>App web</strong><span>Next.js · telas</span>
+          </li>
+          <li data-ancora="api" style="--x: 729px; --y: 347px" data-n="2">
+            <strong>API Django</strong><span>REST · login JWT</span>
+          </li>
+          <li data-ancora="guardiao" style="--x: 952px; --y: 302px" data-n="3">
+            <strong>Guardião</strong><span>veta o que não pode</span>
+          </li>
+          <li data-ancora="planejador" style="--x: 1169px; --y: 302px" data-n="4">
+            <strong>Planejador</strong><span>monta as combinações</span>
+          </li>
+          <li data-ancora="avaliador" style="--x: 1386px; --y: 302px" data-n="5">
+            <strong>Avaliador</strong><span>dá nota e escolhe</span>
+          </li>
+          <li class="base" data-ancora="postgres" style="--x: 577px; --y: 961px">
+            <strong>PostgreSQL</strong><span>perfis, alimentos e sessões cifradas</span>
+          </li>
+          <li class="base" data-ancora="nutripedia" style="--x: 951px; --y: 961px">
+            <strong>NUTRIpédia</strong><span>RAG · fontes oficiais</span>
+          </li>
+          <li class="base docker" data-ancora="docker" style="--x: 1190px; --y: 961px">
+            <strong>Infra Docker</strong><span>pasta infra/ sobe tudo junto</span>
+          </li>
+          <li class="base" data-ancora="som" style="--x: 1428px; --y: 961px">
+            <strong>Rede SOM</strong><span>troca ingrediente</span>
+          </li>
+          <li class="llm baixo" data-ancora="llm" style="--x: 1564px; --y: 345px">
+            <strong>LLM externa</strong><span>OpenAI · GPT Luna 6</span>
+          </li>
+          <li class="zona" data-ancora="app" style="--x: 443px; --y: 371px">app</li>
+          <li class="zona" data-ancora="apiZona" style="--x: 660px; --y: 371px">
+            api · Django + 3 agentes
+          </li>
+          <li class="zona baixo" data-ancora="postgresZona" style="--x: 372px; --y: 766px">
+            postgres
+          </li>
+        </ul>
         <aside class="fala">
-          O ratinho continua descendo. O Avaliador recebe as combinações do Planejador, veta o que
-          fere restrição ou passa do sódio, dá nota de bem-estar e monta o cardápio do dia ou da
-          semana toda. Se faltar ou não agradar algum ingrediente, a rede neural SOM sugere um
-          substituto de perfil nutricional parecido. Quem decide é a pessoa.
+          Esta é a nossa cozinha, vista de cima, e tudo nela sobe com Docker Compose. Sigam o
+          garçom. Você faz o pedido no app web, em Next.js, com perfil, restrições e gostos. O
+          pedido passa pela API Django, que confere o login com JWT. Lá dentro, os três agentes
+          trabalham em sequência: o Guardião veta o que não pode, consultando a NUTRIpédia com RAG;
+          o Planejador monta as combinações com os alimentos do banco; e o Avaliador dá nota, veta e
+          escolhe, com a rede SOM sugerindo trocas de ingrediente. O cardápio volta pelo mesmo
+          caminho. Os dados ficam no PostgreSQL, um banco só para o app e a API, e a LLM, o GPT Luna
+          6 da OpenAI, é opcional: só conversa e explica, com a chave guardada no servidor. Toda a
+          infraestrutura fica na pasta infra: com um comando o Docker Compose sobe o app, a API e o
+          banco, já com o banco preparado.
         </aside>
       </section>
 
       <section
+        data-orador="loira"
         class="slide agente guardiao"
         data-fundo="barro"
         data-tempo="55"
@@ -495,31 +586,61 @@
           </li>
         </ol>
         <dl class="conta-guardiao" aria-label="Combinações de saúde já mapeadas">
-          <div><dt>20</dt><dd>alergias</dd></div>
-          <div><dt>× 7</dt><dd>intolerâncias</dd></div>
-          <div><dt>× 25</dt><dd>condições de saúde</dd></div>
-          <div><dt>× 8</dt><dd>estilos alimentares</dd></div>
-          <div class="total"><dt>28 mil</dt><dd>combinações</dd></div>
+          <div>
+            <dt>20</dt>
+            <dd>alergias</dd>
+          </div>
+          <div>
+            <dt>× 7</dt>
+            <dd>intolerâncias</dd>
+          </div>
+          <div>
+            <dt>× 25</dt>
+            <dd>condições de saúde</dd>
+          </div>
+          <div>
+            <dt>× 8</dt>
+            <dd>estilos alimentares</dd>
+          </div>
+          <div class="total">
+            <dt>28 mil</dt>
+            <dd>combinações</dd>
+          </div>
           <p>66 políticas revisadas, com fonte na NUTRIpédia</p>
         </dl>
-        <p class="nota">Próximo: mais RAG e aprender com a avaliação.</p>
+        <div class="rag">
+          <p class="rag-titulo">
+            <strong>NUTRIpédia</strong><span>RAG: sem fonte, sem resposta</span>
+          </p>
+          <ol>
+            <li><strong>Recorta</strong><span>os PDFs em trechos curtos</span></li>
+            <li><strong>Busca</strong><span>por sentido e por palavra</span></li>
+            <li><strong>Escolhe</strong><span>os 5 trechos mais úteis</span></li>
+            <li><strong>Responde</strong><span>citando o trecho usado</span></li>
+          </ol>
+        </div>
         <aside class="fala">
           O Guardião olha condições de saúde, alergias, intolerâncias e estilo de vida e classifica
           cada situação em três respostas. Quando é muito específica, o sistema não planeja e
           encaminha a um profissional. Ele é determinístico: a mesma entrada dá sempre a mesma
           resposta. Por isso não dá para convencê-lo por prompt injection. Hoje já temos 20
-          alergias, 7 intolerâncias, 25 condições de saúde e 8 estilos alimentares mapeados: só
-          com um item de cada, são 28 mil combinações. Ao todo, 66 políticas, todas revisadas à
-          mão. A LLM consulta a NUTRIpédia, nossa base com RAG, e sugere cada política citando o
-          trecho da fonte; a equipe aprova. As referências são Anvisa, o Consenso Brasileiro de
-          Alergia Alimentar da SBP e ASBAI, os Protocolos Clínicos do Ministério da Saúde, o Guia
-          Alimentar, as diretrizes da SBD, SBC e World Gastroenterology Organisation e o parecer
-          do CFN. Próximos passos: ampliar o RAG, aprender com as avaliações do Avaliador e
-          estender o atendimento a situações ainda não mapeadas.
+          alergias, 7 intolerâncias, 25 condições de saúde e 8 estilos alimentares mapeados: só com
+          um item de cada, são 28 mil combinações. Ao todo, 66 políticas, todas revisadas à mão. A
+          LLM consulta a NUTRIpédia, nossa base com RAG, e sugere cada política citando o trecho da
+          fonte; a equipe aprova. O RAG funciona assim: os PDFs das diretrizes são recortados em
+          trechos de 500 caracteres; a pergunta é buscada por sentido, com embeddings, e por
+          palavra, com BM25, e as duas listas são fundidas; os 5 melhores trechos vão para a LLM,
+          que só pode responder com eles, citando o número do trecho, ou dizer que a bibliografia
+          não cobre o assunto. As referências são Anvisa, o Consenso Brasileiro de Alergia Alimentar
+          da SBP e ASBAI, os Protocolos Clínicos do Ministério da Saúde, o Guia Alimentar, as
+          diretrizes da SBD, SBC e World Gastroenterology Organisation e o parecer do CFN. Próximos
+          passos: ampliar o RAG, aprender com as avaliações do Avaliador e estender o atendimento a
+          situações ainda não mapeadas.
         </aside>
       </section>
 
       <section
+        data-orador="bone"
         class="slide agente planejador"
         data-fundo="girassol"
         data-tempo="55"
@@ -527,28 +648,32 @@
       >
         <p class="selo">Agente 2 · Planejador</p>
         <h2>A LLM conversa, o código faz a conta</h2>
-        <ol class="topicos">
+        <ol class="topicos zigzag">
           <li><strong>Calcula</strong><span>a energia do dia pelo perfil</span></li>
           <li><strong>Define metas</strong><span>de nutrientes pela DRI</span></li>
           <li><strong>Divide</strong><span>as metas entre as refeições</span></li>
           <li><strong>Filtra</strong><span>restrições e preferências da pessoa</span></li>
           <li><strong>Monta</strong><span>combinações com alimentos da POF e da TBCA</span></li>
+          <li><strong>Conversa</strong><span>para entender o que a pessoa quer comer</span></li>
         </ol>
         <aside class="fala">
           O Planejador usa idade, altura, peso, sexo biológico, região e nível de atividade para
           estimar a energia diária, com a DRI 2023 ou a equação de Anjos. Depois define as metas de
-          nutrientes e divide entre as refeições. Antes de montar, aplica as regras do Guardião e
-          as preferências da pessoa, como evitar frituras, ultraprocessados ou um alimento
-          específico. Aí combina proteína, carboidrato, legumes, verduras e frutas da POF e da TBCA
-          e entrega as combinações ao Avaliador. A LLM não mexe em número nenhum: ela só escolhe
-          qual ferramenta chamar e explica o resultado. Se falhar, voltamos para a base.
+          nutrientes e divide entre as refeições. Antes de montar, aplica as regras do Guardião e as
+          preferências da pessoa, como evitar frituras, ultraprocessados ou um alimento específico.
+          Aí combina proteína, carboidrato, legumes, verduras e frutas da POF e da TBCA e entrega as
+          combinações ao Avaliador. Um chatbot interativo conversa com a pessoa para entender o que
+          ela realmente quer comer naquele momento e, com isso, dar a melhor sugestão. A LLM não
+          mexe em número nenhum: ela só escolhe qual ferramenta chamar e explica o resultado. Se
+          falhar, voltamos para a base.
         </aside>
       </section>
 
       <section
+        data-orador="loira"
         class="slide agente som"
         data-fundo="girassol"
-        data-tempo="50"
+        data-tempo="45"
         data-nome="Rede neural SOM"
       >
         <p class="selo">Rede neural · SOM</p>
@@ -585,6 +710,7 @@
       </section>
 
       <section
+        data-orador="bone"
         class="slide agente avaliador"
         data-fundo="anil"
         data-tempo="60"
@@ -595,14 +721,14 @@
         <ol class="topicos">
           <li><strong>Veta</strong><span>restrição, sódio alto e metas fora da faixa</span></li>
           <li><strong>Dá nota</strong><span>de bem-estar, de 0 a 1</span></li>
-          <li><strong>Escolhe 3</strong><span>gosto, bem-estar e novidade (LinUCB)</span></li>
+          <li><strong>Oferece 3</strong><span>gosto, bem-estar e novidade (LinUCB)</span></li>
           <li><strong>Aprende</strong><span>com cada escolha, por refeição</span></li>
         </ol>
         <div class="pontos" aria-hidden="true"></div>
         <aside class="fala">
           O Avaliador é o crítico do laço gerador e crítico. Primeiro a trava: sai o que fere
-          restrição, passa do sódio ou fica fora das faixas obrigatórias de nutrientes, sempre com
-          o motivo registrado. Depois a nota de bem-estar, de 0 a 1, que pesa energia, proteína,
+          restrição, passa do sódio ou fica fora das faixas obrigatórias de nutrientes, sempre com o
+          motivo registrado. Depois a nota de bem-estar, de 0 a 1, que pesa energia, proteína,
           carboidrato, fibra, micronutrientes, sódio, gordura e qualidade do alimento pela NOVA e
           pelo Nutri-Score. Das melhores, o LinUCB, um bandit contextual, escolhe três opções
           variadas. O contexto de cada combinação é o tipo de proteína, de carboidrato e dos demais
@@ -610,146 +736,216 @@
           que ele já aprendeu do gosto da pessoa, um bônus de exploração para experimentar o que
           ainda conhece pouco e o peso do bem-estar. Quando a pessoa escolhe uma opção, ela vira
           recompensa 1 e as outras 0, e cada refeição tem seu próprio modelo. Preferências
-          explícitas, como comer menos de algo, entram como penalidade. Se nada passa, ele diz
-          isso claramente. Restrição nunca é relaxada. Os pontos na tela são ilustrativos.
+          explícitas, como comer menos de algo, entram como penalidade. Se nada passa, ele diz isso
+          claramente. Restrição nunca é relaxada. Os pontos na tela são ilustrativos.
         </aside>
       </section>
 
       <section
+        data-orador="loira"
         class="slide base"
         data-fundo="papel"
-        data-tempo="40"
+        data-tempo="30"
         data-nome="Base de conhecimento"
       >
+        <svg class="pote-def" aria-hidden="true">
+          <defs>
+            <radialGradient id="pote-barro" cx="0.34" cy="0.34" r="0.78">
+              <stop offset="0" stop-color="#fbe19a" />
+              <stop offset="0.28" stop-color="#e8b553" />
+              <stop offset="0.66" stop-color="#c78a31" />
+              <stop offset="1" stop-color="#7a4a16" />
+            </radialGradient>
+            <linearGradient id="pote-faixa" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#7c2a12" />
+              <stop offset="0.32" stop-color="#c25732" />
+              <stop offset="0.7" stop-color="#9c3a1c" />
+              <stop offset="1" stop-color="#5e1e0b" />
+            </linearGradient>
+            <radialGradient id="pote-borda" cx="0.42" cy="0.4" r="0.62">
+              <stop offset="0.72" stop-color="#3a1f05" stop-opacity="0" />
+              <stop offset="1" stop-color="#3a1f05" stop-opacity="0.45" />
+            </radialGradient>
+            <linearGradient id="pote-rotulo" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fffaf0" />
+              <stop offset="0.6" stop-color="#f6ead0" />
+              <stop offset="1" stop-color="#dcc697" />
+            </linearGradient>
+            <radialGradient id="pote-tampa" cx="0.36" cy="0.2" r="0.9">
+              <stop offset="0" stop-color="#fbe19a" />
+              <stop offset="0.4" stop-color="#e2ad4c" />
+              <stop offset="1" stop-color="#8a5519" />
+            </radialGradient>
+            <radialGradient id="pote-pegador" cx="0.36" cy="0.3" r="0.75">
+              <stop offset="0" stop-color="#e8775a" />
+              <stop offset="0.5" stop-color="#b54426" />
+              <stop offset="1" stop-color="#6d220d" />
+            </radialGradient>
+            <linearGradient id="pote-mel" x1="0" y1="0" x2="0.3" y2="1">
+              <stop offset="0" stop-color="#ffe07a" />
+              <stop offset="0.55" stop-color="#f7b21c" />
+              <stop offset="1" stop-color="#d98a06" />
+            </linearGradient>
+            <clipPath id="pote-corpo-recorte">
+              <path
+                id="pote-corpo"
+                d="M80 78C38 94 8 130 10 182 12 242 52 298 150 302 248 298 288 242 290 182 292 130 262 94 220 78Z"
+              />
+            </clipPath>
+            <symbol id="pote" viewBox="0 0 300 312">
+              <use href="#pote-corpo" fill="url(#pote-barro)" />
+              <g clip-path="url(#pote-corpo-recorte)">
+                <path d="M0 226Q150 256 300 226V274Q150 304 0 274Z" fill="url(#pote-faixa)" />
+                <path
+                  d="M0 226Q150 256 300 226"
+                  fill="none"
+                  stroke="#5a1d08"
+                  stroke-width="3"
+                  opacity="0.5"
+                />
+                <path
+                  d="M0 274Q150 304 300 274"
+                  fill="none"
+                  stroke="#5a1d08"
+                  stroke-width="3"
+                  opacity="0.5"
+                />
+                <use href="#pote-corpo" fill="url(#pote-borda)" />
+                <ellipse cx="150" cy="94" rx="96" ry="12" fill="#3a1f05" opacity="0.28" />
+                <ellipse
+                  cx="88"
+                  cy="150"
+                  rx="26"
+                  ry="62"
+                  fill="#fff6dc"
+                  opacity="0.35"
+                  transform="rotate(14 88 150)"
+                />
+                <ellipse
+                  cx="80"
+                  cy="128"
+                  rx="9"
+                  ry="26"
+                  fill="#fffaf0"
+                  opacity="0.7"
+                  transform="rotate(14 80 128)"
+                />
+                <ellipse
+                  cx="262"
+                  cy="214"
+                  rx="9"
+                  ry="44"
+                  fill="#ffd88a"
+                  opacity="0.3"
+                  transform="rotate(-10 262 214)"
+                />
+              </g>
+              <path
+                d="M58 122Q150 104 242 122 252 160 242 198Q150 216 58 198 48 160 58 122Z"
+                fill="url(#pote-rotulo)"
+                stroke="#b07a2c"
+                stroke-width="6"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M70 132Q150 116 230 132"
+                fill="none"
+                stroke="#fff"
+                stroke-width="4"
+                opacity="0.6"
+                stroke-linecap="round"
+              />
+              <ellipse cx="150" cy="78" rx="84" ry="15" fill="#5a3410" />
+              <path d="M44 82C44 34 256 34 256 82Q150 100 44 82Z" fill="url(#pote-tampa)" />
+              <ellipse
+                cx="150"
+                cy="83"
+                rx="107"
+                ry="14"
+                fill="none"
+                stroke="#7a4a16"
+                stroke-width="4"
+                opacity="0.7"
+              />
+              <path
+                d="M78 64C96 48 128 42 150 42"
+                fill="none"
+                stroke="#fff4d0"
+                stroke-width="7"
+                stroke-linecap="round"
+                opacity="0.65"
+              />
+              <ellipse cx="150" cy="42" rx="26" ry="10" fill="#6d220d" opacity="0.35" />
+              <ellipse cx="150" cy="30" rx="25" ry="19" fill="url(#pote-pegador)" />
+              <ellipse cx="142" cy="23" rx="8" ry="5" fill="#ffd2c2" opacity="0.7" />
+              <path
+                d="M54 82Q94 92 134 92V114C134 128 118 128 118 114V104Q110 104 104 103V134C104 150 86 150 86 134V100Q80 99 76 98V118C76 130 60 130 60 118V98Q52 92 54 82Z"
+                fill="url(#pote-mel)"
+                stroke="#c47a06"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+              />
+              <ellipse cx="92" cy="134" rx="4" ry="6" fill="#fff6c8" opacity="0.85" />
+              <ellipse cx="126" cy="113" rx="3" ry="5" fill="#fff6c8" opacity="0.85" />
+              <path
+                d="M66 90Q96 98 124 98"
+                fill="none"
+                stroke="#fff6c8"
+                stroke-width="4"
+                stroke-linecap="round"
+                opacity="0.7"
+              />
+            </symbol>
+          </defs>
+        </svg>
         <h2>Uma despensa de fontes confiáveis</h2>
         <ul>
           <li>
-            <h3><span>97</span></h3>
-            <p>receitas do Ministério da Saúde e UFMG</p>
+            <h3>
+              <svg aria-hidden="true"><use href="#pote" /></svg><span>Aval</span>
+            </h3>
+            <p>de nutricionistas e uma aluna de Nutrição</p>
           </li>
           <li>
-            <h3><span>27</span></h3>
-            <p>receitas regionais das cinco regiões</p>
+            <h3>
+              <svg aria-hidden="true"><use href="#pote" /></svg><span>27</span>
+            </h3>
+            <p>receitas típicas das cinco regiões</p>
           </li>
           <li>
-            <h3><span>TBCA</span></h3>
-            <p>composição dos alimentos, com consumo da POF</p>
-          </li>
-          <li>
-            <h3><span>Guia</span></h3>
-            <p>Alimentar brasileiro, NOVA e metas da DRI</p>
+            <h3>
+              <svg aria-hidden="true"><use href="#pote" /></svg><span>TBCA</span>
+            </h3>
+            <p>composição dos alimentos</p>
           </li>
         </ul>
-        <p class="aval">
-          <strong>Aval de nutricionistas</strong>
-          Conversamos com nutricionistas e uma aluna de Nutrição, que validaram a proposta.
-        </p>
+        <ul class="baixa">
+          <li>
+            <h3>
+              <svg aria-hidden="true"><use href="#pote" /></svg><span>POF</span>
+            </h3>
+            <p>o que se come em cada região e refeição</p>
+          </li>
+          <li>
+            <h3>
+              <svg aria-hidden="true"><use href="#pote" /></svg><span>Guia</span>
+            </h3>
+            <p>Alimentar brasileiro, NOVA e metas da DRI</p>
+          </li>
+          <li>
+            <h3>
+              <svg aria-hidden="true"><use href="#pote" /></svg><span>400+</span>
+            </h3>
+            <p>artigos científicos na base do RAG</p>
+          </li>
+        </ul>
         <aside class="fala">
           Além disso, conversamos com nutricionistas e com uma aluna de Nutrição, e temos o aval
-          delas para a proposta. O conhecimento vem de fontes públicas. São 97 receitas do Ministério da Saúde com a UFMG,
-          de 2016, e 27 preparações regionais saudáveis, de 2010, cobrindo as cinco regiões. A TBCA
-          traz a composição dos alimentos e a POF, o que o brasileiro consome. O Guia Alimentar, a
-          classificação NOVA e a DRI dão os parâmetros. Os dados das pessoas ficam no PostgreSQL,
-          com criptografia.
-        </aside>
-      </section>
-
-      <section class="slide riscos" data-fundo="rosado" data-tempo="40" data-nome="Riscos">
-        <h2>O que pode dar errado e o que fazemos</h2>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Risco</th>
-              <th scope="col">Nossa resposta</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Trocar o médico pelo app</th>
-              <td>Guardião bloqueia e encaminha</td>
-            </tr>
-            <tr>
-              <th scope="row">LLM inventar ingrediente</th>
-              <td>Só entra o que está no catálogo</td>
-            </tr>
-            <tr>
-              <th scope="row">Terrorismo nutricional</th>
-              <td>Sem culpa e sem foco estético</td>
-            </tr>
-            <tr>
-              <th scope="row">Sempre a mesma comida</th>
-              <td>Variedade conta na escolha</td>
-            </tr>
-          </tbody>
-        </table>
-        <aside class="fala">
-          Mapeamos quatro riscos principais. Uso no lugar de um profissional: o Guardião para e
-          encaminha. Planejamento inventado: a LLM só usa itens do catálogo e toda saída passa pelo
-          Avaliador. Linguagem de culpa: informação sem viés estético. Homogeneização: o Avaliador
-          busca variedade e deixa espaço para alimento novo.
-        </aside>
-      </section>
-
-      <section class="slide estado" data-fundo="morim" data-tempo="35" data-nome="Onde estamos">
-        <h2>Onde estamos e o que falta</h2>
-        <div class="colunas">
-          <div>
-            <h3>Já construído</h3>
-            <ul>
-              <li>RAG sobre a NUTRIpédia</li>
-              <li>App web com perfil, semana e trocas</li>
-              <li>Agentes Planejador, Avaliador e Guardião</li>
-              <li>API com login e respostas cifradas</li>
-              <li>Rede neural de recomendação</li>
-              <li>Integração com o Open Food Facts</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Falta provar</h3>
-            <ul>
-              <li>A quantidade importa: guias sobre saciedade e apetite</li>
-              <li>Testes com usuários</li>
-              <li>Orçamento da semana no plano</li>
-            </ul>
-          </div>
-        </div>
-        <aside class="fala">
-          Já temos o RAG sobre a NUTRIpédia, os agentes Planejador, Avaliador e Guardião, a rede
-          neural, o app web, a API e a integração com o Open Food Facts. Como próximos passos, a
-          quantidade importa: vamos incluir material educativo sobre saciedade e sobre como
-          reconhecer o apetite, testar com usuários e incluir o orçamento da semana. Por isso a hipótese segue
-          aberta, nem confirmada nem refutada.
-        </aside>
-      </section>
-
-      <section class="slide custos" data-fundo="papel" data-tempo="20" data-nome="Custos">
-        <h2>Quanto custou um mês de teste</h2>
-        <p class="etapa">Guardião, Planejador e Avaliador somados</p>
-        <p class="modelo">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="6" y="6" width="12" height="12" rx="2" />
-            <path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></svg
-          >Modelo: <strong>GPT Luna 6</strong>
-        </p>
-        <dl>
-          <div>
-            <dt>Tokens</dt>
-            <dd>347.384</dd>
-          </div>
-          <div>
-            <dt>Pedidos à LLM</dt>
-            <dd>154</dd>
-          </div>
-          <div class="destaque">
-            <dt>Gasto total</dt>
-            <dd>US$ 0,06</dd>
-          </div>
-        </dl>
-        <p class="nota">Menos de US$ 0,001 por pedido · 0,3% do limite de taxa</p>
-        <aside class="fala">
-          Em um mês de testes, os três agentes juntos consumiram cerca de 347 mil tokens em 154
-          pedidos à LLM. O gasto total foi de seis centavos de dólar, menos de um décimo de centavo
-          por pedido, usando só 0,3% do limite de taxa. Rodar os agentes é barato.
+          delas para a proposta. O conhecimento vem de fontes públicas. São 97 receitas do
+          Ministério da Saúde com a UFMG, de 2016, e 27 preparações regionais saudáveis, de 2010,
+          cobrindo as cinco regiões. A TBCA traz a composição dos alimentos e a POF, o que o
+          brasileiro consome. O Guia Alimentar, a classificação NOVA e a DRI dão os parâmetros. Os
+          dados das pessoas ficam no PostgreSQL, com criptografia.
         </aside>
       </section>
 
@@ -1398,16 +1594,131 @@
           </li>
         </ul>
         <aside class="fala">
-          Um agradecimento especial aos nutricionistas da PUC, a professora Regina Esteves Jordão, a professora Mara Lígia Biazotto
-          Bachelli, o Guilherme Villaboim e a Gabrielle Maximiano Penachinião, estudante de Nutrição, que
-          revisaram a nossa proposta. Nosso muito obrigado aos mentores da Residência IA, que deram o ponto da receita; a toda a
-          turma, que cozinhou junto; e à banca, que aceitou provar o nosso prato.
+          Um agradecimento especial aos nutricionistas da PUC, a professora Regina Esteves Jordão, a
+          professora Mara Lígia Biazotto Bachelli, o Guilherme Villaboim e a Gabrielle Maximiano
+          Penachinião, estudante de Nutrição, que revisaram a nossa proposta. Nosso muito obrigado
+          aos mentores da Residência IA, que deram o ponto da receita; a toda a turma, que cozinhou
+          junto; e à banca, que aceitou provar o nosso prato.
         </aside>
       </section>
 
       <section class="slide fim" data-fundo="aneis" data-tempo="5" data-nome="Por hoje é só">
         <h2><img src="assets/letreiro.svg" alt="Por hoje é só, pessoal!" /></h2>
         <aside class="fala">Por hoje é só, pessoal! Perguntas?</aside>
+      </section>
+
+      <section
+        class="slide acompanha"
+        data-fundo="girassol"
+        data-tempo="5"
+        data-nome="Acompanhamentos"
+      >
+        <p class="selo">Servido à parte</p>
+        <h2>Acompanhamentos</h2>
+        <p class="lide">Respostas auxiliares, se a banca quiser repetir o prato.</p>
+        <aside class="fala">
+          Daqui em diante são acompanhamentos: slides de apoio para as perguntas. Riscos, onde
+          estamos e quanto custou.
+        </aside>
+      </section>
+
+      <section class="slide riscos" data-fundo="rosado" data-tempo="40" data-nome="Riscos">
+        <h2>O que pode dar errado e o que fazemos</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Risco</th>
+              <th scope="col">Nossa resposta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Trocar o médico pelo app</th>
+              <td>Guardião bloqueia e encaminha</td>
+            </tr>
+            <tr>
+              <th scope="row">LLM inventar ingrediente</th>
+              <td>Só entra o que está no catálogo</td>
+            </tr>
+            <tr>
+              <th scope="row">Terrorismo nutricional</th>
+              <td>Sem culpa e sem foco estético</td>
+            </tr>
+            <tr>
+              <th scope="row">Sempre a mesma comida</th>
+              <td>Variedade conta na escolha</td>
+            </tr>
+          </tbody>
+        </table>
+        <aside class="fala">
+          Mapeamos quatro riscos principais. Uso no lugar de um profissional: o Guardião para e
+          encaminha. Planejamento inventado: a LLM só usa itens do catálogo e toda saída passa pelo
+          Avaliador. Linguagem de culpa: informação sem viés estético. Homogeneização: o Avaliador
+          busca variedade e deixa espaço para alimento novo.
+        </aside>
+      </section>
+
+      <section class="slide estado" data-fundo="morim" data-tempo="35" data-nome="Onde estamos">
+        <h2>Onde estamos e o que falta</h2>
+        <div class="colunas">
+          <div>
+            <h3>Já saiu do forno</h3>
+            <ul>
+              <li>RAG sobre a NUTRIpédia</li>
+              <li>App web com perfil, semana e trocas</li>
+              <li>Agentes Planejador, Avaliador e Guardião</li>
+              <li>API com login e respostas cifradas</li>
+              <li>Rede neural de recomendação</li>
+              <li>Integração com o Open Food Facts</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Ainda no forno</h3>
+            <ul>
+              <li>A quantidade importa: guias sobre saciedade e apetite</li>
+              <li>Testes com usuários</li>
+              <li>Orçamento da semana no plano</li>
+            </ul>
+          </div>
+        </div>
+        <aside class="fala">
+          Já temos o RAG sobre a NUTRIpédia, os agentes Planejador, Avaliador e Guardião, a rede
+          neural, o app web, a API e a integração com o Open Food Facts. Como próximos passos, a
+          quantidade importa: vamos incluir material educativo sobre saciedade e sobre como
+          reconhecer o apetite, testar com usuários e incluir o orçamento da semana. Por isso a
+          hipótese segue aberta, nem confirmada nem refutada.
+        </aside>
+      </section>
+
+      <section class="slide custos" data-fundo="papel" data-tempo="20" data-nome="Custos">
+        <h2>Quanto custou um mês de teste</h2>
+        <p class="etapa">Guardião, Planejador e Avaliador somados</p>
+        <p class="modelo">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+            <path d="M10 10h4v4h-4zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" /></svg
+          >Modelo: <strong>GPT Luna 6</strong>
+        </p>
+        <dl>
+          <div>
+            <dt>Tokens</dt>
+            <dd>347.384</dd>
+          </div>
+          <div>
+            <dt>Pedidos à LLM</dt>
+            <dd>154</dd>
+          </div>
+          <div class="destaque">
+            <dt>Gasto total</dt>
+            <dd>US$ 0,06</dd>
+          </div>
+        </dl>
+        <p class="nota">Menos de US$ 0,001 por pedido · 0,3% do limite de taxa</p>
+        <aside class="fala">
+          Em um mês de testes, os três agentes juntos consumiram cerca de 347 mil tokens em 154
+          pedidos à LLM. O gasto total foi de seis centavos de dólar, menos de um décimo de centavo
+          por pedido, usando só 0,3% do limite de taxa. Rodar os agentes é barato.
+        </aside>
       </section>
     </main>
     <script src="assets/ratinhos.js"></script>
