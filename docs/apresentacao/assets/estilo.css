@@ -104,6 +104,22 @@ ol {
   --risco: #d9a894;
 }
 
+#palco[data-fundo="tinta"] {
+  --bg: var(--tinta);
+  --fg: #fff;
+}
+/* Vídeo pitch: ocupa o palco inteiro, por cima da bancada e dos ratinhos. */
+.slide.video {
+  padding: 0;
+  background: var(--tinta);
+}
+.slide.video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 #palco[data-fundo="sopa"] {
   --bg: #7d2610;
   --fg: #fff;

@@ -33,6 +33,8 @@
       { id: "cultural", x: 960, s: 1.2 },
       { id: "personalizacao", x: 1547, s: 1.2, rumo: -0.2 },
     ],
+    // Vídeo pitch: tela cheia, sem ratinho.
+    [],
     [
       { id: "guardiao", x: 420, s: 1.42, rumo: 0.22 },
       { id: "planejador", x: 960, s: 1.42 },
@@ -191,6 +193,16 @@
     fimMergulho = setTimeout(encerrarMergulho, 4600);
   }
 
+  /* Vídeo pitch: toca do começo ao entrar no slide e para ao sair. */
+  function tocarVideo() {
+    document.querySelectorAll(".slide video").forEach((v) => {
+      if (v.closest(".slide") === slides[atual]) {
+        v.currentTime = 0;
+        v.play().catch(() => {});
+      } else v.pause();
+    });
+  }
+
   function ir(n, imediato = false) {
     n = Math.max(0, Math.min(slides.length - 1, n));
     if (n === atual) return;
@@ -217,6 +229,7 @@
     else encerrarAbertura();
     rodarCozinha();
     if (slides[n].classList.contains("avaliador")) tocarPontos();
+    tocarVideo();
     if (n > 0) inicio ??= Date.now() - tempos[0] * 1000;
     atualizarNotas();
   }

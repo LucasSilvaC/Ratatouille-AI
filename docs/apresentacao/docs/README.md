@@ -44,24 +44,25 @@ A fala sugerida de cada slide está na janela do apresentador e em `<aside class
 | 4     | A missão             | 15 s  | 1:00       |
 | 5     | Problema             | 35 s  | 1:35       |
 | 6     | Bem-estar            | 30 s  | 2:05       |
-| 7     | Os três agentes      | 45 s  | 2:50       |
-| 8     | Arquitetura          | 50 s  | 3:40       |
-| 9     | Guardião             | 55 s  | 4:35       |
-| 10    | Planejador           | 55 s  | 5:30       |
-| 11    | Rede neural SOM      | 45 s  | 6:15       |
-| 12    | Avaliador            | 50 s  | 7:05       |
-| 13    | Base de conhecimento | 30 s  | 7:35       |
-| 14    | MLOps e documentação | 15 s  | 7:50       |
-| 15    | Encerramento         | 10 s  | 8:00       |
-| 16    | Agradecimentos       | 15 s  | 8:15       |
-| 17    | Por hoje é só        | 5 s   | 8:20       |
-| 18    | Acompanhamentos      | 5 s   | 8:25       |
-| 19    | Riscos               | 40 s  | 9:05       |
-| 20    | Onde estamos         | 35 s  | 9:40       |
-| 21    | Custos               | 20 s  | 10:00      |
+| 7     | Vídeo pitch          | 40 s  | 2:45       |
+| 8     | Os três agentes      | 45 s  | 3:30       |
+| 9     | Arquitetura          | 50 s  | 4:20       |
+| 10    | Guardião             | 55 s  | 5:15       |
+| 11    | Planejador           | 55 s  | 6:10       |
+| 12    | Rede neural SOM      | 45 s  | 6:55       |
+| 13    | Avaliador            | 50 s  | 7:45       |
+| 14    | Base de conhecimento | 30 s  | 8:15       |
+| 15    | MLOps e documentação | 15 s  | 8:30       |
+| 16    | Encerramento         | 10 s  | 8:40       |
+| 17    | Agradecimentos       | 15 s  | 8:55       |
+| 18    | Por hoje é só        | 5 s   | 9:00       |
+| 19    | Acompanhamentos      | 5 s   | 9:05       |
+| 20    | Riscos               | 40 s  | 9:45       |
+| 21    | Onde estamos         | 35 s  | 10:20      |
+| 22    | Custos               | 20 s  | 10:40      |
 
 Os slides 2 a 4 contam a história do Ratoqueiro, motoboy de Ratópolis e persona do público-alvo,
-em estética de dossiê de vigilância. Os slides 18 a 21 são de apoio ("Acompanhamentos"): ficam depois do fim e só entram se a banca
+em estética de dossiê de vigilância. O slide 7 é o vídeo pitch (`videos/pitch-ratatouille.webm`), que toca sozinho ao entrar e para ao sair. Os slides 19 a 22 são de apoio ("Acompanhamentos"): ficam depois do fim e só entram se a banca
 perguntar.
 
 O conteúdo vem da "Entrega 2 - CNV - Documentação da Solução Multiagente". O slide "Onde estamos"
@@ -79,7 +80,7 @@ combina esse documento com o código do repositório; revise-o antes de apresent
 npx esbuild apresentacao/fonte/ratinhos.js --bundle --minify --format=iife --global-name=Ratinhos --legal-comments=eof --outfile=apresentacao/assets/ratinhos.js
 ```
 
-- Cozinha 3D da arquitetura (slide 8): `fonte/cozinha3d.js`, empacotada junto com
+- Cozinha 3D da arquitetura (slide 9): `fonte/cozinha3d.js`, empacotada junto com
   `assets/ratinhos.js` pelo mesmo comando.
 - Sopão do slide do problema (panela, caldo, legumes e mergulho): `fonte/caldeirao.js`, empacotado
   junto com `assets/ratinhos.js` pelo mesmo comando.

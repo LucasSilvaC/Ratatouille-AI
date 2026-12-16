@@ -82,7 +82,7 @@ Personagens: `chef`, `guardiao`, `planejador`, `avaliador`, `feira`, `garcom`, `
 
 ### Ligações escondidas
 
-- A arquitetura (slide 8, `.arquitetura`) é uma cozinha 3D vista do alto, em `fonte/cozinha3d.js`,
+- A arquitetura (slide 9, `.arquitetura`) é uma cozinha 3D vista do alto, em `fonte/cozinha3d.js`,
   empacotada com `fonte/ratinhos.js` e desenhada no mesmo canvas. `deck.js` a liga com
   `ratos.cozinha(...)` antes de `ratos.cena(...)`, e `CENAS` fica vazia: a cozinha posiciona os
   próprios ratinhos (cliente, três agentes e garçom) e esconde os demais. Os rótulos em HTML usam
@@ -108,7 +108,7 @@ Personagens: `chef`, `guardiao`, `planejador`, `avaliador`, `feira`, `garcom`, `
   "metade dos entrevistados" esbarra em barreiras, 29% no preço e 21% no tempo. Não arredonde nem
   troque a base sem conferir a fonte.
 - O selo `.orador` (canto inferior direito) mostra o número do slide e o rosto 2D de quem fala.
-  Só aparece nos slides com `data-orador` (`loira`, `bone`, `topete` ou `forte`), hoje do 2 ao 13;
+  Só aparece nos slides com `data-orador` (`loira`, `bone`, `topete` ou `forte`), hoje do 2 ao 14, menos o vídeo pitch (7);
   os rostos são os `<symbol id="rato-...">` no começo de `index.html`. Para trocar quem fala um
   slide, mude só o `data-orador` da `<section>`.
 - O slide do Avaliador usa `.pontos`, preenchido por `assets/deck.js`. Os 60 pontos são ilustrativos, não
