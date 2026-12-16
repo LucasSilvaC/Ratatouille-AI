@@ -160,7 +160,7 @@ pnpm check`,
             "Guardião determinístico bloqueia condições não atendidas e encaminha a profissional; restrições são veto, não preferência.",
           ],
           [
-            "Planejamento inventado pela LLM (ingrediente inexistente, quantidade absurda, violação de restrição)",
+            "Planejamento inventado pela LLM (ingrediente inexistente, violação de restrição)",
             "A LLM não toca em números; só IDs do catálogo, JSON Schema, trava do Avaliador e confirmação externa.",
           ],
           [

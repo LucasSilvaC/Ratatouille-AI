@@ -63,6 +63,7 @@ export function DocBlock({ block }: IDocBlockProps) {
           width={block.width}
           height={block.height}
           caption={block.caption}
+          narrow={block.narrow}
         />
       );
     case "code":

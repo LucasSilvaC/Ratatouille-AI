@@ -660,7 +660,7 @@
           <li><strong>Define metas</strong><span>de nutrientes pela DRI</span></li>
           <li><strong>Divide</strong><span>as metas entre as refeições</span></li>
           <li><strong>Filtra</strong><span>restrições e preferências da pessoa</span></li>
-          <li><strong>Monta</strong><span>combinações com alimentos da POF e da TBCA</span></li>
+          <li><strong>Monta</strong><span>combinações com alimentos focando nos micronutrientes</span></li>
           <li><strong>Conversa</strong><span>para entender o que a pessoa quer comer</span></li>
         </ol>
         <aside class="fala">
@@ -720,7 +720,7 @@
         data-orador="bone"
         class="slide agente avaliador"
         data-fundo="anil"
-        data-tempo="60"
+        data-tempo="50"
         data-nome="Avaliador"
       >
         <p class="selo">Agente 3 · Avaliador</p>
@@ -953,6 +953,51 @@
           cobrindo as cinco regiões. A TBCA traz a composição dos alimentos e a POF, o que o
           brasileiro consome. O Guia Alimentar, a classificação NOVA e a DRI dão os parâmetros. Os
           dados das pessoas ficam no PostgreSQL, com criptografia.
+        </aside>
+      </section>
+
+      <section
+        data-orador="bone"
+        class="slide mlops"
+        data-fundo="papel"
+        data-tempo="15"
+        data-nome="MLOps e documentação"
+      >
+        <div class="lado-mlops">
+          <p class="selo">MLOps · nível 1 → 2</p>
+          <h2>Nenhum erro de servidor em 1.524 requisições</h2>
+          <dl>
+            <div>
+              <dt>4,1 s</dt>
+              <dd>mediana para montar o dia inteiro (p95: 8,5 s)</dd>
+            </div>
+            <div>
+              <dt>0,23 s</dt>
+              <dd>cadastro com o Guardião</dd>
+            </div>
+            <div>
+              <dt>0</dt>
+              <dd>erros 5xx</dd>
+            </div>
+          </dl>
+          <ul>
+            <li><strong>Versões</strong> hash da matriz, fichas, dados e modelos</li>
+            <li><strong>Bandit</strong> estado salvo a cada escolha</li>
+            <li><strong>Eventos</strong> só com pseudônimo</li>
+            <li><strong>Portões</strong> testes por PR e RAG semanal</li>
+          </ul>
+        </div>
+        <figure class="lado-docs">
+          <img src="assets/qr-docs.png" alt="QR code para a documentação do RatatouilleAI" />
+          <figcaption><strong>Nossa documentação</strong>aponte a câmera</figcaption>
+        </figure>
+        <aside class="fala">
+          Por trás dos agentes há MLOps. Nos 28 dias simulados, a API de IA atendeu 1.524
+          requisições sem nenhum erro de servidor: o dia inteiro sai em 4,1 segundos na mediana e o
+          cadastro com o Guardião em 0,23 s. Cada sessão guarda o hash da matriz, das fichas, dos
+          dados e dos modelos; o estado do bandit é salvo a cada escolha; os eventos usam
+          pseudônimo; e há testes a cada pull request e avaliação semanal do RAG. Tudo isso, e mais,
+          está na documentação: é só apontar a câmera para o QR code.
         </aside>
       </section>
 

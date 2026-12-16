@@ -1,6 +1,7 @@
 export type DocStatus = "implementado" | "opcional" | "planejado";
 
-export type DocCategoryId = "visao-geral" | "agentes" | "inteligencia" | "plataforma" | "qualidade";
+export type DocCategoryId =
+  "visao-geral" | "telas" | "agentes" | "inteligencia" | "plataforma" | "qualidade";
 
 export interface IDocStat {
   value: string;
@@ -26,7 +27,16 @@ export type DocBlock =
       caption?: string;
     }
   | { kind: "callout"; tone: "info" | "warning" | "success"; title?: string; text: string }
-  | { kind: "image"; src: string; alt: string; width: number; height: number; caption?: string }
+  | {
+      kind: "image";
+      src: string;
+      alt: string;
+      width: number;
+      height: number;
+      caption?: string;
+      /** Limita a largura, para capturas verticais como as de celular. */
+      narrow?: boolean;
+    }
   | { kind: "code"; language: string; code: string }
   | { kind: "stats"; items: readonly IDocStat[]; caption?: string }
   | { kind: "bars"; items: readonly IDocBar[]; caption?: string };

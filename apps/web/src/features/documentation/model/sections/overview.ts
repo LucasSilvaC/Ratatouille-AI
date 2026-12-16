@@ -39,7 +39,7 @@ export const overviewSections: readonly IDocSection[] = [
       { kind: "heading", id: "problema", text: "Problema" },
       {
         kind: "paragraph",
-        text: "As pessoas não sabem quais ingredientes usar para cozinhar de um jeito que respeite quem elas são. Essa frustração costuma vir desacompanhada de ação, porque alcançar bem-estar alimentar parece caro: acompanhamento personalizado, marmitas prontas e a falta de informação para saber se a pessoa está bem nutrida afastam o cidadão desse patamar.",
+        text: "As pessoas não sabem quais ingredientes usar para cozinhar de um jeito que respeite quem elas são. Essa frustração costuma vir desacompanhada de ação, porque alcançar bem-estar alimentar parece distante: a falta de informação para saber se a pessoa está bem nutrida afasta o cidadão desse patamar.",
       },
       {
         kind: "paragraph",
@@ -55,9 +55,9 @@ export const overviewSections: readonly IDocSection[] = [
       {
         kind: "list",
         items: [
-          "**Físico:** incluir mais alimentos in natura e menos ultraprocessados, seguindo o Guia Alimentar.",
-          "**Mental:** reduzir o estresse de decidir o que comer todos os dias e comer sem culpa — “comer sem peso na consciência” apareceu na pesquisa.",
-          "**Financeiro:** usar o que já existe na despensa, economizar com praticidade e evitar desperdício.",
+          "**Físico:** mais alimentos in natura, menos ultraprocessados, seguindo o Guia Alimentar para a População Brasileira.",
+          "**Cultural:** planos padronizados ignoram a culinária e os costumes da região.",
+          "**Personalização:** comer bem com o que cada um gosta e quer comer — ninguém mantém um plano com comida de que não gosta.",
         ],
       },
       { kind: "heading", id: "guiding-questions", text: "Guiding questions" },
@@ -71,7 +71,7 @@ export const overviewSections: readonly IDocSection[] = [
           "É útil? Vai otimizar o tempo e garantir bem-estar?",
           "Existem datasets úteis? Quais são as orientações da OMS e de órgãos internacionais, e elas variam por região?",
           "Como aprender com o feedback e estimular trocas saudáveis (flexibilidade alimentar)?",
-          "Como lidar com a questão financeira e com as limitações de cada pessoa?",
+          "Como lidar com as limitações de cada pessoa?",
         ],
       },
       { kind: "heading", id: "essential-question", text: "Essential question" },
@@ -83,7 +83,7 @@ export const overviewSections: readonly IDocSection[] = [
       { kind: "heading", id: "hipotese", text: "Hipótese do grupo" },
       {
         kind: "paragraph",
-        text: "O suporte na gestão das informações e dos recursos disponíveis para alimentação, baseado no perfil do usuário, democratiza o acesso ao bem-estar alimentar ao unir três pontas antes desconectadas: **o que o usuário já tem na despensa**, **quanto ele pode gastar na semana** e **o que ele precisa para atingir uma alimentação saudável**, sem ignorar suas preferências.",
+        text: "O suporte na gestão das informações e dos recursos disponíveis para alimentação, baseado no perfil do usuário, democratiza o acesso ao bem-estar alimentar ao unir duas pontas antes desconectadas: **o que o usuário já tem na despensa** e **o que ele precisa para atingir uma alimentação saudável**, sem ignorar suas preferências.",
       },
     ],
   },
@@ -101,11 +101,11 @@ export const overviewSections: readonly IDocSection[] = [
           ["Usuário", "Adulto que se preocupa com a qualidade de sua alimentação."],
           [
             "Dor",
-            "Dificuldade de manter uma alimentação saudável, acessível e compatível com a rotina, a cultura e as preferências pessoais.",
+            "Dificuldade de manter uma alimentação saudável e compatível com a rotina, a cultura e as preferências pessoais.",
           ],
           [
             "Impacto",
-            "Saúde: alimentação mais equilibrada, com mais alimentos in natura. Mental: menos estresse e logística. Emocional: sensação de controle e autocuidado, menos culpa ao comer. Financeiro: economia com praticidade e menos desperdício.",
+            "Saúde: alimentação mais equilibrada, com mais alimentos in natura. Mental: menos estresse e logística. Emocional: sensação de controle e autocuidado, menos culpa ao comer.",
           ],
           [
             "Riscos",
@@ -113,7 +113,7 @@ export const overviewSections: readonly IDocSection[] = [
           ],
           [
             "Hipótese",
-            "Unir despensa, orçamento semanal e necessidade nutricional democratiza o bem-estar alimentar.",
+            "Unir despensa e necessidade nutricional democratiza o bem-estar alimentar.",
           ],
         ],
       },
@@ -184,7 +184,7 @@ export const overviewSections: readonly IDocSection[] = [
         items: [
           "A pessoa faz a **triagem** no cadastro: dados corporais, rotina, gostos, alergias, intolerâncias e condições de saúde.",
           "O **Guardião** avalia o cadastro no servidor com a matriz de políticas aprovada e, quando habilitada, consulta a **Nutripédia (RAG)** para evidências. O resultado (ATENDE, PARCIAL ou BLOQUEIA) é gravado pela API.",
-          "Se o cadastro for atendido, o **Planejador** calcula as metas pela DRI, consulta a despensa POF/TBCA no PostgreSQL e monta combinações em gramas.",
+          "Se o cadastro for atendido, o **Planejador** calcula as metas pela DRI, consulta a despensa POF/TBCA no PostgreSQL e monta as combinações de alimentos.",
           "O **Avaliador** veta o que é inseguro, pontua o bem-estar e escolhe 3 opções variadas por refeição com o bandit LinUCB.",
           "A escolha da pessoa volta ao Avaliador, que atualiza o aprendizado e salva o estado na sessão cifrada.",
         ],

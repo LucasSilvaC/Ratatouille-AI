@@ -50,6 +50,8 @@
       { id: "pooh", x: 420, y: 423, s: 0.6, passeio: [140, 1780], vel: 1.3 },
       { id: "poohMini", x: 1300, y: 788, s: 0.5, passeio: [140, 1780], vel: 1.6 },
     ],
+    // MLOps e documentação: metade métricas, metade QR code, sem ratinho.
+    [],
     [
       // Mesma turma da abertura, centrada; "onda" é a ordem do pulo em cascata.
       { id: "topete", x: 378, s: 1.1, rumo: 0.2, onda: 0 },

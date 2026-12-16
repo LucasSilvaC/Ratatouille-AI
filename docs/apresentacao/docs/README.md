@@ -49,18 +49,19 @@ A fala sugerida de cada slide está na janela do apresentador e em `<aside class
 | 9     | Guardião             | 55 s  | 4:35       |
 | 10    | Planejador           | 55 s  | 5:30       |
 | 11    | Rede neural SOM      | 45 s  | 6:15       |
-| 12    | Avaliador            | 60 s  | 7:15       |
-| 13    | Base de conhecimento | 30 s  | 7:45       |
-| 14    | Encerramento         | 10 s  | 7:55       |
-| 15    | Agradecimentos       | 15 s  | 8:10       |
-| 16    | Por hoje é só        | 5 s   | 8:15       |
-| 17    | Acompanhamentos      | 5 s   | 8:20       |
-| 18    | Riscos               | 40 s  | 9:00       |
-| 19    | Onde estamos         | 35 s  | 9:35       |
-| 20    | Custos               | 20 s  | 9:55       |
+| 12    | Avaliador            | 50 s  | 7:05       |
+| 13    | Base de conhecimento | 30 s  | 7:35       |
+| 14    | MLOps e documentação | 15 s  | 7:50       |
+| 15    | Encerramento         | 10 s  | 8:00       |
+| 16    | Agradecimentos       | 15 s  | 8:15       |
+| 17    | Por hoje é só        | 5 s   | 8:20       |
+| 18    | Acompanhamentos      | 5 s   | 8:25       |
+| 19    | Riscos               | 40 s  | 9:05       |
+| 20    | Onde estamos         | 35 s  | 9:40       |
+| 21    | Custos               | 20 s  | 10:00      |
 
 Os slides 2 a 4 contam a história do Ratoqueiro, motoboy de Ratópolis e persona do público-alvo,
-em estética de dossiê de vigilância. Os slides 17 a 20 são de apoio ("Acompanhamentos"): ficam depois do fim e só entram se a banca
+em estética de dossiê de vigilância. Os slides 18 a 21 são de apoio ("Acompanhamentos"): ficam depois do fim e só entram se a banca
 perguntar.
 
 O conteúdo vem da "Entrega 2 - CNV - Documentação da Solução Multiagente". O slide "Onde estamos"
