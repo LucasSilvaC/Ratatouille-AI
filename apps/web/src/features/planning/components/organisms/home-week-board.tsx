@@ -2,6 +2,7 @@
 
 import { MealFilterChips } from "@/features/planning/components/molecules/meal-filter-chips";
 import { WeekMealCell } from "@/features/planning/components/molecules/week-meal-cell";
+import { HomeMobileWeek } from "@/features/planning/components/organisms/home-mobile-week";
 import type { HomeCalendarViewModel } from "@/features/planning/view-models/use-home-calendar";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +13,13 @@ export function HomeWeekBoard({ vm }: { vm: HomeCalendarViewModel }) {
       <div className="border-b px-4 py-3">
         <MealFilterChips meals={vm.meals} value={vm.mealFilter} onChange={vm.setMealFilter} />
       </div>
-      <div className="overflow-x-auto" role="region" aria-label="Planejamento semanal" tabIndex={0}>
+      <HomeMobileWeek vm={vm} />
+      <div
+        className="hidden overflow-x-auto md:block"
+        role="region"
+        aria-label="Planejamento semanal"
+        tabIndex={0}
+      >
         <table className="w-full min-w-[860px] table-fixed border-collapse text-sm">
           <caption className="sr-only">
             Refeições de {vm.weekLabel}. Selecione uma refeição para ver os detalhes do dia.

@@ -6,6 +6,7 @@ import {
   applyPlanningPreferenceAction,
   loadPlanningPreferencesAction,
 } from "@/features/planning/actions/planning.action";
+import { emojiAlimento } from "@/features/planning/model/food-display";
 
 type PreferencesSnapshot = Extract<
   Awaited<ReturnType<typeof loadPlanningPreferencesAction>>,
@@ -144,7 +145,18 @@ export function usePlanningPreferences(
     }
   }
 
+  const vetoTiles =
+    snapshot?.preferencias.evitar.map((entry) => ({
+      ...entry,
+      emoji: emojiAlimento(entry.termo),
+      originLabel:
+        entry.origem === "guardiao"
+          ? "Restrição obrigatória do Guardião"
+          : "Preferência pessoal: veto",
+    })) ?? [];
+
   return {
+    vetoTiles,
     open,
     setOpen,
     snapshot,

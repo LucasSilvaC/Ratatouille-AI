@@ -8,6 +8,7 @@ import type {
   CatalogLayout,
   IngredientDialog,
 } from "@/features/ingredients/view-models/use-ingredient-catalog";
+import { emojiAlimentoPorNome } from "@/features/planning/model/food-display";
 
 interface IngredientResultsProps {
   items: Ingredient[];
@@ -106,6 +107,7 @@ export function IngredientResults({
           {items.map((ingredient, index) => {
             const isExpanded = expanded === ingredient.codigo;
             const detailsId = `ingredient-row-details-${index}`;
+            const emoji = emojiAlimentoPorNome(ingredient.descricao);
             return (
               <Fragment key={ingredient.codigo}>
                 <tr className="hover:bg-herb-soft focus-within:bg-herb-soft relative border-t transition-colors">
@@ -121,6 +123,11 @@ export function IngredientResults({
                         className="text-herb size-4 shrink-0 transition-transform group-aria-expanded:rotate-180"
                         aria-hidden="true"
                       />
+                      {emoji && (
+                        <span className="shrink-0 text-xl" aria-hidden="true">
+                          {emoji}
+                        </span>
+                      )}
                       <span className="min-w-0">
                         <span className="line-clamp-2 wrap-anywhere">{ingredient.descricao}</span>
                         <span className="text-muted-foreground block text-xs font-normal wrap-anywhere sm:hidden">

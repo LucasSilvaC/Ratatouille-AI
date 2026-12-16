@@ -93,8 +93,9 @@ it("leads with today's plate and expands a meal on click", async () => {
 
   await user.click(lunch);
   expect(lunch).toHaveAttribute("aria-expanded", "true");
-  expect(within(overview).getByText("120 g")).toBeVisible();
-  expect(within(overview).getByText("21.5 g")).toBeVisible();
+  expect(within(overview).queryByText("120 g")).not.toBeInTheDocument();
+  expect(within(overview).queryByText("21.5 g")).not.toBeInTheDocument();
+  expect(within(overview).getByText("Carne, porco, pernil, frita (c/ óleo de soja)")).toBeVisible();
 });
 
 it("filters the week by meal and opens that meal from a day cell", async () => {
@@ -105,7 +106,26 @@ it("filters the week by meal and opens that meal from a day cell", async () => {
   expect(screen.getByRole("rowheader", { name: "Jantar" })).toBeVisible();
   expect(screen.queryByRole("rowheader", { name: "Almoço" })).not.toBeInTheDocument();
 
-  await user.click(screen.getByRole("button", { name: /^Jantar, quinta-feira, 10 de dezembro/ }));
+  const week = screen.getByRole("region", { name: "Planejamento semanal" });
+  await user.click(
+    within(week).getByRole("button", { name: /^Jantar, quinta-feira, 10 de dezembro/ }),
+  );
+  const overview = screen.getByRole("region", { name: "Hoje no seu prato" });
+  expect(within(overview).getByRole("button", { name: /Jantar/ })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+});
+
+it("filters mobile day cards and opens meal details", async () => {
+  const user = userEvent.setup();
+  render(<PlanningHome initialData={{ ok: true, data }} username="Ana" today="2026-12-10" />);
+  await user.click(screen.getByRole("button", { name: "Jantar" }));
+  const mobileWeek = screen.getByRole("group", { name: "Semana por dia" });
+  expect(mobileWeek.querySelectorAll("details")).toHaveLength(7);
+  await user.click(
+    within(mobileWeek).getByRole("button", { name: /^Jantar, quinta-feira, 10 de dezembro/ }),
+  );
   const overview = screen.getByRole("region", { name: "Hoje no seu prato" });
   expect(within(overview).getByRole("button", { name: /Jantar/ })).toHaveAttribute(
     "aria-expanded",

@@ -209,6 +209,44 @@ const server = createServer(async (request, response) => {
     state.days = [...merged.values()];
     return send({ dias: generated });
   }
+  const foodOperation = url.pathname.match(
+    /^\/api\/planejador\/dias\/(\d{4}-\d{2}-\d{2})\/(substitutos|trocar)\/$/,
+  );
+  if (foodOperation) {
+    const day = state.days.find((item) => item.data === foodOperation[1]);
+    if (!day) return send({ code: "not_found" }, 404);
+    if (day.precisa_revalidacao) return send({ code: "conflict" }, 409);
+    const option = day.refeicoes[body.refeicao]?.opcoes[body.posicao];
+    const original = option?.itens.find((item) => item.grupo === body.grupo);
+    if (!original) return send({ code: "invalid_input" }, 400);
+    const alternatives = [
+      { codigo: "banana", nome: "Banana", gramas: 90 },
+      { codigo: "pera", nome: "Pera", gramas: 110 },
+    ].map((item) => ({
+      ...item,
+      motivo: "Semelhança nutricional",
+      distancia_no_mapa: 0.1,
+      por_100g: { energia_kcal: 80 },
+      comum: true,
+      bem_estar_depois: 0.9,
+    }));
+    if (foodOperation[2] === "substitutos")
+      return send({
+        original,
+        gaveta_no_mapa: null,
+        barrados_pela_trava: 0,
+        substitutos: alternatives.slice(0, body.n > 6 ? 2 : 1),
+      });
+    if (day.versao !== body.versao) return send({ code: "conflict" }, 409);
+    const chosen = alternatives.find((item) => item.codigo === body.codigo_novo);
+    if (!chosen) return send({ code: "invalid_input" }, 400);
+    original.codigo = chosen.codigo;
+    original.alimento = chosen.nome;
+    original.gramas = chosen.gramas;
+    option.totais.energia_kcal = 650;
+    day.versao += 1;
+    return send({ dia: day });
+  }
   if (url.pathname === `/api/planejador/sessoes/${sessionId}/`)
     return send({
       sessao_id: sessionId,

@@ -16,7 +16,7 @@ export function HomeDayOverview({ vm }: { vm: HomeCalendarViewModel }) {
     <section
       id="home-day-overview"
       aria-labelledby="selected-day-heading"
-      className="bg-card scroll-mt-4 rounded-2xl border p-5 shadow-sm md:p-6"
+      className="bg-card min-w-0 scroll-mt-4 rounded-2xl border p-4 shadow-sm sm:p-5 md:p-6"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -36,10 +36,14 @@ export function HomeDayOverview({ vm }: { vm: HomeCalendarViewModel }) {
       {vm.selectedDay.precisa_revalidacao && (
         <div className="bg-muted mt-5 space-y-3 rounded-xl p-4" role="status">
           <p>
-            Este dia está desatualizado após mudanças no perfil ou nas preferências. Suas refeições
-            são apenas um registro anterior.
+            Este dia está desatualizado após mudanças no perfil, nas preferências ou nas regras
+            alimentares. Revise e salve seu perfil alimentar antes de regenerar este dia.
           </p>
-          <Button disabled={vm.busy || !vm.canGenerate} onClick={vm.requestRegeneration}>
+          <Button
+            className="w-full sm:w-auto"
+            disabled={vm.busy || !vm.canGenerate}
+            onClick={vm.requestRegeneration}
+          >
             Regenerar este dia com minhas preferências
           </Button>
         </div>
@@ -79,6 +83,17 @@ export function HomeDayOverview({ vm }: { vm: HomeCalendarViewModel }) {
             item={item}
             expanded={vm.expandedMeal === item.key}
             onToggle={() => vm.toggleMeal(item.key)}
+            swapDisabled={vm.busy || !vm.canGenerate || item.stale || item.unavailable}
+            onSwap={(group, label) => {
+              if (vm.selectedDay)
+                void vm.substitution.open(
+                  vm.selectedDay,
+                  item.key,
+                  item.meal?.posicao_escolhida ?? 0,
+                  group,
+                  label,
+                );
+            }}
           />
         ))}
       </div>

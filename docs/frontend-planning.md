@@ -21,8 +21,10 @@ pelo cliente nem botão para remover políticas obrigatórias.
 
 ## Preferências e dias
 
-“Ajustar minhas preferências”, junto ao título semanal, abre um diálogo Radix
-responsivo, lateral no desktop. Os controles estruturados funcionam sem LLM:
+“Ajustar minhas preferências”, junto ao título semanal, abre um modal Radix
+centralizado e responsivo, com fechamento sempre visível no cabeçalho. Uma grade
+de emojis apresenta os alimentos vetados e permite consultar motivos, origem e
+fontes. Os controles estruturados funcionam sem LLM:
 `preferencias`, `metas_macro`, `evitar_alimento` e `preferir_menos` passam por
 ViewModel → Server Action → serviço/porta → gateway Django. JWT e renovação ficam
 no servidor. Faixas nutricionais são somente leitura e já chegam em porcentagens.
@@ -48,8 +50,27 @@ As preferências são sincronizadas pelo Django ao perfil somente para a sessão
 Se outra operação desvincular a sessão durante uma alteração, o serviço retorna
 conflito em vez de anunciar persistência global. Nenhum contrato/backend novo foi
 necessário. Escolhas, trocas e `novo_dia` da sessão não são expostos como mudanças
-salvas no calendário. A conversa opcional continua disponível na API Django, sem
+salvas no calendário por esse painel. A conversa opcional continua disponível na API Django, sem
 interface de chat nesta entrega.
+
+## Troca individual de alimentos
+
+Na página `/`, os detalhes de cada refeição oferecem um ícone de troca por
+alimento. O modal consulta `dias/{data}/substitutos/` via Server Action e gateway
+Django. O Planejador usa o SOM para encontrar candidatos e aplica os filtros
+determinísticos do perfil e a avaliação nutricional da refeição.
+
+“Buscar outras opções” amplia a consulta de seis para até vinte candidatos e
+exibe apenas alternativas ainda não apresentadas no modal. A busca é ordenada
+por semelhança, não aleatória; quando não há mais candidatos, isso é informado.
+Consultar ou cancelar não altera o dia. Cancelar durante a consulta descarta
+respostas tardias.
+
+“Aplicar troca” chama `dias/{data}/trocar/` com a versão revisada do dia. A API
+revalida e persiste somente o alimento da opção indicada. A interface atualiza
+porção, nutrientes, calendário e próxima refeição com a resposta canônica.
+Conflitos descartam a revisão e recarregam perfil e dias, sem repetir a troca.
+Dias desatualizados ou perfis impedidos não permitem substituições.
 
 ## Validação
 

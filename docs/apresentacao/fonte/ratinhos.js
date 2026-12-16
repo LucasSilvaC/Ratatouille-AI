@@ -109,6 +109,8 @@ function materiais() {
     brilho: m("#eaf7dc", { roughness: 0.3, bumpScale: 0 }),
     prata: m("#dfe3e8", { roughness: 0.25, metalness: 0.35, bumpScale: 0 }),
     marinho: m("#1b2740", { bumpScale: 0 }),
+    roupaMarinho: m("#1f2d52"),
+    roupaMarinhoEsc: m("#152040"),
     capacete: m("#d8262b", { roughness: 0.35, bumpScale: 0.3 }),
     viseira: m("#25313f", { roughness: 0.12, metalness: 0.4, bumpScale: 0 }),
     jaqueta: m("#2b3a57"),
@@ -925,6 +927,49 @@ const TRACOS = {
     );
     r.bracos.forEach(({ ombro }) => ombro.add(malha(bola(0.17), M.camisa, 0, -0.04, 0)));
   },
+  /* Regata de gola alta e calça, as duas azul-marinho: ombros e braços ficam de fora. */
+  regataGolaAlta(r) {
+    r.corpo.add(
+      malha(
+        torno([
+          [0.53, 0.56],
+          [0.565, 0.62],
+          [0.56, 0.72],
+          [0.46, 0.98],
+          [0.33, 1.2],
+          [0.3, 1.26],
+        ]),
+        M.roupaMarinho,
+      ),
+      // Gola alta: canudo largo saindo por baixo do queixo, com a dobra por cima.
+      malha(new CylinderGeometry(0.335, 0.37, 0.2, 28), M.roupaMarinho, 0, 1.21, 0.02),
+      malha(
+        new TorusGeometry(0.33, 0.065, 10, 28).rotateX(Math.PI / 2),
+        M.roupaMarinhoEsc,
+        0,
+        1.3,
+        0.02,
+      ),
+      // Calça: quadril com cós e as pernas cobertas até o tornozelo.
+      malha(
+        torno([
+          [0, 0.17],
+          [0.36, 0.21],
+          [0.53, 0.42],
+          [0.56, 0.55],
+        ]),
+        M.roupaMarinho,
+      ),
+      malha(
+        new TorusGeometry(0.55, 0.04, 8, 40).rotateX(Math.PI / 2),
+        M.roupaMarinhoEsc,
+        0,
+        0.555,
+        0,
+      ),
+    );
+    r.pernas.forEach((g) => (g.children[0].material = M.roupaMarinho));
+  },
   /* Tronco em V, peitoral marcado e braços grossos, com a polo por cima. */
   forte(r) {
     const tronco = r.corpo.children[0];
@@ -1417,7 +1462,12 @@ const ELENCO = {
   pooh: { tracos: ["pooh"], pose: "festa", lenco: null },
   poohMini: { tracos: ["pooh"], lenco: null },
   // Turma da abertura: uma pessoa do grupo em cada ratinho.
-  loira: { tracos: ["loira", "oculosQuadrado"], aderecos: ["livro"], pose: "livro", lenco: "rosa" },
+  loira: {
+    tracos: ["loira", "oculosQuadrado", "regataGolaAlta"],
+    aderecos: ["livro"],
+    pose: "livro",
+    lenco: null,
+  },
   forte: { tracos: ["cacheado", "forte"], aderecos: ["agronomia"], pose: "agronomia", lenco: null },
   careca: { tracos: ["careca", "barba", "oculosQuadrado"], pose: "prato", lenco: "anil" },
   ondulada: {

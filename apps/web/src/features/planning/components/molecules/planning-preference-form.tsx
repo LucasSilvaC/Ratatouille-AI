@@ -7,7 +7,7 @@ export function PlanningPreferenceForm({ vm }: { vm: PlanningPreferencesViewMode
   const { attachInput } = vm;
   return (
     <form
-      className="mt-6 space-y-4 border-t pt-5"
+      className="bg-muted/40 mt-6 space-y-4 rounded-2xl border p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
         vm.review();
@@ -15,7 +15,7 @@ export function PlanningPreferenceForm({ vm }: { vm: PlanningPreferencesViewMode
     >
       <fieldset disabled={vm.busy} className="space-y-3">
         <legend className="mb-3 font-semibold">O que você deseja ajustar?</legend>
-        <label className="flex min-h-11 items-center gap-2">
+        <label className="bg-card has-checked:border-primary has-checked:bg-primary-soft flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors">
           <input
             type="radio"
             name="preference-kind"
@@ -24,7 +24,7 @@ export function PlanningPreferenceForm({ vm }: { vm: PlanningPreferencesViewMode
           />
           Evitar um alimento (veto)
         </label>
-        <label className="flex min-h-11 items-center gap-2">
+        <label className="bg-card has-checked:border-primary has-checked:bg-primary-soft flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors">
           <input
             type="radio"
             name="preference-kind"

@@ -44,8 +44,7 @@ export function AgentMealCard({
         <div>
           <h3 className="text-lg font-semibold">{meal.refeicao}</h3>
           <p className="text-muted-foreground text-xs tabular-nums">
-            Meta: {Math.round(meal.metas.energia_kcal)} kcal · {Math.round(meal.metas.proteina_g)}g
-            prot · {Math.round(meal.metas.fibra_g)}g fibra
+            Meta: {Math.round(meal.metas.energia_kcal)} kcal
           </p>
         </div>
         {meal.posicao_escolhida !== null && (
@@ -106,9 +105,6 @@ export function AgentMealCard({
                       {item.grupo}
                     </span>
                     <span className="block truncate font-medium">{item.alimento}</span>
-                    <span className="text-muted-foreground text-xs tabular-nums">
-                      {Math.round(item.gramas)} g
-                    </span>
                   </div>
                   {!compact && grupo && (
                     <Button
@@ -132,17 +128,6 @@ export function AgentMealCard({
           <div className="text-muted-foreground mt-auto space-y-2 border-t pt-3 text-xs tabular-nums">
             <div className="flex flex-wrap gap-x-3 gap-y-1">
               <span>{Math.round(currentOption.totais.energia_kcal)} kcal</span>
-              <span>Prot: {currentOption.totais.proteina_g.toFixed(1)} g</span>
-              <span>Carb: {currentOption.totais.carboidrato_g.toFixed(1)} g</span>
-              <span>Gord: {currentOption.totais.gordura_g.toFixed(1)} g</span>
-              <span>Fibra: {currentOption.totais.fibra_g.toFixed(1)} g</span>
-              <span>Sódio: {Math.round(currentOption.totais.sodio_mg)} mg</span>
-              {typeof currentOption.totais.ferro_mg === "number" && (
-                <span>Ferro: {currentOption.totais.ferro_mg.toFixed(1)} mg</span>
-              )}
-              {typeof currentOption.totais.vit_b12_mcg === "number" && (
-                <span>B12: {currentOption.totais.vit_b12_mcg.toFixed(2)} mcg</span>
-              )}
             </div>
             {!compact && (
               <div className="flex items-center justify-between gap-2 pt-1">

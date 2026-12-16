@@ -55,14 +55,15 @@ def _serializar_perfil(registro, payload):
     }))
 
 
-def _serializar_dia(registro, payload, *, restricoes_versao_atual):
+def _serializar_dia(registro, payload, *, restricoes_versao_atual, perfil_desatualizado=False):
     return json.loads(para_json({
         "id": str(registro.pk),
         "data": registro.data.isoformat(),
         "versao": registro.versao,
         "perfil_versao": registro.perfil_versao,
         "precisa_revalidacao": (
-            restricoes_versao_atual is not None and registro.perfil_versao < restricoes_versao_atual
+            perfil_desatualizado
+            or (restricoes_versao_atual is not None and registro.perfil_versao < restricoes_versao_atual)
         ),
         "regiao": registro.regiao,
         "energia_dia_kcal": registro.energia_dia_kcal,
@@ -139,9 +140,13 @@ class PlanejamentoDiarioService:
         perfil = self._perfis.obter_opcional(owner_id)
         restricoes_versao = perfil[0].restricoes_versao if perfil is not None else None
         itens = self._dias.listar_intervalo(owner_id, inicio, fim)
+        perfil_desatualizado = self._perfil_desatualizado(perfil)
         return {
             "dias": [
-                _serializar_dia(reg, payload, restricoes_versao_atual=restricoes_versao)
+                _serializar_dia(
+                    reg, payload, restricoes_versao_atual=restricoes_versao,
+                    perfil_desatualizado=perfil_desatualizado,
+                )
                 for reg, payload in itens
             ]
         }
@@ -150,7 +155,20 @@ class PlanejamentoDiarioService:
         perfil = self._perfis.obter_opcional(owner_id)
         restricoes_versao = perfil[0].restricoes_versao if perfil is not None else None
         registro, payload = self._dias.obter(owner_id, data_dia)
-        return {"dia": _serializar_dia(registro, payload, restricoes_versao_atual=restricoes_versao)}
+        return {"dia": _serializar_dia(
+            registro, payload, restricoes_versao_atual=restricoes_versao,
+            perfil_desatualizado=self._perfil_desatualizado(perfil),
+        )}
+
+    @staticmethod
+    def _perfil_desatualizado(perfil):
+        if perfil is None:
+            return True
+        try:
+            validar_politicas_perfil(perfil[1])
+        except ConflitoSessao:
+            return True
+        return False
 
     def excluir_dia(self, owner_id, *, data_dia, versao):
         self._dias.excluir(owner_id, data_dia, versao)

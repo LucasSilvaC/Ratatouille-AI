@@ -23,6 +23,7 @@ import {
   waitLabel,
 } from "@/features/planning/model/home-calendar";
 import type { PlanejamentoDiario, RefeicaoChave } from "@/features/planning/model/planning.types";
+import { useMealSubstitution } from "@/features/planning/view-models/use-meal-substitution";
 import { usePlanningPreferences } from "@/features/planning/view-models/use-planning-preferences";
 import type { InitialWorkspaceInput } from "@/features/planning/view-models/use-planning-workspace";
 
@@ -109,6 +110,26 @@ export function useHomeCalendar(
   }
 
   const preferences = usePlanningPreferences(profile?.sessao_ativa_id, refreshAfterPreferences);
+  const substitution = useMealSubstitution({
+    canUseDay: canGenerate && !busy,
+    onSaved: (day) => {
+      if (!workspace) return;
+      setWorkspace({
+        ...workspace,
+        semana: {
+          ...workspace.semana,
+          dias: workspace.semana.dias.map((current) => (current.data === day.data ? day : current)),
+        },
+      });
+      setNotice("Substituição validada e salva no planejamento diário.");
+    },
+    onConflict: async () => {
+      setError(
+        "O planejamento mudou ou a troca não pôde ser confirmada. Revise e salve seu perfil alimentar e regenere o dia se ele estiver desatualizado.",
+      );
+      await refreshAfterPreferences();
+    },
+  });
 
   async function generate(regenerate = false) {
     if (!canGenerate || busy || !workspace) return;
@@ -223,6 +244,7 @@ export function useHomeCalendar(
     canGenerate,
     generate,
     preferences,
+    substitution,
     regenerationReview,
     requestRegeneration: () => setRegenerationReview(true),
     cancelRegeneration: () => setRegenerationReview(false),

@@ -85,11 +85,13 @@ const GROUP_EMOJI: Record<string, string> = {
   fruta: "🍎",
 };
 
-export function emojiAlimento(nome: string, grupo?: string): string {
+export function emojiAlimentoPorNome(nome: string): string | undefined {
   const key = normalize(nameParts(nome).slice(0, 2).join(" "));
-  const match = EMOJI_RULES.find(([pattern]) => pattern.test(key));
-  if (match) return match[1];
-  return GROUP_EMOJI[normalize(grupo ?? "")] ?? "🍽️";
+  return EMOJI_RULES.find(([pattern]) => pattern.test(key))?.[1];
+}
+
+export function emojiAlimento(nome: string, grupo?: string): string {
+  return emojiAlimentoPorNome(nome) ?? GROUP_EMOJI[normalize(grupo ?? "")] ?? "🍽️";
 }
 
 function capitalize(text: string): string {

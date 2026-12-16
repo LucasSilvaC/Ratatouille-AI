@@ -20,8 +20,10 @@ import { PlanningRegenerationReview } from "@/features/planning/components/molec
 import { HomeDayOverview } from "@/features/planning/components/organisms/home-day-overview";
 import { HomeWeekBoard } from "@/features/planning/components/organisms/home-week-board";
 import { PlanningPreferencesPanel } from "@/features/planning/components/organisms/planning-preferences-panel";
+import { SubstituteDialog } from "@/features/planning/components/organisms/substitute-dialog";
 import { useHomeCalendar } from "@/features/planning/view-models/use-home-calendar";
 import type { InitialWorkspaceInput } from "@/features/planning/view-models/use-planning-workspace";
+import { cn } from "@/lib/utils";
 
 interface PlanningHomeProps {
   initialData: InitialWorkspaceInput;
@@ -35,11 +37,11 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
     <main>
       <JuiceGlass />
       <section
-        className="text-primary-foreground flex min-h-[calc(100svh-97px)] items-center"
+        className="text-primary-foreground flex items-center lg:min-h-[calc(100svh-97px)]"
         aria-labelledby="home-hero-heading"
       >
-        <div className="mx-auto grid w-full max-w-[1600px] items-center gap-12 px-6 py-20 md:px-12 lg:grid-cols-[minmax(0,1fr)_auto]">
-          <div>
+        <div className="mx-auto grid w-full max-w-[1600px] min-w-0 items-center gap-8 px-4 py-10 sm:px-6 sm:py-16 md:px-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-12 lg:py-20">
+          <div className="min-w-0 wrap-anywhere">
             <p className="mb-4 text-sm font-semibold tracking-[0.2em] uppercase opacity-90">
               Sua cozinha inteligente
             </p>
@@ -49,17 +51,17 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
             <p className="mt-5 max-w-xl text-lg leading-relaxed opacity-95 md:text-xl">
               Sua semana à mesa começa aqui. Refeições planejadas para você, um dia de cada vez.
             </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-col items-stretch gap-3 sm:mt-9 sm:flex-row sm:flex-wrap sm:items-center">
               <a
                 href="#semana"
-                className="bg-background text-foreground inline-flex min-h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold shadow-lg transition-transform hover:-translate-y-0.5"
+                className="bg-background text-foreground inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold shadow-lg transition-transform hover:-translate-y-0.5"
               >
                 <CalendarDays size={18} aria-hidden="true" />
                 Ver minha semana
               </a>
               <Link
                 href="/formulario"
-                className="inline-flex min-h-12 items-center gap-2 rounded-full border border-current/40 px-6 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/10"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-current/40 px-6 text-sm font-semibold backdrop-blur-sm transition-colors hover:bg-white/10"
               >
                 Meu perfil alimentar <ArrowRight size={16} aria-hidden="true" />
               </Link>
@@ -86,7 +88,7 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 id="home-calendar-heading" className="text-primary-foreground text-3xl">
+            <h2 id="home-calendar-heading" className="text-primary-foreground text-2xl sm:text-3xl">
               Seu planejamento semanal
             </h2>
             <p className="text-primary-foreground mt-2 opacity-90">
@@ -118,7 +120,7 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
             </button>
             <div
               id="home-month-picker"
-              className={vm.calendarExpanded ? "block" : "hidden lg:block"}
+              className={cn(vm.calendarExpanded ? "block" : "hidden lg:block")}
             >
               <Calendar
                 mode="single"
@@ -163,7 +165,7 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
               <h3 className="text-base font-semibold tabular-nums" aria-live="polite">
                 {vm.weekLabel}
               </h3>
-              <div className="flex items-center gap-1">
+              <div className="flex w-full items-center justify-between gap-1 sm:w-auto">
                 <Button
                   size="sm"
                   variant="ghost"
@@ -239,7 +241,7 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
                         ? "Você ainda não tem refeições planejadas nesta semana. Vamos preparar seu cardápio?"
                         : "Gere as refeições deste dia. Os outros dias da semana serão preservados."}
                 </p>
-                <div className="mt-4">
+                <div className="mt-4 [&>a]:w-full [&>a]:text-center sm:[&>a]:w-auto [&>button]:w-full sm:[&>button]:w-auto">
                   {vm.canGenerate ? (
                     <Button
                       disabled={vm.busy}
@@ -272,6 +274,15 @@ export function PlanningHome({ initialData, username, today }: PlanningHomeProps
         </div>
       </section>
       <PlanningRegenerationReview vm={vm} />
+      <SubstituteDialog
+        state={vm.substitution.state}
+        onClose={vm.substitution.close}
+        onConfirmSwap={(code) => void vm.substitution.confirm(code)}
+        onRegenerate={() => void vm.substitution.regenerate()}
+        saving={vm.substitution.state?.saving}
+        exhausted={vm.substitution.state?.exhausted}
+        cancellableLoading
+      />
     </main>
   );
 }

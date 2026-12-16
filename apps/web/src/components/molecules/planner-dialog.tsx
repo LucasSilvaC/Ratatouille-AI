@@ -17,6 +17,7 @@ export function ReviewDialog({
   description,
   children,
   busy = false,
+  className,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -24,6 +25,7 @@ export function ReviewDialog({
   description: string;
   children: ReactNode;
   busy?: boolean;
+  className?: string;
 }) {
   const returnFocus = useRef<HTMLElement | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -35,6 +37,7 @@ export function ReviewDialog({
       }}
     >
       <DialogContent
+        className={className}
         onPointerDownOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
           if (busy) event.preventDefault();

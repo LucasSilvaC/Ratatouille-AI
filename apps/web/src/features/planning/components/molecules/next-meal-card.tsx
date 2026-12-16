@@ -27,7 +27,7 @@ const PLATE_TONES: Record<RefeicaoChave, string> = {
 };
 
 const cardClass =
-  "next-meal-card bg-card/90 text-foreground w-full max-w-sm rounded-3xl border border-white/40 p-5 shadow-[var(--shadow-dialog)] backdrop-blur-md";
+  "next-meal-card bg-card/90 text-foreground min-w-0 w-full max-w-sm justify-self-center wrap-anywhere lg:justify-self-end rounded-3xl border border-white/40 p-5 shadow-[var(--shadow-dialog)] backdrop-blur-md";
 
 /** Hero glance at what comes next on the plate, with a way into the meal's details. */
 export function NextMealCard({ meal, disabled, onOpen, emptyHref, emptyLabel }: NextMealCardProps) {
@@ -49,7 +49,7 @@ export function NextMealCard({ meal, disabled, onOpen, emptyHref, emptyLabel }: 
 
   return (
     <section aria-labelledby="next-meal-heading" className={cn(cardClass, "group")}>
-      <p className="flex items-center gap-2 text-sm font-semibold">
+      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
         {meal.now && <span className="next-meal-card__live" aria-hidden="true" />}
         <span className="text-muted-foreground">Próxima refeição ·</span>
         <span className={cn(meal.now ? "text-primary" : "text-foreground")}>{meal.wait}</span>

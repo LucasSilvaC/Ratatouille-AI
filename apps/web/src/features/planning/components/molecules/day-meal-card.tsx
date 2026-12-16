@@ -3,6 +3,8 @@
 import { CheckCircle2, ChevronDown } from "lucide-react";
 
 import { FoodEmojiStack } from "@/features/planning/components/atoms/food-emoji-stack";
+import { MealFoodRow } from "@/features/planning/components/molecules/meal-food-row";
+import type { GrupoAlimento } from "@/features/planning/model/planning.types";
 import type { HomeCalendarViewModel } from "@/features/planning/view-models/use-home-calendar";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +16,8 @@ interface DayMealCardProps {
   item: DayMeal;
   expanded: boolean;
   onToggle: () => void;
+  swapDisabled?: boolean;
+  onSwap?: (group: GrupoAlimento, label: string) => void;
 }
 
 function emptyMessage(item: DayMeal): string {
@@ -23,8 +27,8 @@ function emptyMessage(item: DayMeal): string {
   return "Nenhuma refeição planejada.";
 }
 
-/** A meal of the day: food emojis at a glance, foods, portions and nutrients when expanded. */
-export function DayMealCard({ item, expanded, onToggle }: DayMealCardProps) {
+/** A meal of the day: food emojis at a glance, foods and nutrients when expanded. */
+export function DayMealCard({ item, expanded, onToggle, swapDisabled, onSwap }: DayMealCardProps) {
   const panelId = `day-meal-${item.key}`;
   const totals = item.option?.totais;
 
@@ -81,36 +85,9 @@ export function DayMealCard({ item, expanded, onToggle }: DayMealCardProps) {
         <div id={panelId} className="day-meal-card__panel space-y-4 border-t px-4 pt-4 pb-5">
           <ul className="space-y-2">
             {item.foods.map((food) => (
-              <li key={food.id} className="flex items-center gap-3">
-                <span
-                  className="bg-muted grid size-9 shrink-0 place-items-center rounded-full text-lg"
-                  aria-hidden="true"
-                >
-                  {food.emoji}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{food.shortName}</span>
-                  <span className="text-muted-foreground block truncate text-xs">
-                    {food.fullName}
-                  </span>
-                </span>
-                <span className="shrink-0 text-sm font-semibold tabular-nums">{food.grams} g</span>
-              </li>
+              <MealFoodRow key={food.id} food={food} swapDisabled={swapDisabled} onSwap={onSwap} />
             ))}
           </ul>
-          <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-            {[
-              ["Proteína", `${totals.proteina_g.toFixed(1)} g`],
-              ["Carboidrato", `${totals.carboidrato_g.toFixed(1)} g`],
-              ["Gordura", `${totals.gordura_g.toFixed(1)} g`],
-              ["Fibra", `${totals.fibra_g.toFixed(1)} g`],
-            ].map(([label, value]) => (
-              <div key={label} className="bg-muted/60 rounded-lg px-2.5 py-2">
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="font-semibold tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
             {item.chosen && <CheckCircle2 className="text-herb size-3.5" aria-hidden="true" />}
             {item.chosen ? "Opção escolhida por você" : "Primeira sugestão do planejador"}

@@ -1,3 +1,4 @@
+import { GRUPOS_ALIMENTO_MAP } from "./catalog";
 import { emojiAlimento, nomeCurtoAlimento } from "./food-display";
 import type { PerfilPlanejador, PlanejamentoDiario, RefeicaoChave } from "./planning.types";
 
@@ -88,6 +89,7 @@ export function mealPreview(day: PlanejamentoDiario | undefined, key: RefeicaoCh
     shortName: nomeCurtoAlimento(item.alimento),
     fullName: item.alimento,
     grams: Math.round(item.gramas),
+    swapGroup: GRUPOS_ALIMENTO_MAP[item.grupo],
   }));
   return {
     key,
