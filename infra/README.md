@@ -24,19 +24,135 @@ de iniciar. O arquivo `.env` é local e ignorado pelo Git.
 
 Comandos disponíveis pela raiz:
 
-| Comando                     | Ação                                                     |
-| --------------------------- | -------------------------------------------------------- |
-| `pnpm infra:up`             | Sobe o stack implementado e constrói as imagens.         |
-| `pnpm infra:db`             | Sobe somente o PostgreSQL para desenvolvimento local.    |
-| `pnpm infra:db api-db-init` | Sobe o PostgreSQL e provisiona a base local da API.      |
-| `pnpm infra:ps`             | Mostra o estado dos serviços.                            |
-| `pnpm infra:logs`           | Acompanha os logs do Compose.                            |
-| `pnpm infra:down`           | Para os serviços e mantém os dados do volume.            |
-| `pnpm infra:down:volumes`   | Para os serviços e apaga os dados persistidos do volume. |
+| Comando                     | Ação                                                         |
+| --------------------------- | ------------------------------------------------------------ |
+| `pnpm infra:up`             | Sobe o stack implementado e constrói as imagens.             |
+| `pnpm infra:api`            | Sobe a API Django, o PostgreSQL e o provisionamento da base. |
+| `pnpm infra:web`            | Sobe o Next.js, o PostgreSQL e as migrações do Drizzle.      |
+| `pnpm infra:db`             | Sobe somente o PostgreSQL para desenvolvimento local.        |
+| `pnpm infra:db api-db-init` | Sobe o PostgreSQL e provisiona a base local da API.          |
+| `pnpm infra:ps`             | Mostra o estado dos serviços.                                |
+| `pnpm infra:logs`           | Acompanha os logs do Compose.                                |
+| `pnpm infra:down`           | Para os serviços e mantém os dados do volume.                |
+| `pnpm infra:down:volumes`   | Para os serviços e apaga os dados persistidos do volume.     |
 
 Para desenvolver o app na máquina, use `pnpm infra:db`, `pnpm db:migrate` e
 `pnpm dev`. Os comandos locais carregam o mesmo `infra/.env`; sem esse arquivo,
 usam os padrões descritos em `infra/.env.example`.
+
+### Inicialização por serviço
+
+Os atalhos `infra:api` e `infra:web` usam o mesmo Compose e constroem as imagens.
+O Compose inicia as dependências declaradas em `depends_on`. Para escolher
+explicitamente os serviços ou combinar app e API, execute pela raiz:
+
+```powershell
+pnpm infra:up api
+pnpm infra:up app
+pnpm infra:up app api
+```
+
+O serviço `app` contém a interface e o backend Next.js e usa a imagem de produção.
+Seu atalho não inicia a API Django; os fluxos de autenticação precisam dela em
+execução e de `WEB_AUTH_API_URL` apontando para sua origem. Para desenvolver com
+atualização automática, use `pnpm dev` na máquina.
+
+Selecionar serviços não para os que já estão em execução. `pnpm infra:down` para
+o stack inteiro e preserva os volumes.
+
+### Erro de runtime ao iniciar containers
+
+A falha `write sysctl key net.ipv4.ip_unprivileged_port_start: ... no such file or directory`
+acontece na inicialização do runtime, antes de executar o PostgreSQL. Se ocorrer
+ao usar Start no Docker Desktop, tente recriar somente o container do banco
+pela raiz:
+
+```powershell
+pnpm infra:db --force-recreate
+```
+
+Esse comando preserva o volume `postgres-data`. Confirme a recuperação com
+`pnpm infra:ps`: o PostgreSQL deve aparecer como `healthy`.
+Se o erro persistir, inspecione `docker info` e o runtime registrado por
+`docker inspect ratatouille-ai-postgres-1` antes de alterar a configuração
+global do Docker. A recriação pode recuperar o container sem esclarecer a causa
+da falha no runtime. Não apague volumes para corrigir esse erro.
+
+O Planejador fica em `packages/agents/agent-planejador`, com biblioteca Python e
+CLI local. A API HTTP usa o Django existente em `apps/api`; não há serviço de IA
+separado. A integração do agente ao web-app continua planejada. Guardião e
+Nutripédia ficam em `packages/agents/agent-guardiao`; `docs/archive/` preserva os protótipos.
+
+### Planejador Django e conversa local
+
+A imagem Django instala Planejador e Guardião com o extra `[llm]`. Para desenvolver na
+máquina, instale no mesmo ambiente Python da API, a partir da raiz:
+
+```powershell
+apps/api/env/Scripts/python.exe -m pip install -r apps/api/requirements.txt
+apps/api/env/Scripts/python.exe -m pip install -e "packages/agents/agent-planejador[dev,llm]"
+apps/api/env/Scripts/python.exe -m pip install -e "packages/agents/agent-guardiao[dev,llm]"
+```
+
+Execute as migrações e `seed_catalog` conforme o [guia Django](../apps/api/README.md).
+As rotas ficam sob `/api/planejador/sessoes/` e exigem JWT; Swagger e OpenAPI
+continuam em `/api/swagger/` e `/api/schema/`. A API usa a despensa PostgreSQL,
+com sessão cifrada persistida e versão obrigatória nas alterações. Não depende
+do CSV local versionado. Um catálogo vazio ou incompleto retorna indisponibilidade.
+
+Perfil, opções, preferências e conversa pertencem ao titular da sessão. A chave
+de cifragem da sessão deriva de `DJANGO_SECRET_KEY`: mantenha-a estável e protegida.
+Trocar essa chave impede a leitura das sessões existentes. A cifragem do
+questionário permanece independente. Sessões expiram após 24 horas, com até três
+ativas por titular. Agende externamente o comando Django
+`limpar_sessoes_planejador` para remover as expiradas conforme a retenção definida.
+
+A conversa HTTP fica desativada por padrão. Para habilitá-la, configure em
+`infra/.env` `PLANEJADOR_LLM_HABILITADO=true` e `OPENAI_API_KEY`, então recrie o
+serviço `api`. Essas variáveis ficam apenas no servidor. O Gunicorn usa timeout
+de 420 segundos para acomodar até quatro passos do provedor; uma chamada LLM
+ocupa um worker durante a execução. A versão é comparada atomicamente ao salvar;
+mensagens simultâneas podem gerar custo antes do conflito `409`. Serialize os
+pedidos por sessão no consumidor. Fila e worker permanecem futuros.
+
+O Guardião usa políticas versionadas somente no servidor. Sugestões de modelo,
+citações e `revisado_por` do cliente não autorizam regras de saúde. Para RAG
+opcional, configure `GUARDIAO_RAG_HABILITADO=true` e `GEMINI_API_KEY` em `infra/.env`;
+reconstrua a imagem `api` para instalar o extra `[rag]`, que inclui PyTorch.
+Na instalação local, instale `packages/agents/agent-guardiao[rag,llm]`.
+`GUARDIAO_EXTRACAO_HABILITADA=true` habilita sugestões estruturadas com
+`OPENAI_API_KEY`, mantendo a aprovação determinística no servidor.
+No Compose, PDFs e índice ficam no volume em `/data/nutripedia`; as fichas vêm
+do pacote versionado. Localmente, `NUTRIPEDIA_DADOS` escolhe a pasta gravável.
+`RATATOUILLE_MATRIZ_POLITICAS` e `RATATOUILLE_FICHAS_DIR` permitem caminhos locais
+administrados pelo servidor; não são campos de requisição HTTP. No container,
+substituições exigem montagem explícita de arquivos confiáveis em um override
+de Compose. Ausência de dependência/chave retorna indisponibilidade; falhas de
+consulta necessárias não autorizam o planejamento.
+
+A CLI continua independente de HTTP e requer um catálogo CSV compatível:
+
+```powershell
+pnpm montador:conversa
+```
+
+Para a CLI, configure `OPENAI_API_KEY`, `MONTADOR_ENTRADA` e `AI_API_DESPENSA` em
+`infra/.env`; a CLI usa `packages/agents/agent-planejador/data/despensa.csv` por padrão. O comando também aceita
+`--entrada caminho/perfil.json --despensa caminho/despensa.csv`.
+
+Validação sem chamadas pagas, usando fixtures e transporte do provedor simulado:
+
+```powershell
+python -m pytest packages/agents/agent-planejador/tests
+node infra/scripts/with-env.mjs apps/api/env/Scripts/python.exe apps/api/manage.py test apps.tests.test_planning_api
+```
+
+Veja os contratos no [guia Django](../apps/api/README.md#planejador-http) e no
+[guia do Planejador](../packages/agents/agent-planejador/README.md).
+
+Novos serviços opcionais podem ser agrupados com Compose Profiles quando houver
+implementações que justifiquem esses grupos. Até lá, a seleção por serviço mantém
+a configuração centralizada e evita pontos de inicialização duplicados.
 
 Nos comandos locais, `DATABASE_URL` é montada a partir das variáveis `POSTGRES_*`.
 Se precisar usar outro banco fora do Compose, defina `DATABASE_URL` em `infra/.env`.
@@ -47,7 +163,7 @@ Dentro dos containers, o Compose monta a URL com o host interno `postgres`.
 Para construir e iniciar somente a API, execute pela raiz:
 
 ```powershell
-pnpm infra:up api
+pnpm infra:api
 ```
 
 A API atende na porta `API_PORT` (8000 por padrão) e oferece o Swagger em
@@ -190,3 +306,25 @@ configura e o inicia.
 
 Worker, broker e serviços de IA devem ser adicionados aqui quando suas
 implementações estiverem prontas.
+
+## Acesso à conta pelo web app
+
+Com a API em execução, abra `/login`, `/cadastro` ou `/redefinir-senha` no web app.
+O servidor Next.js usa `WEB_AUTH_API_URL` em `infra/.env` se definida.
+Com `pnpm dev`, a origem padrão é `http://localhost:API_PORT`. No Compose, a
+origem padrão é `http://api:8000` e o modo local precisa incluir `api` em
+`DJANGO_ALLOWED_HOSTS`.
+
+Configure o SMTP e defina `DJANGO_PASSWORD_RESET_ORIGIN` com a origem da API
+acessível pelo navegador, por exemplo `http://localhost:8000` no Compose local.
+Em uma publicação, defina a origem HTTPS da API em
+`WEB_AUTH_API_URL` e em `DJANGO_PASSWORD_RESET_ORIGIN`. O cadastro do piloto
+continua por convite.
+
+As solicitações do servidor web podem compartilhar o mesmo limite por IP no
+Django. O proxy deve aplicar os limites por visitante antes de encaminhar o
+tráfego ao web app.
+
+Os testes de navegador do planejador usam `PLANNER_E2E_STORAGE_STATE` com o caminho
+de um estado autenticado do Playwright gerado para a API de teste. Guarde esse
+arquivo fora do repositório, pois contém cookies de sessão.

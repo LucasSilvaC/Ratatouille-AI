@@ -15,13 +15,13 @@ def read_job_answers(*, owner_id, answer_ids, kms, allowed_key_ids):
     rows = list(
         Resposta.objects.filter(usuario_id=owner_id, pk__in=requested)
         .order_by("pk")
-        .values_list("pk", "pergunta_id", "resposta")
+        .values_list("pk", "pergunta_id", "resposta", "formato")
     )
     if len(rows) != len(requested):
         raise PermissionError("Uma ou mais respostas estão fora do escopo da tarefa.")
 
     answers = {}
-    for answer_id, question_id, value in rows:
+    for answer_id, question_id, value, answer_format in rows:
         envelope = json.loads(value)
         key_id = envelope["kid"]
         if envelope["v"] != 1 or key_id not in allowed_key_ids:
@@ -36,5 +36,10 @@ def read_job_answers(*, owner_id, answer_ids, kms, allowed_key_ids):
             base64.b64decode(envelope["data"], validate=True),
             response_context(key_id, answer_id, owner_id, question_id),
         )
-        answers[answer_id] = {"pergunta": question_id, "resposta": plaintext.decode("utf-8")}
+        decoded = plaintext.decode("utf-8")
+        if answer_format == "json-v1":
+            decoded = json.loads(decoded)
+        elif answer_format != "texto-v1":
+            raise ValueError("Formato de resposta não permitido.")
+        answers[answer_id] = {"pergunta": question_id, "resposta": decoded}
     return answers

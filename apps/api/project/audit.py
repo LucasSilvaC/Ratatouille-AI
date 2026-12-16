@@ -24,6 +24,7 @@ _ACCOUNT_AND_ANSWER_EVENTS = {
     ("usuario-detail", "DELETE"): "account.delete",
     ("resposta-list", "GET"): "answer.list",
     ("resposta-list", "POST"): "answer.create",
+    ("cadastro", "POST"): "answer.create",
     ("resposta-detail", "GET"): "answer.read",
     ("resposta-detail", "PUT"): "answer.update",
     ("resposta-detail", "PATCH"): "answer.update",

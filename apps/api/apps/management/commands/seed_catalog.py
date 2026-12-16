@@ -12,6 +12,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        call_command("seed_questionnaire", stdout=self.stdout, verbosity=options["verbosity"])
         # Permite leituras, mas impede outra carga ou escrita entre a checagem e o seed.
         with connection.cursor() as cursor:
             cursor.execute(

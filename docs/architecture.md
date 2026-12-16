@@ -2,18 +2,17 @@
 
 ## Estado atual e destino
 
-O monorepo contém o web-app Next.js funcional em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo e questionários. `packages/agents` inclui a Nutripédia RAG para uso por linha de comando, e `packages/recommendation` contém módulos iniciais de restrições, planejamento e avaliação. Esses módulos Python ainda não estão integrados ao web-app. A API FastAPI, o worker, a rede neural e a integração de IA ao produto permanecem planejados; não há validação clínica.
+O monorepo contém o web-app Next.js em `apps/web` e a API Django REST em `apps/api`, que atende contas, catálogo, questionários e sessões do Planejador. `packages/agents/agent-planejador` implementa o motor determinístico, suas ferramentas nutricionais, ML clássico e conversa LLM opcional. O Django importa o pacote diretamente, fornece o catálogo PostgreSQL e persiste as sessões cifradas. `packages/agents/agent-guardiao` reúne análise do cadastro, políticas e Nutripédia opcional. Os protótipos removidos permanecem no arquivo histórico da migração. O catálogo CSV acompanha o pacote para uso local; o transporte Django usa o banco provisionado. O web-app integra perfil, dias, análise canônica e preferências estruturadas pelo gateway Django; conversa na interface e worker continuam futuros. Não há validação clínica.
 
 ```text
 apps/
   web/          Next.js, interface e backend do produto
-  api/          Django REST Framework, contas, catálogo e questionários
-  ai-api/       Futuro FastAPI
+  api/          Django REST Framework, contas, catálogo, questionário e Planejador
   ai-worker/    Futuros jobs assíncronos
 packages/
-  agents/       NutriGuard, Chef Regional, workflows, ferramentas e LLM
-  recommendation/  Filtros, políticas, ranking e validação alimentar
-  neural/       Features, treinamento, inferência e avaliação
+  agents/
+    agent-planejador/  Planejador, ferramentas, estado, memória e CLI
+    agent-guardiao/    Guardião, políticas, fichas e Nutripédia RAG opcional
   ai-client/    Futuro cliente TypeScript gerado
 contracts/      Futuro OpenAPI exportado e contratos de eventos
 infra/          Inicialização, Compose, Dockerfiles, ambiente local e bootstrap
@@ -43,28 +42,88 @@ flowchart TD
     Web --> ProductDB[(Dados do produto)]
     Client[Cliente da API] --> Django[API Django]
     Django --> DjangoDB[(Banco da API Django)]
-    Web -. HTTP autenticado .-> API[Futura API Python]
-    API -. importa .-> Agents[agents]
-    API -. importa .-> Recommendation[recommendation]
-    Agents -. ferramentas .-> Recommendation
-    Recommendation -. porta de afinidade .-> Neural[neural]
-    API -. publica jobs .-> Queue[Futura fila]
+    Web -->|Planejamento HTTP autenticado| Django
+    Django --> Agents[Planejador Python]
+    Agents --> Tools[Ferramentas nutricionais e ML local]
+    Django --> LLM[Conversa LLM Python]
+    LLM --> Agents
+    Tools -. futura porta de afinidade .-> Neural[neural]
+    Django -. publica jobs .-> Queue[Futura fila]
     Queue -. consome .-> Worker[Futuro worker]
     Worker -. importa .-> Agents
-    Worker -. importa .-> Recommendation
-    API -.-> AIDB[(Futuros dados de IA)]
-    Worker -.-> AIDB
+    Django --> Sessions[(Sessões cifradas no banco Django)]
+    Worker -.-> AIDB[(Futuros dados de IA)]
 ```
 
-Linhas pontilhadas representam integrações ainda não implementadas. Aplicações se
+Linhas contínuas entre pacotes representam dependências implementadas; linhas
+pontilhadas representam integrações futuras. A implementação canônica fica em
+`ratatouille_agents.agents.planejador`, mapeado pelo setuptools diretamente para
+`packages/agents/agent-planejador/`, sem a árvore intermediária `src/`.
+Nessa raiz, `agent.py` coordena ferramentas;
+`executor.py` valida chamadas por um registro fechado de JSON Schemas; `state.py`
+mantém cache/opções da sessão e `memory.py` exporta/restaura preferências LinUCB.
+`models/`, `prompts/` e `conversa.py` implementam a integração LLM dentro do
+pacote Python. A conversa usa o `ExecutorPlanejador` diretamente, preservando o
+motor independente do SDK e do framework HTTP. O transporte fica em
+`apps/api/apps/planning/`, usando DRF. O perfil aceita idade
+a partir de 18 e PAL contínuo, usando Anjos por padrão quando PAL é informado.
+O perfil define três ou cinco refeições (padrão cinco), com lanches separados.
+O cadastro Django traduz seus nomes para o contrato do pacote e recusa outras
+combinações. A calculadora, a montagem e a avaliação usam as mesmas metas de
+gordura, carboidrato, ferro e B12. Snapshots novos registram a programação;
+snapshots anteriores continuam com quatro refeições. Catálogos anteriores podem
+omitir ferro/B12, tratados como zero até atualização dos dados pelo responsável.
+Uma instância pertence a uma pessoa/sessão e não oferece execução concorrente.
+`sessao.py` exporta/restaura snapshots JSON versionados. O Django armazena o
+conteúdo cifrado, vinculado ao titular autenticado, com versão para detectar
+conflitos entre processos e expiração após 24 horas. O snapshot inclui o catálogo
+da criação; mudanças de catálogo ou de restrições requerem nova sessão. Chamadas
+ao modelo ocorrem fora de transações de banco. Uma atualização atômica compara a
+versão ao salvar; concorrentes podem consumir provedor antes de receber `409`.
+O histórico, as opções e as confirmações pertencem à
+sessão; o estado LinUCB sozinho não restaura uma sessão completa.
+`ClientePlanejador` oferece pedidos JSON validados e envelope de resultado v1;
+o guia do pacote descreve os dados por operação. Na conversa, `dialogo/` mantém
+confirmações externas à LLM, histórico limitado e resultados canônicos com avisos.
+Escolhas, trocas e mudança de dia propostas pelo modelo só são executadas após
+`confirmar(id)` pelo consumidor. O executor determinístico permanece disponível
+para consumidores confiáveis, sem depender da conversa.
+O namespace `ratatouille_agents_example` não é importado pelo agente principal.
+
+O cadastro Django usa `guardiao_api.analisar_cadastro` e o adaptador interno
+`integracao.entrada_planejador_do_guardiao` para produzir o contrato canônico do
+Planejador. Aprovação e fichas são carregadas no servidor. RAG e extração são
+opt-in; consultas usam categoria e declaração, sem nome, medidas ou cadastro
+completo. Fontes e IDs válidos não autorizam regras de saúde novas. Somente
+políticas aprovadas no servidor permitem executá-las. As fichas históricas
+continuam sem revisão nutricional. Consulte a [matriz](migration-guardiao.md).
+
+Exclusões valem na montagem, avaliação e substituição. Faixas obrigatórias são
+intersectadas e verificadas após ajustar porções, sem relaxamento. Evitar alimento
+é um veto; ver menos é uma penalidade limitada. Mudar preferências invalida opções
+e confirmações anteriores e fica registrado no snapshot. Snapshots novos vinculam
+o perfil por hash; legados sem vínculo invalidam opções ao restaurar. Alterar
+restrições do perfil Django invalida sessões e impede operar dias antigos. Trava
+por titular e versões protegem gravações contra alterações de perfil concorrentes.
+
+Aplicações se
 comunicam por HTTP ou fila. Pacotes Python são dependências instaláveis explícitas;
 TypeScript não importa arquivos Python. API e worker conectam as implementações às
-interfaces dos pacotes. `neural` não depende de `agents`, FastAPI ou Next.js.
+interfaces dos pacotes. Um futuro pacote neural será independente de `agents`, Django e Next.js.
 
-No web-app, criar futuramente `AiGateway` em `application/ports` e o adaptador HTTP
-em `infrastructure/ai`. Consumir o cliente TypeScript somente no backend. Manter
-segredos dos provedores no Python. Autenticação entre serviços deve propagar uma
-identidade verificada e cada consulta deve autorizar o acesso ao recurso.
+A API de planejamento recebe um perfil explícito validado. Ela não possui
+credencial para decifrar respostas do questionário e não sincroniza o cadastro
+automaticamente. Os snapshots de planejamento usam cifragem autenticada com chave
+derivada de `DJANGO_SECRET_KEY`, separada do envelope KMS do questionário.
+Preservar a chave mantém as sessões recuperáveis; trocar a chave invalida a leitura.
+A conversa HTTP exige opt-in e chave OpenAI somente no servidor.
+
+No web-app, `PlanningGateway` em `application/ports` e `django-planning-gateway`
+em `infrastructure/services` conectam as Server Actions à API autenticada. O serviço
+consulta a sessão ativa e sua versão antes de preferências estruturadas. O frontend
+exibe a análise persistida do Guardião, sem autorizar regras de saúde. JWT e renovação
+permanecem no servidor Next.js; chaves dos provedores permanecem no Python. Cada
+consulta Django autoriza o titular. Veja [a integração frontend](frontend-planning.md).
 
 ## Fluxos previstos
 
@@ -74,7 +133,7 @@ identidade verificada e cada consulta deve autorizar o acesso ao recurso.
 3. O ranking usa preferências, diversidade e afinidade neural quando disponível.
 4. O Chef Regional propõe um plano com IDs de catálogo e porções estruturadas.
 5. A validação em código verifica ingredientes e totais antes da persistência.
-6. O NutriGuard pode auxiliar e explicar; sua resposta não substitui políticas.
+6. O Guardião pode auxiliar e explicar; sua resposta não substitui políticas.
 7. O web-app consulta execuções demoradas por ID; streaming pode ser adicionado.
 
 Na troca de um item, preservar os demais itens e revalidar refeição e totais
@@ -103,9 +162,11 @@ Minimizar dados pessoais enviados aos modelos e evitar registrá-los em logs.
 
 ## Ferramentas e contratos futuros
 
-pnpm administra o workspace TypeScript. Quando houver código Python, criar projetos
-com `pyproject.toml` e configurar uv com lockfile; não há configuração Python fictícia
-nesta etapa. O modelo pode ter ambiente próprio se as dependências forem incompatíveis.
+pnpm administra o workspace TypeScript. `packages/agents/agent-planejador` possui
+`pyproject.toml` e `uv.lock`; `packages/agents/agent-guardiao` possui seu próprio
+`pyproject.toml`. A imagem Django instala ambos como dependências Python locais,
+incluindo o extra LLM. Ambientes locais da API devem instalar os mesmos pacotes;
+não há dependência de `packages/recommendation`.
 
 Os schemas da API serão a origem do OpenAPI em `contracts/`, do qual será gerado o
 cliente em `packages/ai-client`. A CI deverá detectar divergências. Fila e worker

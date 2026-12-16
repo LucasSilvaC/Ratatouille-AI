@@ -17,7 +17,7 @@ export function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "bg-card focus-visible:ring-ring flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--border-control)] px-3 py-2 text-left text-base outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+        "bg-card focus-visible:ring-ring disabled:border-disabled disabled:bg-disabled disabled:text-disabled-foreground flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--border-control)] px-3 py-2 text-left text-base outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed aria-invalid:border-[var(--danger)]",
         className,
       )}
       {...props}
@@ -39,7 +39,7 @@ export function SelectContent({
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
         className={cn(
-          "bg-card text-foreground relative z-[100] max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border shadow-lg",
+          "bg-popover text-popover-foreground relative z-[100] max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border shadow-[var(--shadow-panel)]",
           className,
         )}
         position={position}
@@ -65,7 +65,7 @@ export function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        "focus:bg-muted relative flex min-h-11 cursor-default items-center rounded-lg py-2 pr-9 pl-3 text-sm outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "focus:bg-herb-soft focus:text-herb data-[state=checked]:bg-herb-soft data-[state=checked]:text-herb data-[disabled]:text-disabled-foreground relative flex min-h-11 cursor-default items-center rounded-lg py-2 pr-9 pl-3 text-sm outline-none data-[disabled]:pointer-events-none",
         className,
       )}
       {...props}

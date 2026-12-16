@@ -1,10 +1,14 @@
 # Frontend demonstrativo do RatatouilleAI
 
+Este documento descreve a experiência histórica em `features/planner`. As rotas
+atuais `/` e `/formulario` usam `features/planning`, com persistência e análise do
+Django. Os cenários, telas e dados em memória abaixo não descrevem essas rotas.
+Veja [o fluxo integrado atual](frontend-planning.md) para execução e contratos.
+
 ## Abrir
 
 Na raiz, execute `pnpm install` se necessário e `pnpm dev`. Abra
-`http://localhost:3000`. A rota `/componentes` mostra os componentes reais do
-produto. Não é necessário configurar banco, credenciais ou backend.
+`http://localhost:3000`. Não é necessário configurar banco, credenciais ou backend.
 
 O loading compartilhado usa a logo SVG e animações CSS nas cores da marca.
 `LoadingIndicator` e `BrandLoader` são usados nos carregamentos, nas aprovações e

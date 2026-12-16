@@ -8,6 +8,7 @@
     "pnpm": ">=11.10.0"
   },
   "scripts": {
+    "montador:conversa": "node infra/scripts/with-env.mjs python -m ratatouille_agents.agents.planejador.cli_conversa",
     "dev": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web dev",
     "build": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web build",
     "start": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web start",
@@ -26,6 +27,8 @@
     "db:studio": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web db:studio",
     "db:seed": "node infra/scripts/with-env.mjs pnpm --filter @ratatouille/web db:seed",
     "infra:up": "node infra/scripts/compose.mjs up",
+    "infra:api": "node infra/scripts/compose.mjs up api",
+    "infra:web": "node infra/scripts/compose.mjs up app",
     "infra:db": "node infra/scripts/compose.mjs db",
     "infra:down": "node infra/scripts/compose.mjs down",
     "infra:down:volumes": "node infra/scripts/compose.mjs down:volumes",
@@ -40,8 +43,8 @@
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "husky": "9.1.7",
-    "lint-staged": "17.7.0",
-    "prettier": "3.10.2",
+    "lint-staged": "17.6.3",
+    "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "0.8.1"
   },
   "lint-staged": {

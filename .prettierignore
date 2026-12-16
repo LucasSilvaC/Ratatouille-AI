@@ -8,3 +8,14 @@ apps/web/drizzle
 apps/api/env
 apps/api/apps/templates
 infra/database/seed.json
+# Corpus e referências migrados: conservar os bytes e a formatação da origem.
+packages/agents/agent-guardiao/data/
+packages/agents/agent-guardiao/docs/
+packages/agents/agent-guardiao/evals/
+packages/agents/agent-guardiao/tests/dados/
+packages/agents/agent-guardiao/tests/fixtures/
+# Relatórios determinísticos gerados pela auditoria de migração.
+docs/migration-guardiao/*.json
+# Pacote gerado a partir de apresentacao/fonte.
+apresentacao/assets/ratinhos.js
+apresentacao/assets/cozinha-dados.js

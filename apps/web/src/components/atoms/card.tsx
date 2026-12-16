@@ -6,7 +6,10 @@ type ICardProps = React.HTMLAttributes<HTMLDivElement>;
 export function Card({ className, ...properties }: ICardProps): React.ReactElement {
   return (
     <div
-      className={cn("bg-card text-card-foreground rounded-2xl border shadow-sm", className)}
+      className={cn(
+        "bg-card text-card-foreground rounded-2xl shadow-[var(--shadow-card)]",
+        className,
+      )}
       {...properties}
     />
   );
@@ -19,7 +22,10 @@ export function CardContent({ className, ...properties }: ICardProps): React.Rea
 }
 export function CardTitle({ className, ...properties }: ICardProps): React.ReactElement {
   return (
-    <h2 className={cn("leading-none font-semibold tracking-tight", className)} {...properties} />
+    <h2
+      className={cn("font-heading text-2xl leading-tight font-semibold tracking-tight", className)}
+      {...properties}
+    />
   );
 }
 export function CardDescription({ className, ...properties }: ICardProps): React.ReactElement {

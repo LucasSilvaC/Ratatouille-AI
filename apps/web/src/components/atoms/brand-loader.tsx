@@ -3,9 +3,18 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /** Decorative mark. Its parent owns the accessible loading message. */
-export function BrandLoader({ compact = false }: { compact?: boolean }) {
+export function BrandLoader({
+  compact = false,
+  className,
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
   return (
-    <span className={cn("brand-loader", compact && "brand-loader--compact")} aria-hidden="true">
+    <span
+      className={cn("brand-loader", compact && "brand-loader--compact", className)}
+      aria-hidden="true"
+    >
       <span className="brand-loader__halo" />
       <span className="brand-loader__orbit" />
       <span className="brand-loader__dot brand-loader__dot--herb" />

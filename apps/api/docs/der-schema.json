@@ -1,0 +1,871 @@
+{
+  "columns": [
+    ["alimento", "codigo", "character varying", 6, "NO"],
+    ["alimento", "descricao", "text", null, "NO"],
+    ["alimento", "classe_id", "integer", null, "NO"],
+    ["alimento_classificacao", "alimento_id", "character varying", 6, "NO"],
+    ["alimento_classificacao", "grupo_tbca", "text", null, "NO"],
+    ["alimento_classificacao", "nova", "smallint", null, "NO"],
+    ["alimento_classificacao", "nutriscore", "character varying", 1, "NO"],
+    ["alimento_classificacao", "id_base", "text", null, "NO"],
+    ["alimento_classificacao", "marcacoes", "jsonb", null, "NO"],
+    ["alimento_nutrientes", "id", "integer", null, "NO"],
+    ["alimento_nutrientes", "valor_numerico", "double precision", null, "YES"],
+    ["alimento_nutrientes", "alimento_codigo", "character varying", 6, "NO"],
+    ["alimento_nutrientes", "nutriente_id", "integer", null, "NO"],
+    ["auth_group", "id", "integer", null, "NO"],
+    ["auth_group", "name", "character varying", 150, "NO"],
+    ["auth_group_permissions", "id", "bigint", null, "NO"],
+    ["auth_group_permissions", "group_id", "integer", null, "NO"],
+    ["auth_group_permissions", "permission_id", "integer", null, "NO"],
+    ["auth_permission", "id", "integer", null, "NO"],
+    ["auth_permission", "name", "character varying", 255, "NO"],
+    ["auth_permission", "content_type_id", "integer", null, "NO"],
+    ["auth_permission", "codename", "character varying", 100, "NO"],
+    ["auth_user", "password", "character varying", 128, "NO"],
+    ["auth_user", "last_login", "timestamp with time zone", null, "YES"],
+    ["auth_user", "is_superuser", "boolean", null, "NO"],
+    ["auth_user", "username", "character varying", 150, "NO"],
+    ["auth_user", "first_name", "character varying", 150, "NO"],
+    ["auth_user", "last_name", "character varying", 150, "NO"],
+    ["auth_user", "email", "character varying", 254, "NO"],
+    ["auth_user", "is_staff", "boolean", null, "NO"],
+    ["auth_user", "is_active", "boolean", null, "NO"],
+    ["auth_user", "date_joined", "timestamp with time zone", null, "NO"],
+    ["auth_user", "id", "integer", null, "NO"],
+    ["auth_user", "nome", "text", null, "NO"],
+    ["auth_user", "idade", "integer", null, "YES"],
+    ["auth_user", "genero", "text", null, "YES"],
+    ["auth_user", "peso", "double precision", null, "YES"],
+    ["auth_user", "altura", "double precision", null, "YES"],
+    ["auth_user", "disposicao", "double precision", null, "YES"],
+    ["auth_user", "email_confirmado", "character varying", 254, "NO"],
+    ["auth_user_groups", "id", "bigint", null, "NO"],
+    ["auth_user_groups", "user_id", "integer", null, "NO"],
+    ["auth_user_groups", "group_id", "integer", null, "NO"],
+    ["auth_user_user_permissions", "id", "bigint", null, "NO"],
+    ["auth_user_user_permissions", "user_id", "integer", null, "NO"],
+    ["auth_user_user_permissions", "permission_id", "integer", null, "NO"],
+    ["classes", "id", "integer", null, "NO"],
+    ["classes", "nome", "text", null, "NO"],
+    ["despensa_planejador", "id", "bigint", null, "NO"],
+    ["despensa_planejador", "regiao", "character varying", 32, "NO"],
+    ["despensa_planejador", "refeicao", "character varying", 32, "NO"],
+    ["despensa_planejador", "grupo", "character varying", 32, "NO"],
+    ["despensa_planejador", "camada", "character varying", 16, "NO"],
+    ["despensa_planejador", "vezes", "integer", null, "NO"],
+    ["despensa_planejador", "porcao_g", "double precision", null, "NO"],
+    ["despensa_planejador", "rank", "integer", null, "YES"],
+    ["despensa_planejador", "alimento_id", "character varying", 6, "NO"],
+    ["django_admin_log", "id", "integer", null, "NO"],
+    ["django_admin_log", "action_time", "timestamp with time zone", null, "NO"],
+    ["django_admin_log", "object_id", "text", null, "YES"],
+    ["django_admin_log", "object_repr", "character varying", 200, "NO"],
+    ["django_admin_log", "action_flag", "smallint", null, "NO"],
+    ["django_admin_log", "change_message", "text", null, "NO"],
+    ["django_admin_log", "content_type_id", "integer", null, "YES"],
+    ["django_admin_log", "user_id", "integer", null, "NO"],
+    ["django_content_type", "id", "integer", null, "NO"],
+    ["django_content_type", "app_label", "character varying", 100, "NO"],
+    ["django_content_type", "model", "character varying", 100, "NO"],
+    ["django_migrations", "id", "bigint", null, "NO"],
+    ["django_migrations", "app", "character varying", 255, "NO"],
+    ["django_migrations", "name", "character varying", 255, "NO"],
+    ["django_migrations", "applied", "timestamp with time zone", null, "NO"],
+    ["django_session", "session_key", "character varying", 40, "NO"],
+    ["django_session", "session_data", "text", null, "NO"],
+    ["django_session", "expire_date", "timestamp with time zone", null, "NO"],
+    ["nutriente", "id", "integer", null, "NO"],
+    ["nutriente", "componente", "text", null, "NO"],
+    ["nutriente", "unidade", "text", null, "NO"],
+    ["perguntas", "id", "text", null, "NO"],
+    ["perguntas", "pergunta", "text", null, "NO"],
+    ["perguntas", "aceita_texto_livre", "boolean", null, "NO"],
+    ["perguntas", "opcoes", "jsonb", null, "NO"],
+    ["perguntas", "casas_decimais", "smallint", null, "YES"],
+    ["perguntas", "codigo", "character varying", 100, "YES"],
+    ["perguntas", "escolhas_maximas", "smallint", null, "YES"],
+    ["perguntas", "escolhas_minimas", "smallint", null, "NO"],
+    ["perguntas", "grupo", "character varying", 40, "NO"],
+    ["perguntas", "numero_maximo", "double precision", null, "YES"],
+    ["perguntas", "numero_minimo", "double precision", null, "YES"],
+    ["perguntas", "obrigatoria", "boolean", null, "NO"],
+    ["perguntas", "ordem", "smallint", null, "NO"],
+    ["perguntas", "texto_maximo", "smallint", null, "NO"],
+    ["perguntas", "texto_minimo", "smallint", null, "NO"],
+    ["perguntas", "tipo", "character varying", 20, "NO"],
+    ["perguntas", "unidade", "character varying", 20, "NO"],
+    ["perguntas", "valor_padrao", "jsonb", null, "YES"],
+    ["planejador_perfis", "id", "uuid", null, "NO"],
+    ["planejador_perfis", "versao", "integer", null, "NO"],
+    ["planejador_perfis", "restricoes_versao", "integer", null, "NO"],
+    ["planejador_perfis", "status_guardiao", "character varying", 16, "NO"],
+    ["planejador_perfis", "conteudo_cifrado", "text", null, "NO"],
+    ["planejador_perfis", "criado_em", "timestamp with time zone", null, "NO"],
+    ["planejador_perfis", "atualizado_em", "timestamp with time zone", null, "NO"],
+    ["planejador_perfis", "sessao_ativa_id", "uuid", null, "YES"],
+    ["planejador_perfis", "usuario_id", "integer", null, "NO"],
+    ["planejador_sessoes", "id", "uuid", null, "NO"],
+    ["planejador_sessoes", "versao", "integer", null, "NO"],
+    ["planejador_sessoes", "conteudo_cifrado", "text", null, "NO"],
+    ["planejador_sessoes", "criada_em", "timestamp with time zone", null, "NO"],
+    ["planejador_sessoes", "expira_em", "timestamp with time zone", null, "NO"],
+    ["planejador_sessoes", "usuario_id", "integer", null, "NO"],
+    ["planejamentos_diarios", "id", "uuid", null, "NO"],
+    ["planejamentos_diarios", "data", "date", null, "NO"],
+    ["planejamentos_diarios", "versao", "integer", null, "NO"],
+    ["planejamentos_diarios", "perfil_versao", "integer", null, "NO"],
+    ["planejamentos_diarios", "regiao", "character varying", 32, "NO"],
+    ["planejamentos_diarios", "energia_dia_kcal", "double precision", null, "NO"],
+    ["planejamentos_diarios", "metodo_energia", "character varying", 16, "NO"],
+    ["planejamentos_diarios", "conteudo_cifrado", "text", null, "NO"],
+    ["planejamentos_diarios", "criado_em", "timestamp with time zone", null, "NO"],
+    ["planejamentos_diarios", "atualizado_em", "timestamp with time zone", null, "NO"],
+    ["planejamentos_diarios", "usuario_id", "integer", null, "NO"],
+    ["respostas", "id", "text", null, "NO"],
+    ["respostas", "resposta", "text", null, "NO"],
+    ["respostas", "pergunta_id", "text", null, "NO"],
+    ["respostas", "usuario_id", "integer", null, "NO"],
+    ["respostas", "criada_em", "timestamp with time zone", null, "NO"],
+    ["respostas", "formato", "character varying", 12, "NO"],
+    ["token_blacklist_blacklistedtoken", "id", "bigint", null, "NO"],
+    ["token_blacklist_blacklistedtoken", "blacklisted_at", "timestamp with time zone", null, "NO"],
+    ["token_blacklist_blacklistedtoken", "token_id", "bigint", null, "NO"],
+    ["token_blacklist_outstandingtoken", "id", "bigint", null, "NO"],
+    ["token_blacklist_outstandingtoken", "token", "text", null, "NO"],
+    ["token_blacklist_outstandingtoken", "created_at", "timestamp with time zone", null, "YES"],
+    ["token_blacklist_outstandingtoken", "expires_at", "timestamp with time zone", null, "NO"],
+    ["token_blacklist_outstandingtoken", "user_id", "integer", null, "YES"],
+    ["token_blacklist_outstandingtoken", "jti", "character varying", 255, "NO"]
+  ],
+  "constraints": [
+    [
+      "alimento",
+      "FOREIGN KEY",
+      "classe_id",
+      "classes",
+      "id",
+      "alimento_classe_id_5009ef6c_fk_classes_id"
+    ],
+    ["alimento", "PRIMARY KEY", "codigo", "alimento", "codigo", "alimento_pkey"],
+    [
+      "alimento_classificacao",
+      "FOREIGN KEY",
+      "alimento_id",
+      "alimento",
+      "codigo",
+      "alimento_classificacao_alimento_id_72e7d83a_fk_alimento_codigo"
+    ],
+    [
+      "alimento_classificacao",
+      "PRIMARY KEY",
+      "alimento_id",
+      "alimento_classificacao",
+      "alimento_id",
+      "alimento_classificacao_pkey"
+    ],
+    [
+      "alimento_nutrientes",
+      "FOREIGN KEY",
+      "alimento_codigo",
+      "alimento",
+      "codigo",
+      "alimento_nutrientes_alimento_codigo_2f4ad864_fk_alimento_codigo"
+    ],
+    [
+      "alimento_nutrientes",
+      "FOREIGN KEY",
+      "nutriente_id",
+      "nutriente",
+      "id",
+      "alimento_nutrientes_nutriente_id_08ab1ec3_fk_nutriente_id"
+    ],
+    [
+      "alimento_nutrientes",
+      "PRIMARY KEY",
+      "id",
+      "alimento_nutrientes",
+      "id",
+      "alimento_nutrientes_pkey"
+    ],
+    ["auth_group", "UNIQUE", "name", "auth_group", "name", "auth_group_name_key"],
+    ["auth_group", "PRIMARY KEY", "id", "auth_group", "id", "auth_group_pkey"],
+    [
+      "auth_group_permissions",
+      "FOREIGN KEY",
+      "permission_id",
+      "auth_permission",
+      "id",
+      "auth_group_permissio_permission_id_84c5c92e_fk_auth_perm"
+    ],
+    [
+      "auth_group_permissions",
+      "FOREIGN KEY",
+      "group_id",
+      "auth_group",
+      "id",
+      "auth_group_permissions_group_id_b120cbf9_fk_auth_group_id"
+    ],
+    [
+      "auth_group_permissions",
+      "UNIQUE",
+      "group_id",
+      "auth_group_permissions",
+      "group_id",
+      "auth_group_permissions_group_id_permission_id_0cd325b0_uniq"
+    ],
+    [
+      "auth_group_permissions",
+      "UNIQUE",
+      "group_id",
+      "auth_group_permissions",
+      "permission_id",
+      "auth_group_permissions_group_id_permission_id_0cd325b0_uniq"
+    ],
+    [
+      "auth_group_permissions",
+      "UNIQUE",
+      "permission_id",
+      "auth_group_permissions",
+      "permission_id",
+      "auth_group_permissions_group_id_permission_id_0cd325b0_uniq"
+    ],
+    [
+      "auth_group_permissions",
+      "UNIQUE",
+      "permission_id",
+      "auth_group_permissions",
+      "group_id",
+      "auth_group_permissions_group_id_permission_id_0cd325b0_uniq"
+    ],
+    [
+      "auth_group_permissions",
+      "PRIMARY KEY",
+      "id",
+      "auth_group_permissions",
+      "id",
+      "auth_group_permissions_pkey"
+    ],
+    [
+      "auth_permission",
+      "FOREIGN KEY",
+      "content_type_id",
+      "django_content_type",
+      "id",
+      "auth_permission_content_type_id_2f476e4b_fk_django_co"
+    ],
+    [
+      "auth_permission",
+      "UNIQUE",
+      "content_type_id",
+      "auth_permission",
+      "codename",
+      "auth_permission_content_type_id_codename_01ab375a_uniq"
+    ],
+    [
+      "auth_permission",
+      "UNIQUE",
+      "content_type_id",
+      "auth_permission",
+      "content_type_id",
+      "auth_permission_content_type_id_codename_01ab375a_uniq"
+    ],
+    [
+      "auth_permission",
+      "UNIQUE",
+      "codename",
+      "auth_permission",
+      "content_type_id",
+      "auth_permission_content_type_id_codename_01ab375a_uniq"
+    ],
+    [
+      "auth_permission",
+      "UNIQUE",
+      "codename",
+      "auth_permission",
+      "codename",
+      "auth_permission_content_type_id_codename_01ab375a_uniq"
+    ],
+    ["auth_permission", "PRIMARY KEY", "id", "auth_permission", "id", "auth_permission_pkey"],
+    ["auth_user", "PRIMARY KEY", "id", "auth_user", "id", "auth_user_pkey"],
+    ["auth_user", "UNIQUE", "username", "auth_user", "username", "auth_user_username_key"],
+    [
+      "auth_user_groups",
+      "FOREIGN KEY",
+      "group_id",
+      "auth_group",
+      "id",
+      "auth_user_groups_group_id_97559544_fk_auth_group_id"
+    ],
+    ["auth_user_groups", "PRIMARY KEY", "id", "auth_user_groups", "id", "auth_user_groups_pkey"],
+    [
+      "auth_user_groups",
+      "FOREIGN KEY",
+      "user_id",
+      "auth_user",
+      "id",
+      "auth_user_groups_user_id_6a12ed8b_fk_auth_user_id"
+    ],
+    [
+      "auth_user_groups",
+      "UNIQUE",
+      "user_id",
+      "auth_user_groups",
+      "group_id",
+      "auth_user_groups_user_id_group_id_94350c0c_uniq"
+    ],
+    [
+      "auth_user_groups",
+      "UNIQUE",
+      "user_id",
+      "auth_user_groups",
+      "user_id",
+      "auth_user_groups_user_id_group_id_94350c0c_uniq"
+    ],
+    [
+      "auth_user_groups",
+      "UNIQUE",
+      "group_id",
+      "auth_user_groups",
+      "user_id",
+      "auth_user_groups_user_id_group_id_94350c0c_uniq"
+    ],
+    [
+      "auth_user_groups",
+      "UNIQUE",
+      "group_id",
+      "auth_user_groups",
+      "group_id",
+      "auth_user_groups_user_id_group_id_94350c0c_uniq"
+    ],
+    [
+      "auth_user_user_permissions",
+      "FOREIGN KEY",
+      "permission_id",
+      "auth_permission",
+      "id",
+      "auth_user_user_permi_permission_id_1fbb5f2c_fk_auth_perm"
+    ],
+    [
+      "auth_user_user_permissions",
+      "PRIMARY KEY",
+      "id",
+      "auth_user_user_permissions",
+      "id",
+      "auth_user_user_permissions_pkey"
+    ],
+    [
+      "auth_user_user_permissions",
+      "FOREIGN KEY",
+      "user_id",
+      "auth_user",
+      "id",
+      "auth_user_user_permissions_user_id_a95ead1b_fk_auth_user_id"
+    ],
+    [
+      "auth_user_user_permissions",
+      "UNIQUE",
+      "user_id",
+      "auth_user_user_permissions",
+      "permission_id",
+      "auth_user_user_permissions_user_id_permission_id_14a6b632_uniq"
+    ],
+    [
+      "auth_user_user_permissions",
+      "UNIQUE",
+      "user_id",
+      "auth_user_user_permissions",
+      "user_id",
+      "auth_user_user_permissions_user_id_permission_id_14a6b632_uniq"
+    ],
+    [
+      "auth_user_user_permissions",
+      "UNIQUE",
+      "permission_id",
+      "auth_user_user_permissions",
+      "user_id",
+      "auth_user_user_permissions_user_id_permission_id_14a6b632_uniq"
+    ],
+    [
+      "auth_user_user_permissions",
+      "UNIQUE",
+      "permission_id",
+      "auth_user_user_permissions",
+      "permission_id",
+      "auth_user_user_permissions_user_id_permission_id_14a6b632_uniq"
+    ],
+    ["classes", "UNIQUE", "nome", "classes", "nome", "classes_nome_key"],
+    ["classes", "PRIMARY KEY", "id", "classes", "id", "classes_pkey"],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "regiao",
+      "despensa_planejador",
+      "alimento_id",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "regiao",
+      "despensa_planejador",
+      "camada",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "regiao",
+      "despensa_planejador",
+      "grupo",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "regiao",
+      "despensa_planejador",
+      "refeicao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "regiao",
+      "despensa_planejador",
+      "regiao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "refeicao",
+      "despensa_planejador",
+      "alimento_id",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "refeicao",
+      "despensa_planejador",
+      "regiao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "refeicao",
+      "despensa_planejador",
+      "refeicao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "refeicao",
+      "despensa_planejador",
+      "grupo",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "refeicao",
+      "despensa_planejador",
+      "camada",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "grupo",
+      "despensa_planejador",
+      "alimento_id",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "grupo",
+      "despensa_planejador",
+      "regiao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "grupo",
+      "despensa_planejador",
+      "refeicao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "grupo",
+      "despensa_planejador",
+      "grupo",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "grupo",
+      "despensa_planejador",
+      "camada",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "camada",
+      "despensa_planejador",
+      "camada",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "camada",
+      "despensa_planejador",
+      "regiao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "camada",
+      "despensa_planejador",
+      "refeicao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "camada",
+      "despensa_planejador",
+      "grupo",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "camada",
+      "despensa_planejador",
+      "alimento_id",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "alimento_id",
+      "despensa_planejador",
+      "refeicao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "alimento_id",
+      "despensa_planejador",
+      "grupo",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "alimento_id",
+      "despensa_planejador",
+      "camada",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "alimento_id",
+      "despensa_planejador",
+      "alimento_id",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "UNIQUE",
+      "alimento_id",
+      "despensa_planejador",
+      "regiao",
+      "despensa_contexto_alimento_unico"
+    ],
+    [
+      "despensa_planejador",
+      "FOREIGN KEY",
+      "alimento_id",
+      "alimento_classificacao",
+      "alimento_id",
+      "despensa_planejador_alimento_id_a8cb3526_fk_alimento_"
+    ],
+    [
+      "despensa_planejador",
+      "PRIMARY KEY",
+      "id",
+      "despensa_planejador",
+      "id",
+      "despensa_planejador_pkey"
+    ],
+    [
+      "django_admin_log",
+      "FOREIGN KEY",
+      "content_type_id",
+      "django_content_type",
+      "id",
+      "django_admin_log_content_type_id_c4bce8eb_fk_django_co"
+    ],
+    ["django_admin_log", "PRIMARY KEY", "id", "django_admin_log", "id", "django_admin_log_pkey"],
+    [
+      "django_admin_log",
+      "FOREIGN KEY",
+      "user_id",
+      "auth_user",
+      "id",
+      "django_admin_log_user_id_c564eba6_fk_auth_user_id"
+    ],
+    [
+      "django_content_type",
+      "UNIQUE",
+      "app_label",
+      "django_content_type",
+      "app_label",
+      "django_content_type_app_label_model_76bd3d3b_uniq"
+    ],
+    [
+      "django_content_type",
+      "UNIQUE",
+      "app_label",
+      "django_content_type",
+      "model",
+      "django_content_type_app_label_model_76bd3d3b_uniq"
+    ],
+    [
+      "django_content_type",
+      "UNIQUE",
+      "model",
+      "django_content_type",
+      "model",
+      "django_content_type_app_label_model_76bd3d3b_uniq"
+    ],
+    [
+      "django_content_type",
+      "UNIQUE",
+      "model",
+      "django_content_type",
+      "app_label",
+      "django_content_type_app_label_model_76bd3d3b_uniq"
+    ],
+    [
+      "django_content_type",
+      "PRIMARY KEY",
+      "id",
+      "django_content_type",
+      "id",
+      "django_content_type_pkey"
+    ],
+    ["django_migrations", "PRIMARY KEY", "id", "django_migrations", "id", "django_migrations_pkey"],
+    [
+      "django_session",
+      "PRIMARY KEY",
+      "session_key",
+      "django_session",
+      "session_key",
+      "django_session_pkey"
+    ],
+    [
+      "nutriente",
+      "UNIQUE",
+      "componente",
+      "nutriente",
+      "componente",
+      "nutriente_componente_unidade_cc174529_uniq"
+    ],
+    [
+      "nutriente",
+      "UNIQUE",
+      "componente",
+      "nutriente",
+      "unidade",
+      "nutriente_componente_unidade_cc174529_uniq"
+    ],
+    [
+      "nutriente",
+      "UNIQUE",
+      "unidade",
+      "nutriente",
+      "componente",
+      "nutriente_componente_unidade_cc174529_uniq"
+    ],
+    [
+      "nutriente",
+      "UNIQUE",
+      "unidade",
+      "nutriente",
+      "unidade",
+      "nutriente_componente_unidade_cc174529_uniq"
+    ],
+    ["nutriente", "PRIMARY KEY", "id", "nutriente", "id", "nutriente_pkey"],
+    ["perguntas", "UNIQUE", "codigo", "perguntas", "codigo", "perguntas_codigo_key"],
+    ["perguntas", "PRIMARY KEY", "id", "perguntas", "id", "perguntas_pkey"],
+    ["planejador_perfis", "PRIMARY KEY", "id", "planejador_perfis", "id", "planejador_perfis_pkey"],
+    [
+      "planejador_perfis",
+      "FOREIGN KEY",
+      "sessao_ativa_id",
+      "planejador_sessoes",
+      "id",
+      "planejador_perfis_sessao_ativa_id_d86c9cdd_fk_planejado"
+    ],
+    [
+      "planejador_perfis",
+      "FOREIGN KEY",
+      "usuario_id",
+      "auth_user",
+      "id",
+      "planejador_perfis_usuario_id_a4365b68_fk_auth_user_id"
+    ],
+    [
+      "planejador_perfis",
+      "UNIQUE",
+      "usuario_id",
+      "planejador_perfis",
+      "usuario_id",
+      "planejador_perfis_usuario_id_key"
+    ],
+    [
+      "planejador_sessoes",
+      "PRIMARY KEY",
+      "id",
+      "planejador_sessoes",
+      "id",
+      "planejador_sessoes_pkey"
+    ],
+    [
+      "planejador_sessoes",
+      "FOREIGN KEY",
+      "usuario_id",
+      "auth_user",
+      "id",
+      "planejador_sessoes_usuario_id_6c8e4da7_fk_auth_user_id"
+    ],
+    [
+      "planejamentos_diarios",
+      "UNIQUE",
+      "usuario_id",
+      "planejamentos_diarios",
+      "data",
+      "planejamento_diario_usuario_data_unico"
+    ],
+    [
+      "planejamentos_diarios",
+      "UNIQUE",
+      "usuario_id",
+      "planejamentos_diarios",
+      "usuario_id",
+      "planejamento_diario_usuario_data_unico"
+    ],
+    [
+      "planejamentos_diarios",
+      "UNIQUE",
+      "data",
+      "planejamentos_diarios",
+      "data",
+      "planejamento_diario_usuario_data_unico"
+    ],
+    [
+      "planejamentos_diarios",
+      "UNIQUE",
+      "data",
+      "planejamentos_diarios",
+      "usuario_id",
+      "planejamento_diario_usuario_data_unico"
+    ],
+    [
+      "planejamentos_diarios",
+      "PRIMARY KEY",
+      "id",
+      "planejamentos_diarios",
+      "id",
+      "planejamentos_diarios_pkey"
+    ],
+    [
+      "planejamentos_diarios",
+      "FOREIGN KEY",
+      "usuario_id",
+      "auth_user",
+      "id",
+      "planejamentos_diarios_usuario_id_f6468698_fk_auth_user_id"
+    ],
+    [
+      "respostas",
+      "FOREIGN KEY",
+      "pergunta_id",
+      "perguntas",
+      "id",
+      "respostas_pergunta_id_cd35f0be_fk_perguntas_id"
+    ],
+    ["respostas", "PRIMARY KEY", "id", "respostas", "id", "respostas_pkey"],
+    [
+      "respostas",
+      "FOREIGN KEY",
+      "usuario_id",
+      "auth_user",
+      "id",
+      "respostas_usuario_id_c8529c62_fk_auth_user_id"
+    ],
+    [
+      "token_blacklist_blacklistedtoken",
+      "PRIMARY KEY",
+      "id",
+      "token_blacklist_blacklistedtoken",
+      "id",
+      "token_blacklist_blacklistedtoken_pkey"
+    ],
+    [
+      "token_blacklist_blacklistedtoken",
+      "FOREIGN KEY",
+      "token_id",
+      "token_blacklist_outstandingtoken",
+      "id",
+      "token_blacklist_blacklistedtoken_token_id_3cc7fe56_fk"
+    ],
+    [
+      "token_blacklist_blacklistedtoken",
+      "UNIQUE",
+      "token_id",
+      "token_blacklist_blacklistedtoken",
+      "token_id",
+      "token_blacklist_blacklistedtoken_token_id_key"
+    ],
+    [
+      "token_blacklist_outstandingtoken",
+      "FOREIGN KEY",
+      "user_id",
+      "auth_user",
+      "id",
+      "token_blacklist_outs_user_id_83bc629a_fk_auth_user"
+    ],
+    [
+      "token_blacklist_outstandingtoken",
+      "UNIQUE",
+      "jti",
+      "token_blacklist_outstandingtoken",
+      "jti",
+      "token_blacklist_outstandingtoken_jti_hex_d9bdf6f7_uniq"
+    ],
+    [
+      "token_blacklist_outstandingtoken",
+      "PRIMARY KEY",
+      "id",
+      "token_blacklist_outstandingtoken",
+      "id",
+      "token_blacklist_outstandingtoken_pkey"
+    ]
+  ]
+}

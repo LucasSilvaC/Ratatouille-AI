@@ -3,7 +3,7 @@
 from django.conf import settings
 from django.contrib.auth.views import PasswordResetCompleteView
 from django.http import JsonResponse
-from django.urls import path
+from django.urls import include, path
 from django.views.decorators.http import require_safe
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import BasePermission
@@ -27,6 +27,7 @@ def health(_request):
 
 
 urlpatterns = [
+    path("planejador/", include("apps.planning.urls")),
     path("health/", health, name="health"),
     path(
         "schema/",
@@ -77,6 +78,7 @@ urlpatterns = [
         name="alimento-nutriente-detail",
     ),
     path("perguntas/", diagnosis_views.PerguntaListCreateView.as_view(), name="pergunta-list"),
+    path("cadastro/", diagnosis_views.CadastroView.as_view(), name="cadastro"),
     path("perguntas/<str:pk>/", diagnosis_views.PerguntaDetailView.as_view(), name="pergunta-detail"),
     path("respostas/", diagnosis_views.RespostaListCreateView.as_view(), name="resposta-list"),
     path("respostas/<str:pk>/", diagnosis_views.RespostaDetailView.as_view(), name="resposta-detail"),

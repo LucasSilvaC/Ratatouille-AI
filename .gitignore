@@ -55,7 +55,8 @@ __pycache__/
 *.onnx
 
 # Nutripédia: PDFs da bibliografia, índice gerado e resultados de avaliação ficam fora do Git
-packages/agents/data/nutripedia/pdfs/
-packages/agents/data/nutripedia/indice/
-packages/agents/evals/nutripedia/resultados/
+packages/agents/agent-guardiao/data/nutripedia/pdfs/
+packages/agents/agent-guardiao/data/nutripedia/indice/
+packages/agents/agent-guardiao/evals/guardiao/resultados/*
+!packages/agents/agent-guardiao/evals/guardiao/resultados/avaliacao_guardiao_20261207_153833_sanitizada.xlsx
 *.egg-info/

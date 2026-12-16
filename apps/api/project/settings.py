@@ -3,6 +3,7 @@
 from datetime import timedelta
 from os import environ
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.management.utils import get_random_secret_key
@@ -89,12 +90,19 @@ REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
     'NUM_PROXIES': 1 if PUBLIC_DEPLOYMENT else 0,
     'DEFAULT_THROTTLE_RATES': {
+        'planejamento': '30/minute',
+        'planejamento_llm': '10/minute',
         'login': '10/minute',
         'register': '5/minute',
         'token_refresh': '30/minute',
         'password_reset': '10/hour',
     },
 }
+
+PLANEJADOR_LLM_HABILITADO = environ.get('PLANEJADOR_LLM_HABILITADO', 'false').lower() == 'true'
+PLANEJADOR_MAX_SESSOES_USUARIO = 3
+PLANEJADOR_MAX_BYTES_SESSAO = 32 * 1024 * 1024
+PLANEJADOR_TTL_HORAS = 24
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'RatatouilleAI API',
@@ -111,6 +119,19 @@ SIMPLE_JWT = {
 }
 
 PASSWORD_RESET_TIMEOUT = 3600
+PASSWORD_RESET_ORIGIN = environ.get('DJANGO_PASSWORD_RESET_ORIGIN', '').strip()
+if PASSWORD_RESET_ORIGIN:
+    reset_origin = urlsplit(PASSWORD_RESET_ORIGIN)
+    allowed_schemes = ('https',) if PUBLIC_DEPLOYMENT else ('http', 'https')
+    if (
+        reset_origin.scheme not in allowed_schemes
+        or not reset_origin.hostname
+        or reset_origin.username is not None
+        or reset_origin.path not in ('', '/')
+        or reset_origin.query
+        or reset_origin.fragment
+    ):
+        raise ImproperlyConfigured('Configure DJANGO_PASSWORD_RESET_ORIGIN como uma origem da API.')
 RESPONSE_KMS_KEY_ID = environ.get('DJANGO_RESPONSE_KMS_KEY_ID', '')
 RESPONSE_PUBLIC_KEY = environ.get('DJANGO_RESPONSE_PUBLIC_KEY', '')
 LEGACY_RESPONSE_ENCRYPTION_KEYS = environ.get('DJANGO_LEGACY_RESPONSE_ENCRYPTION_KEYS', '').split()

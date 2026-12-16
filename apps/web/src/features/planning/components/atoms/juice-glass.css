@@ -1,0 +1,95 @@
+.juice-glass {
+  --depth: 0;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The surface rises out of view as you dive into the glass. */
+.juice-glass__liquid {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(var(--depth) * -60px));
+}
+
+.juice-glass__wave {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  z-index: 1;
+  width: 200%;
+  height: 40px;
+  fill: #a5172e;
+  animation: juice-wave 7s linear infinite;
+}
+
+.juice-glass__body {
+  position: absolute;
+  inset: 40px 0 -60px;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.juice-glass__ice {
+  position: absolute;
+  border: 1.5px solid rgb(255 255 255 / 55%);
+  border-radius: 22%;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 55%) 0 18%, transparent 40%), rgb(255 225 230 / 22%);
+  box-shadow:
+    inset -8px -10px 18px rgb(120 0 20 / 25%),
+    0 10px 30px rgb(60 0 10 / 25%);
+  backdrop-filter: blur(2px);
+  transform: translate(calc(var(--depth) * var(--dx)), calc(var(--depth) * var(--dy)))
+    rotate(calc(var(--rot) + var(--depth) * var(--spin))) scale(calc(1 - var(--depth) * 0.25));
+}
+
+.juice-glass__bubble {
+  position: absolute;
+  bottom: -20px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 30%);
+  box-shadow: inset 1px 1px 2px rgb(255 255 255 / 70%);
+  animation: juice-bubble linear infinite;
+}
+
+/* Glass walls: the cup narrows towards the bottom. */
+.juice-glass__wall {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(1.5vw + var(--depth) * 7vw);
+  background: linear-gradient(90deg, rgb(255 255 255 / 28%), rgb(255 255 255 / 6%));
+}
+.juice-glass__wall--left {
+  left: 0;
+}
+.juice-glass__wall--right {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+@keyframes juice-wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes juice-bubble {
+  to {
+    transform: translateY(-110vh);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .juice-glass__wave,
+  .juice-glass__bubble {
+    animation: none;
+  }
+  .juice-glass__bubble {
+    display: none;
+  }
+}

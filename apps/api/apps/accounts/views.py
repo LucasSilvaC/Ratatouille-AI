@@ -1,5 +1,7 @@
 """Atende cadastro, perfil, troca de senha e recuperação por e-mail."""
 
+from urllib.parse import urlsplit
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.views import PasswordResetConfirmView
@@ -111,9 +113,11 @@ class ResetPasswordAPIView(generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         formulario = SolicitacaoRedefinicaoSenhaForm(serializer.validated_data)
         if formulario.is_valid():
+            origin = urlsplit(settings.PASSWORD_RESET_ORIGIN)
             formulario.save(
                 request=request,
-                use_https=request.is_secure(),
+                domain_override=origin.netloc or None,
+                use_https=origin.scheme == "https" if origin.scheme else request.is_secure(),
                 subject_template_name="api/redefinir_senha_assunto.txt",
                 email_template_name="api/redefinir_senha_email.txt",
             )

@@ -27,9 +27,8 @@ features/planner/
 - **Pages**: composição final da experiência. Os arquivos do App Router em
   `src/app` apenas selecionam e renderizam essas páginas.
 
-Criar somente níveis que tenham componentes reais. A feature `example` conserva
-seu formulário em `components/organisms`, sem criar camadas vazias. Imports entre
-níveis usam o alias `@/` para manter os caminhos explícitos.
+Criar somente níveis que tenham componentes reais, sem criar camadas vazias.
+Imports entre níveis usam o alias `@/` para manter os caminhos explícitos.
 
 Componentes genéricos de outras features devem continuar em `src/components`.
 Não mover providers, regras ou ViewModels para pastas visuais para satisfazer a

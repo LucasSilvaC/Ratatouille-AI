@@ -1,10 +1,17 @@
-FROM python:3.15-slim AS api
+FROM python:3.14-slim AS api
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     DJANGO_SETTINGS_MODULE=docker_settings
 COPY apps/api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY packages/agents/agent-planejador /opt/agent-planejador
+RUN pip install --no-cache-dir "/opt/agent-planejador[llm]"
+COPY packages/agents/agent-guardiao /opt/agent-guardiao
+ARG GUARDIAO_RAG=false
+RUN if [ "$GUARDIAO_RAG" = "true" ]; then \
+      pip install --no-cache-dir "/opt/agent-guardiao[llm,rag]"; \
+    else pip install --no-cache-dir "/opt/agent-guardiao[llm]"; fi
 COPY apps/api/manage.py .
 COPY apps/api/apps ./apps
 COPY apps/api/project ./project
@@ -17,9 +24,9 @@ RUN useradd --create-home --uid 1001 django \
 USER django
 EXPOSE 8000
 ENTRYPOINT ["/bin/sh", "/usr/local/bin/start-api"]
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "project.wsgi:application"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--timeout", "420", "project.wsgi:application"]
 
-FROM node:26.15.0-alpine AS base
+FROM node:26.13.1-alpine AS base
 WORKDIR /app
 RUN npm install -g pnpm@11.10.0
 
@@ -38,7 +45,7 @@ ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
 COPY . .
 RUN pnpm build
 
-FROM node:26.15.0-alpine AS runner
+FROM node:26.13.1-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

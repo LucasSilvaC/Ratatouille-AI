@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 
+import { requireSession } from "@/server/presentation/auth/require-session";
 import {
   getOpenFoodFactsProductDetails,
   type OpenFoodFactsProductDetails,
@@ -13,6 +14,7 @@ export type ProductDetailsResult =
 const barcodeSchema = z.string().regex(/^\d{1,32}$/);
 
 export async function getProductDetailsAction(code: string): Promise<ProductDetailsResult> {
+  await requireSession();
   const barcode = barcodeSchema.safeParse(code);
   if (!barcode.success) return { status: "not-found" };
 

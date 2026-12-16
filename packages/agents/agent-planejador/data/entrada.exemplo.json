@@ -1,0 +1,12 @@
+{
+  "dados_dri": {
+    "sexo": "F",
+    "idade": 30,
+    "altura_cm": 163,
+    "peso_kg": 62,
+    "atividade": "pouco_ativo"
+  },
+  "regiao": "Brasil",
+  "restricoes": [],
+  "avisos": []
+}

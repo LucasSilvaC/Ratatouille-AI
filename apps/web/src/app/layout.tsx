@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 
-import { PlannerProvider } from "@/features/planner/providers/planner-provider";
-
 import "./globals.css";
+import "./loading.css";
+import "./auth-kitchen.css";
 
 export const metadata: Metadata = {
-  title: "RatatouilleAI — Sua semana, do seu jeito",
-  description: "Planejamento alimentar regional. Demonstração local com dados fictícios.",
+  title: { default: "RatatouilleAI", template: "%s | RatatouilleAI" },
+  applicationName: "RatatouilleAI",
+  description: "Planejamento alimentar regional conectado à API e ao agente Planejador.",
 };
 
 interface IRootLayoutProps {
@@ -16,9 +17,7 @@ interface IRootLayoutProps {
 export default function RootLayout({ children }: IRootLayoutProps): React.ReactElement {
   return (
     <html lang="pt-BR">
-      <body>
-        <PlannerProvider>{children}</PlannerProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -1,0 +1,126 @@
+/* Drawings and motion originate in design/proposta.html. Scoped for repeated instances. */
+.food-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: paint;
+}
+.food-background[data-food="yakisoba"] {
+  --food-veil: rgb(42 31 25 / 86%);
+}
+.food-background[data-food="suco"] {
+  --food-veil: rgb(140 16 38 / 55%);
+}
+.food-background[data-food="acai"] {
+  --food-veil: rgb(40 10 38 / 45%);
+}
+.food-background[data-food="feijoada"] {
+  --food-veil: rgb(36 20 15 / 50%);
+}
+.food-background[data-food="letrinhas"] {
+  --food-veil: rgb(110 52 8 / 72%);
+}
+.food-background > svg {
+  width: 100%;
+  height: 100%;
+}
+.food-background text {
+  font-family: var(--font-display);
+}
+.food-background--veil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--food-veil) 0% 28%, transparent 60%);
+}
+.food-background .mexe {
+  transform-origin: 1000px 420px;
+}
+.food-background :is(.boia, .brota, .ferve) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (max-width: 900px) {
+  .food-background--veil::after {
+    background: linear-gradient(180deg, var(--food-veil) 0% 70%, transparent 92%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .food-background[data-animated="true"] .mexe {
+    animation: food-stir 9s ease-in-out infinite alternate;
+  }
+  .food-background[data-animated="true"] .bolha {
+    animation: food-bubble var(--dur) linear infinite;
+  }
+  .food-background[data-animated="true"] .ferve {
+    animation: food-boil var(--dur) ease-out infinite;
+  }
+  .food-background[data-animated="true"] .calda {
+    stroke-dasharray: var(--len);
+    animation: food-syrup 3.4s var(--ease-out) 0.2s both;
+  }
+  .food-background[data-animated="true"] .boia {
+    animation: food-float var(--dur) ease-in-out infinite alternate;
+  }
+  .food-background[data-animated="true"] .brota {
+    animation: food-enter 1.1s var(--ease-out) both;
+  }
+  .food-background[data-animated="true"] .peca-ing {
+    transition: transform 0.9s var(--ease-out);
+  }
+}
+@keyframes food-stir {
+  from {
+    transform: rotate(-4deg) scale(1.02);
+  }
+  to {
+    transform: rotate(4deg) scale(1.05);
+  }
+}
+@keyframes food-bubble {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(var(--sx), -170px);
+    opacity: 0;
+  }
+}
+@keyframes food-boil {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes food-syrup {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes food-float {
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+  }
+}
+@keyframes food-enter {
+  from {
+    transform: scale(0.2) rotate(-40deg);
+    opacity: 0;
+  }
+}

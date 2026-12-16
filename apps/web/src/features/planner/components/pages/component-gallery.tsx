@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { Alert } from "@/components/atoms/alert";
 import { Button } from "@/components/atoms/button";
@@ -8,6 +8,7 @@ import { Card } from "@/components/atoms/card";
 import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
 import { Skeleton } from "@/components/atoms/skeleton";
+import { LoadingIndicator } from "@/components/molecules/loading-indicator";
 import { ReviewDialog } from "@/components/molecules/planner-dialog";
 import {
   ApprovalActions,
@@ -25,6 +26,7 @@ import { usePlannerSession } from "@/features/planner/providers/planner-provider
 import { useGallery } from "@/features/planner/viewmodels/use-gallery";
 
 export function ComponentGallery() {
+  const [loadingExample, startLoadingExample] = useTransition();
   const session = usePlannerSession();
   const vm = useGallery(session);
   const [open, setOpen] = useState(false);
@@ -38,28 +40,31 @@ export function ComponentGallery() {
         description="Galeria demonstrativa dos mesmos componentes usados no aplicativo. As interações aqui não alteram seu perfil ou cardápio."
       />
       {notice && <Alert className="bg-herb-soft text-herb mb-6">{notice}</Alert>}
-      <div className="gallery-grid">
-        <Card className="gallery-section">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <Card className="flex flex-col gap-5 p-6">
           <h2>Cores e superfícies</h2>
           <div className="grid grid-cols-2 gap-4">
             {[
-              { name: "Creme", color: "#FAF8F5" },
-              { name: "Terracota", color: "#B9472B" },
-              { name: "Verde", color: "#2D6A4F" },
-              { name: "Verde suave", color: "#EAF3EC" },
+              { name: "Morim", color: "var(--background)" },
+              { name: "Terracota", color: "var(--primary)" },
+              { name: "Verde", color: "var(--herb)" },
+              { name: "Verde suave", color: "var(--herb-soft)" },
             ].map((item) => (
               <div key={item.name}>
-                <div className="color-swatch" style={{ background: item.color }} />
+                <div
+                  className="border-border min-h-18 rounded-xl border"
+                  style={{ background: item.color }}
+                />
                 <p className="mt-2 text-sm font-semibold">{item.name}</p>
                 <p className="text-muted-foreground text-xs">{item.color}</p>
               </div>
             ))}
           </div>
         </Card>
-        <Card className="gallery-section">
+        <Card className="flex flex-col gap-5 p-6">
           <h2>Tipografia</h2>
           <div>
-            <h3 className="text-3xl">Outfit. Lugar à mesa.</h3>
+            <h3 className="text-3xl">Bricolage Grotesque. Lugar à mesa.</h3>
             <p className="mt-3">Plus Jakarta Sans para leitura, instruções e controles.</p>
             <p className="text-muted-foreground mt-3 text-sm">
               Texto auxiliar com contraste e espaço para respirar.
@@ -77,7 +82,7 @@ export function ComponentGallery() {
             <Button disabled>Indisponível</Button>
           </div>
         </Card>
-        <Card className="gallery-section">
+        <Card className="flex flex-col gap-5 p-6">
           <h2>Campos e orientação</h2>
           <div className="space-y-2">
             <Label htmlFor="gallery-name">Nome do perfil demonstrativo</Label>
@@ -95,12 +100,12 @@ export function ComponentGallery() {
           <div className="space-y-2">
             <Label htmlFor="gallery-error">Campo com erro</Label>
             <Input id="gallery-error" aria-invalid="true" aria-describedby="gallery-error-text" />
-            <p id="gallery-error-text" className="field-error">
+            <p id="gallery-error-text" className="text-destructive mt-2 text-sm/[1.55]">
               Exemplo de mensagem associada ao campo.
             </p>
           </div>
         </Card>
-        <Card className="gallery-section">
+        <Card className="flex flex-col gap-5 p-6">
           <h2>Feedback e carregamento</h2>
           <Alert>Informação persistente no contexto da ação.</Alert>
           <ErrorState
@@ -114,16 +119,48 @@ export function ComponentGallery() {
         </Card>
       </div>
       <div className="mt-6 space-y-6">
-        <Card className="gallery-section">
+        <section className="space-y-5" aria-labelledby="gallery-loadings">
+          <h2 id="gallery-loadings">Enquanto a cozinha prepara</h2>
+          <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
+            {(
+              [
+                ["parade", "Desfile de atividades"],
+                ["single", "Um de cada vez"],
+                ["scene", "Cena no prato"],
+              ] as const
+            ).map(([variant, title]) => (
+              <div key={variant} className="min-w-0">
+                <h3>{title}</h3>
+                <LoadingIndicator variant={variant} />
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-6">
+            <LoadingIndicator compact message="Preparando sugestões…" className="w-auto" />
+            <Button
+              variant="mouse"
+              loading={loadingExample}
+              loadingLabel="Montando a semana…"
+              onClick={() =>
+                startLoadingExample(async () => {
+                  await new Promise((resolve) => setTimeout(resolve, 2400));
+                })
+              }
+            >
+              Testar loading do botão
+            </Button>
+          </div>
+        </section>
+        <Card className="flex flex-col gap-5 p-6">
           <h2>Etapas e navegação</h2>
           <OnboardingStepper step={step} onStep={setStep} />
         </Card>
         {session.catalog && (
           <>
-            <Card className="gallery-section">
+            <Card className="flex flex-col gap-5 p-6">
               <RegionSelector profile={vm.draft} catalog={session.catalog} onChange={vm.setDraft} />
             </Card>
-            <Card className="gallery-section">
+            <Card className="flex flex-col gap-5 p-6">
               <PreferenceSelector
                 profile={vm.draft}
                 catalog={session.catalog}
@@ -133,8 +170,8 @@ export function ComponentGallery() {
             </Card>
           </>
         )}
-        <div className="gallery-grid">
-          <Card className="gallery-section">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <Card className="flex flex-col gap-5 p-6">
             <h2>Card real de refeição</h2>
             {vm.meal ? (
               <MealCard
@@ -147,7 +184,7 @@ export function ComponentGallery() {
             )}
             {vm.error && <ErrorState message={vm.error} />}
           </Card>
-          <Card className="gallery-section">
+          <Card className="flex flex-col gap-5 p-6">
             <h2>Estado vazio</h2>
             <EmptyState
               title="Sua semana está em branco"
